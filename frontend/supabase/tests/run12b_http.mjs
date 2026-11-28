@@ -128,6 +128,15 @@ check(r2.j?.[0]?.outcome === 'budget_exceeded', 'S-04: an immediate restart cann
 const r3 = await rpc('stt_live_reserve', X.token, { p_server_secret: SECRET, p_meeting: mid, p_reserve_ms: RES, p_user_daily_ms: 10 * RES, p_global_daily_ms: 100 * RES });
 check(r3.j?.[0]?.outcome === 'started', 'S-04 control: with budget left the organizer resumes (pause/resume workflow kept)', brief(r3.j));
 if (r3.j?.[0]?.outcome === 'started') await rpc('stt_live_close', X.token, { p_server_secret: SECRET, p_meeting: mid, p_segment: r3.j[0].segment, p_audio_ms: 1000, p_reason: 'stopped' });
+// RUN 12C (migration 20261204002000): holds and the start count come from the ledger, so deleting the meeting resets neither
+await call(`/rest/v1/meetings?id=eq.${mid}`, { method: 'DELETE', token: X.token });
+const mtg2 = await call('/rest/v1/meetings', { token: X.token, headers: { Prefer: 'return=representation' }, body: { project_id: PA, title: 'Živá 2', source_kind: 'audio', occurred_at: new Date().toISOString() } });
+const mid2 = mtg2.j?.[0]?.id;
+await rpc('record_audio_consent', X.token, { p_meeting: mid2 });
+const r4 = await rpc('stt_live_reserve', X.token, { p_server_secret: SECRET, p_meeting: mid2, p_reserve_ms: RES, p_user_daily_ms: RES, p_global_daily_ms: 100 * RES });
+check(r4.j?.[0]?.outcome === 'budget_exceeded', 'S-04 (12C): deleting the meeting does not release the held reservation (no fresh stream on a new meeting)', brief(r4.j));
+const liveRows = (await svc(`/rest/v1/ai_requests?select=id&user_id=eq.${X.id}&feature=eq.meeting-transcribe&live_reserved_ms=not.is.null`, { method: 'GET' })).j;
+check(Array.isArray(liveRows) && liveRows.length === 2, 'S-04 (12C): both segment starts stay in the ledger after their meeting is gone (the 24 h start bound counts them)', brief(liveRows));
 
 // ---------------------------------------------------------------- N-04 client activity events
 console.log('== N-04 client-written activity');

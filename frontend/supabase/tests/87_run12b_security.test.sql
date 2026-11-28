@@ -36,14 +36,14 @@ BEGIN
   INSERT INTO public.meetings (project_id, title, source_kind, occurred_at) VALUES ('pR', 'Živá', 'audio', now()) RETURNING id INTO m;
   PERFORM public.record_audio_consent(m);
   PERFORM test.reset();
-  INSERT INTO public.meeting_live_segments (meeting_id, project_id, segment, user_id, reserved_ms, offset_ms, state, audio_ms, started_at, ended_at)
-    SELECT m, 'pR', g, a, 60000, 0, 'closed', 60000, now() - interval '3 hours', now() - interval '3 hours' FROM generate_series(1, 20) g;
-  UPDATE public.meetings SET live_segments = 20, live_ms = 1200000, live_state = 'paused' WHERE id = m;
+  -- RUN 12C: starts are counted from the LEDGER (the account cannot delete those rows), not from meeting_live_segments
+  INSERT INTO public.ai_requests (user_id, project_id, feature, status, reserved_tokens, provider, audio_ms, billing_state, model, live_reserved_ms, created_at, completed_at)
+    SELECT a, 'pR', 'meeting-transcribe', 'succeeded', 0, 'soniox', 60000, 'estimated', 'stt-rt', 60000, now() - interval '3 hours', now() - interval '3 hours' FROM generate_series(1, 20) g;
   PERFORM test.act_as(a, 'r12-a@example.test');
   SELECT * INTO r FROM public.stt_live_reserve(sec, m, 600000, 3600000, 36000000);
   PERFORM test.ok(r.outcome = 'rate_limited', 'S-04: the 21st segment start within 24 h is refused before any provider key');
   PERFORM test.reset();
-  UPDATE public.meeting_live_segments SET started_at = now() - interval '25 hours' WHERE meeting_id = m;
+  UPDATE public.ai_requests SET created_at = now() - interval '25 hours' WHERE user_id = a AND feature = 'meeting-transcribe';
   PERFORM test.act_as(a, 'r12-a@example.test');
   SELECT * INTO r FROM public.stt_live_reserve(sec, m, 600000, 3600000, 36000000);
   PERFORM test.ok(r.outcome = 'started', 'S-04 control: older starts do not count');
@@ -51,8 +51,29 @@ BEGIN
   PERFORM test.ok(n >= 0 AND n <= 15000, 'S-04: a reported 0 ms is charged at least the server-elapsed time (' || n || ' ms)');
   PERFORM test.reset();
   PERFORM test.ok(public.meeting_live_held_ms(a) = 600000 - n, 'S-04: the uncharged rest of the reservation is held while the provider window is open');
-  UPDATE public.meeting_live_segments SET started_at = now() - interval '13 minutes' WHERE meeting_id = m AND state = 'closed' AND started_at > now() - interval '1 hour';
+  -- RUN 12C: neither the hold nor the start count is lost with the meeting (segments are deleted by the cascade, the ledger stays)
+  DELETE FROM public.meetings WHERE id = m;
+  PERFORM test.ok((SELECT count(*) FROM public.meeting_live_segments WHERE user_id = a) = 0 AND public.meeting_live_held_ms(a) = 600000 - n,
+    'S-04 (12C): deleting the meeting does not release the hold on its still-open provider window');
+  PERFORM test.act_as(a, 'r12-a@example.test');
+  INSERT INTO public.meetings (project_id, title, source_kind, occurred_at) VALUES ('pR', 'Druhá', 'audio', now()) RETURNING id INTO m;
+  PERFORM public.record_audio_consent(m);
+  SELECT * INTO r FROM public.stt_live_reserve(sec, m, 600000, 600000 + n + 59000, 36000000);
+  PERFORM test.ok(r.outcome = 'budget_exceeded', 'S-04 (12C): the held time still blocks a start on a NEW meeting (' || r.outcome || ')');
+  PERFORM test.reset();
+  INSERT INTO public.ai_requests (user_id, project_id, feature, status, reserved_tokens, provider, audio_ms, billing_state, model, live_reserved_ms, created_at)
+    SELECT a, NULL, 'meeting-transcribe', 'succeeded', 0, 'soniox', 1000, 'estimated', 'stt-rt', 60000, now() - interval '2 hours' FROM generate_series(1, 19) g;
+  PERFORM test.act_as(a, 'r12-a@example.test');
+  SELECT * INTO r FROM public.stt_live_reserve(sec, m, 600000, 3600000, 36000000);
+  PERFORM test.ok(r.outcome = 'rate_limited', 'S-04 (12C): starts of deleted meetings/projects still count toward the 24 h bound (' || r.outcome || ')');
+  PERFORM test.reset();
+  UPDATE public.ai_requests SET billing_state = 'not_billed', audio_ms = 0 WHERE user_id = a AND live_reserved_ms = 60000 AND created_at > now() - interval '24 hours';
+  UPDATE public.ai_requests SET created_at = now() - interval '13 minutes' WHERE user_id = a AND live_reserved_ms = 600000;
   PERFORM test.ok(public.meeting_live_held_ms(a) = 0, 'S-04: after reservation + 2 min nothing is held any more');
+  PERFORM test.act_as(a, 'r12-a@example.test');
+  SELECT * INTO r FROM public.stt_live_reserve(sec, m, 600000, 3600000, 36000000);
+  PERFORM test.ok(r.outcome = 'started', 'S-04 (12C) control: a released (not billed) start does not count; the organizer starts again (' || r.outcome || ')');
+  PERFORM test.reset();
 
   -- meeting audio: at most 20 objects per account and 24 h (counted from storage.objects)
   INSERT INTO storage.objects (bucket_id, name, owner) SELECT 'meeting-audio', 'pR/' || m || '/f' || g || '.mp3', a FROM generate_series(1, 20) g;

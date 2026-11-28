@@ -225,3 +225,21 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
 **Zbývá**
 * TD-1, TD-2 beze změny (TD-2 padá stejně – závod optimistické karty v testu, bez dopadu na produkt).
 * Další bezpečnostní a provozní zbytková rizika jsou evidována v soukromém reportu RUN 12B (mimo veřejný repozitář) a předána RUN 12C.
+
+## RUN 12C (nezávislá verifikace, 2026-11-29)
+**Vyřešeno**
+* **TD-2** (`e2e/task-resources.spec.ts`, „a card that is NOT saved…“): potvrzeno jako čistě testový dluh. Přerušené vytvoření karty aplikace
+  správně vrátí zpět a ohlásí chybu, takže test neměl co otevřít; test teď požadavek **podrží** (karta je „ještě neuložená“), ověří hlášku
+  u nahrání souboru a nakonec i vrácení karty. Sériový test za ním (mazání přílohy) se díky tomu znovu spouští – sada 7/7.
+* Rollbacky 0500–0700: kontrola pořadí znala jen markery 0500–0800; na historii bez markeru 0800 (hostovaný projekt) se 0700/0600
+  neodmítly kvůli pořadí. Doplněna obecná pojistka „je aplikována novější migrace“ (nelze ji obejít přepínačem `force_rollback`) + test ve scénáři F.
+
+**Nové / zbývá**
+* **TD-3** `supabase/tests/hub_http.mjs` (adversariální HTTP sada hubu A1–A27) je od RUN 12B **zastaralá**: scénář propojuje Slack kanály
+  jedním neověřeným Slack účtem, což aplikace nově správně odmítá. Sada se zastaví po 4 skupinách. Oprava = přepsat scénář tak, aby každý
+  vydavatel kódu měl vlastní propojenou Slack identitu (jako `e2e/hub.spec.ts`), beze změny produktu. Do té doby hub kryjí
+  `e2e/hub.spec.ts`, `supabase/tests/collab/96_communication_hub.sql` a unit testy.
+* TD-1 beze změny (v harnessu s falešným modelem se záměrně přeskakuje; 401/403 kryje `owner-access.spec.ts`).
+* `supabase/tests/run12b_http.mjs` a `http_regression.mjs` neběží v CI (potřebují lokální stack) – spouštět ručně před nasazením.
+* Komentář v `src/lib/notify/config.ts` („unset = everyone“) je zastaralý; kód je od RUN 12B fail closed.
+* Další bezpečnostní a provozní zbytková rizika: soukromý report RUN 12C (mimo veřejný repozitář).

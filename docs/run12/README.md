@@ -1,4 +1,4 @@
-# RUN 12 – Final Security & Architecture Audit (stav po RUN 12B, 2026-11-28)
+# RUN 12 – Final Security & Architecture Audit (stav po RUN 12C, 2026-11-29)
 
 **RUN 12A** (nezávislý audit, model Fable) a **RUN 12B** (konsolidované opravy) jsou hotové; **RUN 12C** (nezávislá závěrečná verifikace)
 čeká. RUN 12B nevyhlašuje dokončení celého RUN 12 a nezahajuje RUN 13. Podrobný bezpečnostní report, reprodukce a provozní detaily jsou
@@ -30,3 +30,18 @@ Známé selhání: TD-2 (`task-resources:140`, test, bez dopadu na produkt).
 
 ## Pro RUN 12C
 Nezávislá verifikace oprav a neověřených oblastí (předáno vlastníkovi a RUN 12C mimo repozitář), rozhodnutí o opětovném zapnutí registrace.
+
+## RUN 12C – nezávislá závěrečná verifikace (2026-11-29, model Fable)
+Nezávislé ověření oprav RUN 12B nad finálním kódem a read-only nad produkcí. Podrobný report (důkazní matice, nové nálezy, zbytková rizika,
+seznam operací ke schválení) je **mimo veřejný repozitář** (`RUN12C_FINAL_VERIFICATION.md`); zde jen necitlivé shrnutí.
+
+| Oblast | Výsledek |
+|---|---|
+| Produkce | doména → `dpl_FsT79nhEumo7AkNqUHz9vshzqNTD` (commit `09fca2b`), Next.js 16.4.6 v bundlu; katalog databáze (funkce, politiky, triggery, granty, sloupce, omezení, indexy) **shodný** s finálním řetězem migrací do 1900; integrita dat bez nálezu; registrace vypnutá; firewall aktivní; black-box 142/142 |
+| Opravy RUN 12B | nezávisle ověřeny vlastními negativními sondami přes veřejné rozhraní (mimo testy RUN 12B) |
+| Malé opravy RUN 12C (větev `security/run12c`, **nenasazeno**) | migrace `20261204002000_run12c_live_ledger` (zpřesnění účtování živého přepisu, aditivní, s rollbackem) · rollbacky 0500–0700 odmítnou běh mimo pořadí na jakékoli sadě markerů · test TD-2 (jen test) |
+| Testy | unit 1 527/1 527 · databázová sada 2 829 asercí · bezpečnostní HTTP regrese 29/29 · HTTP regrese 30/30 · nezávislá kontrola všech 16 rollbacků 48/48 · E2E: stack porad 54 + živý přepis 3 (1 přeskočen záměrně: TD-1 v tomto harnessu), task-resources 7/7 po opravě TD-2, owner-access + meeting-flow 13, regrese vlastníka 33, demo 27 + 19, hub + oznámení 2, HTTP sada oznámení 23 skupin · lint 0 chyb · typecheck · build · bundle guard · `npm audit` 0 · 0 placených volání |
+| Známý testový dluh | TD-3: `supabase/tests/hub_http.mjs` je od RUN 12B zastaralá (propojení Slack kanálu vyžaduje ověřenou identitu) – viz `docs/TECH_DEBT.md` |
+
+Pořadí publikace: větev `security/run12c` se do veřejného repozitáře posílá **až po nasazení migrace 2000** (rozhodnutí vlastníka).
+Další krok: RUN 13 (produktová akceptace, Safari/iPad, čtečka obrazovky, víceuživatelská akceptace, UX backlog #23).

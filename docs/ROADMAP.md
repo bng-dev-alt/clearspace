@@ -1,4 +1,4 @@
-# ClearSpace V1 – roadmapa (stav k 2026-11-28, aktualizováno po RUN 12B)
+# ClearSpace V1 – roadmapa (stav k 2026-11-29, aktualizováno po RUN 12C)
 
 | RUN | Téma | Stav | Odkaz |
 |---|---|---|---|
@@ -26,7 +26,7 @@
 | run10-live | RUN 10 živá akceptace + hardening (mikrofon, zrušení, stavy, kontrast) | hotovo 2026-11-28, zbývá Gemini část po obnově denního limitu | `docs/run10/ACCEPTANCE.md` |
 | freeze | **Feature freeze V1** | platí od RUN 10 (výjimky vlastníka: #15, #16 v RUN 11) | `docs/run10/README.md` §Handoff |
 | **11** | **Global UX/UI polish** – sdílené primitivy (potvrzení, kopírování, stavová hlášení, focus dialogů), pravdivé stavy (bez falešných přepínačů a hodnot), Propojené účty, porady v Classic, #15/#16, přístupnost, responzivita | viz `docs/run11/README.md` (stav nasazení a verdikt) | `docs/run11/` |
-| **12A / 12B** | Final Security & Architecture Audit (Fable) + konsolidované opravy | **12B v produkci 2026-11-28** (`dpl_FsT79nhE…`, kód `09fca2b`, migrace 1900, registrace dočasně vypnutá); **12C nezávislá verifikace čeká** | `docs/run12/README.md` |
+| **12A / 12B / 12C** | Final Security & Architecture Audit (Fable) + konsolidované opravy | **12B v produkci 2026-11-28** (`dpl_FsT79nhE…`, kód `09fca2b`, migrace 1900, registrace dočasně vypnutá); **12C nezávislá verifikace hotová 2026-11-29** (větev `security/run12c`: migrace 2000 + 2 drobné opravy, čeká na schválení nasazení a publikace) | `docs/run12/README.md` |
 | později (LATER z RUN 07) | Plnohodnotní klienti chatu, kontakty, soukromé konverzace, celoworkspace indexace, historický import, hovory, zrcadlení souborů, autonomní AI odpovědi, další poskytovatelé (Teams, Discord, e-mail), volitelný ingest bot pro Telegram, přehled kanálů pro výběr (`channels:read`) | návrh | `docs/run07/DECISIONS.md` |
 
 ## Kandidáti po RUN 02 (z known limitations a provozních poznatků; bez závazku)

@@ -50,3 +50,10 @@
 | 20 | **HOTOVO** | Classic: select a meter v živém přepisu stylované tokeny |
 | 21 | **HOTOVO** | mimo nahrávání časomíra říká „účtováno celkem“ (včetně zrušených přepisů) |
 | 22 | **HOTOVO** | „Uplynulý termín bez přepisu“ odděleno od „Proběhlé“ |
+
+## RUN 13 – nové položky z produkční akceptace vlastníka (2026-11-28, evidováno v RUN 12C; neimplementováno)
+| # | Stav | Položka |
+|---|---|---|
+| 23 | **OTEVŘENO → RUN 13** | Detail úkolu – sekce připojených zdrojů (**Google Disk, e-maily, kalendářové události**) jsou příliš textově zahlcené. Cíl: kompaktní **řádkové** rozložení, jasně rozpoznatelné **ikony** typů, **počty** připojených položek u každé sekce, **krátká** sdělení o soukromí; podrobné vysvětlivky přesunout pod **informační ikonu / popover / rozbalovací sekci**. Podmínky: zachovat **úplné** informace o sdílení a soukromí (jen je odsunout o úroveň níž), plná dostupnost **klávesnicí**, na **mobilu** a pro **čtečku obrazovky** (popover s `aria-expanded`/`aria-controls`, fokus, Esc), zachovat stávající design **Monograph**. |
+
+Do RUN 13 dále patří (beze změny z RUN 11/12): skutečný Safari/iPad, praktická kontrola čtečkou obrazovky, lidská víceuživatelská akceptace.

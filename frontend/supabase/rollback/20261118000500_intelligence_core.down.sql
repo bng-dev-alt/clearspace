@@ -19,6 +19,12 @@ BEGIN
         SELECT 1 FROM public.clearspace_migrations WHERE version IN ('20261118000600_intelligence_quality', '20261118000700_meeting_audio', '20261118000800_stt_stabilization_repair')) THEN
         RAISE EXCEPTION 'Rollback refused: roll back 20261118000700 and 20261118000600 first.';
     END IF;
+    -- RUN 12C: the specific check above knows only the 0500-0800 markers; a database whose history skipped a marker (the hosted project has
+    -- 0900 without 0800) must still refuse while ANY newer migration is applied. Not overridable by clearspace.force_rollback.
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261118000500_intelligence_core') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261118000500_intelligence_core');
+    END IF;
     IF coalesce(current_setting('clearspace.force_rollback', true), '') <> 'on' THEN
         IF EXISTS (SELECT 1 FROM public.meetings) OR EXISTS (SELECT 1 FROM public.intelligence_runs) OR EXISTS (SELECT 1 FROM public.intelligence_items) THEN
             RAISE EXCEPTION 'Rollback refused: meetings / intelligence runs / items exist and would be deleted. Export them first or SET clearspace.force_rollback = ''on''.';

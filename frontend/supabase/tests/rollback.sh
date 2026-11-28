@@ -41,6 +41,15 @@ refuse() { # $1 = db, $2 = down script, $3 = expected reason fragment
 refuse cs_f "$ROLL/20261118000600_intelligence_quality.down.sql" "roll back 20261118000700_meeting_audio first"
 refuse cs_f "$ROLL/20261118000500_intelligence_core.down.sql" "roll back 20261118000700 and 20261118000600 first"
 refuse cs_f "$ROLL/20261118000700_meeting_audio.down.sql" "meetings with consent/audio/STT data exist"
+# RUN 12C: the hosted history has 0900 WITHOUT the 0800 marker -- an older rollback must still refuse while ANY newer migration is
+# applied, also with the data-loss override, and change nothing
+psql_admin -d cs_f -q -c "insert into public.clearspace_migrations (version) values ('20261118000900_meeting_creator_erasure')" >/dev/null
+if { echo "SET clearspace.force_rollback = 'on';"; cat "$ROLL/20261118000700_meeting_audio.down.sql"; } | psql_admin -d cs_f -f - >/dev/null 2>&1; then
+  echo "FAIL: 0700 rollback ran although a newer migration (0900, no 0800 marker) is applied"; exit 1; fi
+refuse cs_f "$ROLL/20261118000700_meeting_audio.down.sql" "newer migrations are applied (20261118000900_meeting_creator_erasure)"
+[ "$(snapshot cs_f)" = "$S700" ] || { echo "FAIL: the refused out-of-order rollback changed the catalog"; exit 1; }
+psql_admin -d cs_f -q -c "delete from public.clearspace_migrations where version = '20261118000900_meeting_creator_erasure'" >/dev/null
+echo "ok - out-of-order rollback on the hosted marker set (0900 without 0800) is refused even with force_rollback, catalog unchanged"
 psql_admin -d cs_f -q -c "delete from public.meetings where id = '00000000-0000-4000-8000-0000000000f2'" >/dev/null
 psql_admin -d cs_f -q -c "insert into public.stt_jobs (project_id, attempt, client_reference, state, provider_job_id, cleanup_state) values ('pF', 1, 'f:1', 'failed', 'job-f', 'pending')" >/dev/null
 refuse cs_f "$ROLL/20261118000700_meeting_audio.down.sql" "stt_jobs rows exist"

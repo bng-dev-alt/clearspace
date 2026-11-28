@@ -20,6 +20,12 @@ BEGIN
     IF to_regclass('public.clearspace_migrations') IS NOT NULL AND EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261118000700_meeting_audio') THEN
         RAISE EXCEPTION 'Rollback refused: roll back 20261118000700_meeting_audio first.';
     END IF;
+    -- RUN 12C: the specific check above knows only the 0500-0800 markers; a database whose history skipped a marker (the hosted project has
+    -- 0900 without 0800) must still refuse while ANY newer migration is applied. Not overridable by clearspace.force_rollback.
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261118000600_intelligence_quality') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261118000600_intelligence_quality');
+    END IF;
     IF coalesce(current_setting('clearspace.force_rollback', true), '') <> 'on' THEN
         IF EXISTS (SELECT 1 FROM public.meeting_transcripts WHERE source = 'edit' OR parent_revision IS NOT NULL) THEN
             RAISE EXCEPTION 'Rollback refused: transcript revisions created by edits exist (lineage would be lost).';

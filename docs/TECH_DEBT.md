@@ -199,3 +199,29 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
   RUN 11 proto použil nový čistý stack `MEETINGS_STACK_NAME=cs-run11-sb` (skript nově parametr přijímá); starý `cs-run10-sb` zůstal zastavený s daty.
 * Playwright v repu čeká Chromium 1228, nainstalovaný je 1234 – `scripts/run11-e2e.sh` nastavuje `PW_CHROMIUM_PATH` (nic se nestahuje).
 * Lokální stack hubu (`cs-notify-sb`) obsahuje skutečné popisky identit vlastníka z RUN 08 → snímky z něj se necommitují.
+
+## RUN 12B (bezpečnostní opravy, 2026-11-28) – vyřešeno, změněno, zbývá
+**Vyřešeno**
+* `e2e/r6-quality.spec.ts:102` – skutečná příčina: systémová událost `project_created` (od migrace 1000) rušila zkratku „prázdný projekt“ u denního
+  briefu → zbytečné placené volání. Události struktury projektu (vytvoření, sloupce, členství) už prázdný projekt neruší (`lib/ai/features.ts`).
+  Test `r6-quality:195` (sériový za 102, dřív se nespouštěl) následuje RUN 11: tlačítko mazání u serverového záznamu neexistuje.
+* Lokální stack: `collab-stack.sh up` a `hub-stack.sh up` aplikují **jen chybějící migrace** (marker v `clearspace_migrations`); restart
+  existujícího stacku už neobnovuje starší definice funkcí (ověřeno otiskem funkcí a politik). Nové lokální spuštění = beze změny.
+* Rollbacky: `\set ON_ERROR_STOP on` + jedna transakce + kontrola „je aplikováno“ / pořadí; pojistky dat pro 1200 (audit integrací),
+  1600 (audit hubu, vazby komentářů) a 1800 (účastníci, odkazy, segmenty, plánovací údaje).
+* Next.js 16.4.6; `npm audit` 0. Hlídač klientského bundlu běží v CI.
+* Limity AI jsou **klouzavých 24 h** (oprava textu RUN 09 „per UTC den“).
+
+**Změněno vědomě**
+* Pilotní seznamy `HUB_PILOT_USER_IDS` / `NOTIFY_PILOT_USER_IDS`: prázdné nebo neplatné = **nikdo** (dřív všichni). Lokální stacky hubu a
+  oznámení nastavují `*` (platí jen pro vývojový server, nikdy v produkčním buildu ani na Vercelu).
+* AI záznam spotřeby a ukládání výstupů AI jen se serverovým tajemstvím: `AI_SERVER_SECRET` (hash v `server_trust` 'ai'), jinak
+  `STT_SERVER_SECRET` téhož nasazení. Bez tajemství je AI zavřená (503). SQL testy používají `test.ai_secret()` (`supabase/tests/01_helpers.sql`).
+* Propojení Slack kanálu vyžaduje propojenou Slack identitu správce, který kód vytvořil; E2E hubu proto propojuje identitu jako první krok.
+* Veřejná registrace je dočasně **vypnutá** (Supabase Auth): pozvaný člověk BEZ účtu se do jejího opětovného zapnutí nezaregistruje
+  (aplikace to řekne česky); pozvánky pro existující účty fungují.
+* Nové pravidlo `eslint-config-next` 16.4 hlásí 1 varování v `ProjectIntelligenceDrawer.tsx` (`window.location.assign`) – starší kód, beze změny.
+
+**Zbývá**
+* TD-1, TD-2 beze změny (TD-2 padá stejně – závod optimistické karty v testu, bez dopadu na produkt).
+* Další bezpečnostní a provozní zbytková rizika jsou evidována v soukromém reportu RUN 12B (mimo veřejný repozitář) a předána RUN 12C.

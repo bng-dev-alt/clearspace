@@ -1,0 +1,32 @@
+# RUN 12 – Final Security & Architecture Audit (stav po RUN 12B, 2026-11-28)
+
+**RUN 12A** (nezávislý audit, model Fable) a **RUN 12B** (konsolidované opravy) jsou hotové; **RUN 12C** (nezávislá závěrečná verifikace)
+čeká. RUN 12B nevyhlašuje dokončení celého RUN 12 a nezahajuje RUN 13. Podrobný bezpečnostní report, reprodukce a provozní detaily jsou
+vědomě **mimo veřejný repozitář** (rozhodnutí vlastníka D1); tento dokument je jen necitlivé shrnutí.
+
+## Co RUN 12B změnil
+| Oblast | Změna |
+|---|---|
+| Databáze | jedna dopředná migrace `20261203001900_run12b_security` (bez změny dat): konzistence projektové příslušnosti sloupců, AI záznam spotřeby a ukládání výstupů AI jen přes server, přesnější účtování živého přepisu, omezení zneužití (události aktivity, řešitelé, nahrávání zvuku, pozvánky), propojování Slack kanálů jen ověřenou identitou, identita chatu se nepřepisuje |
+| Aplikace | serverové tajemství pro AI záznam (`AI_SERVER_SECRET`, jinak `STT_SERVER_SECRET` téhož serveru), pilotní seznamy hubu a oznámení **fail closed**, pilot platí i pro příchozí provoz hubu, lokální `AI_ALLOW_ALL_AUTHENTICATED` jen mimo produkční build, přísnější kontrola tokenů Google, oprava zkratky prázdného projektu v denním briefu (`r6-quality:102`), česká hláška při vypnuté registraci |
+| Závislosti | Next.js a `eslint-config-next` 16.2.10 → **16.4.6**, tranzitivní opravy v rámci semver; `npm audit` **0** |
+| Provoz | `collab-stack.sh` / `hub-stack.sh` aplikují jen chybějící migrace; všech 14 rollbacků + nový rollback 1900 běží v jedné transakci se zastavením při chybě a pojistkami dat a pořadí; hlídač klientského bundlu v CI; produkční skripty `apply-run12b-hosted.sh` + `rehearse-run12b-prod.sh` |
+| Konfigurace | veřejná **registrace dočasně vypnutá** v Supabase Auth (do schválení RUN 12C); přihlášení existujících účtů beze změny |
+
+## Nasazení
+| | |
+|---|---|
+| Kód | větev `security/run12b`, commit `09fca2b` (z `main` `c65ab4d`) |
+| Migrace | 1900 v produkci po šifrované záloze s ověřenou obnovou a zkoušce na replice produkčního DDL (aplikace → ověření → rollback → opětovná aplikace) |
+| Produkce | `dpl_FsT79nhEumo7AkNqUHz9vshzqNTD` na `clearspace.luffast.com`; staged i produkční black-box kontroly 142/142; Vercel firewall beze změny |
+| Rollback | kód: `vercel promote dpl_8Ye3m66H66vSnLPaAE6KKyMtYmWS` **jen spolu** s `supabase/rollback/20261203001900_run12b_security.down.sql` (aplikace RUN 12B volá serverové signatury). Preferovaný postup při chybě = dopředná oprava |
+| Náklady | 0 placených volání (Gemini / Soniox / Google / Slack / Telegram jen lokální mocky) |
+
+## Testy (podrobně v soukromém reportu)
+Unit 1 527/1 527 · databázová sada 2 821 asercí (čerstvá instalace, opakovaná aplikace, upgrade, rollbacky, souběh, hostovaná role) ·
+bezpečnostní HTTP regrese 27/27 (na neopraveném stavu 17 selhání = reprodukce) · HTTP regrese 30/30 · E2E: stack porad 53 + živý přepis 3,
+owner-access + meeting-flow 13, regresní sady vlastníka 33, demo 27 + 19, hub + oznámení 2 · lint 0 chyb · typecheck · build · bundle guard.
+Známé selhání: TD-2 (`task-resources:140`, test, bez dopadu na produkt).
+
+## Pro RUN 12C
+Nezávislá verifikace oprav a neověřených oblastí (předáno vlastníkovi a RUN 12C mimo repozitář), rozhodnutí o opětovném zapnutí registrace.

@@ -81,3 +81,8 @@ real session + RLS + Realtime, spoofed host / tunnel header / missing marker -> 
 na `127.0.0.1:55591`, aplikace `http://127.0.0.1:3451/?login=auto` (deep link `/settings?login=auto`), `GMAIL_INTEGRATION_ENABLED=1` a Monograph jen pro
 tento proces. Je to tenký wrapper nad `drive-stack.sh` (`*_OVERRIDE` proměnné), stejný DEV LOGIN STANDARD. Skutečný Google: `gmail-live.sh verify|app`.
 Next 16 dovolí jen jeden `next dev` na adresář – demo sadu Playwrightu a produkční build pouštějte se zastavenou aplikací. Po změně migrace: `gmail-stack.sh up`.
+
+## RUN 12B – lokální stacky
+* `*-stack.sh up` aplikuje jen migrace bez markeru (opakované `up` nad starými daty je bezpečné); chybná migrace se nezapíše a skript skončí.
+* Lokální hub/oznámení: `HUB_PILOT_USER_IDS=*` / `NOTIFY_PILOT_USER_IDS=*` nastavují skripty stacků (platí jen pro `next dev`).
+* AI na lokálním stacku používá `STT_SERVER_SECRET` stacku (hash `server_trust('stt')` registruje `meetings-stack.sh up`) jako serverový důkaz.

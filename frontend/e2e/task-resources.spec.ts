@@ -141,7 +141,15 @@ test('ISOLATION: a stranger cannot list, read, sign, delete or see the metadata 
 test('a card that is NOT saved on the server yet gets its own message (not a generic failure, not "no permission")', async ({ page, request }) => {
   await loginUi(page, emailA);
   await page.goto(`/projects/${PA}`);
-  await page.route('**/rest/v1/cards*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue())); // the create call never reaches the DB
+  // The create call is HELD (never reaches the DB while the test runs): the card stays optimistic = "not saved on the server yet".
+  // (RUN 12C, TD-2: an ABORTED create is rolled back by the board together with an error, so there is no card left to open.)
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/rest/v1/cards*', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    await held;
+    await route.abort().catch(() => undefined);
+  });
   await page.locator('[data-testid^="add-card-btn-"]').first().click();
   const modal = page.getByRole('dialog');
   await modal.locator('#card-title').fill('Neuložená karta');
@@ -150,6 +158,10 @@ test('a card that is NOT saved on the server yet gets its own message (not a gen
   await page.getByTestId('resource-file-input').setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: PDF });
   await expect(page.getByTestId('resource-upload-error')).toContainText('a.pdf: Úkol ještě není uložený na serveru');
   expect((await sb(request, `/rest/v1/task_resources?filename=eq.a.pdf&select=id`, { token: A.token })).json).toEqual([]);
+  // once the create fails for good, the optimistic card is rolled back and the failure is reported (nothing half-saved stays on the board)
+  release();
+  await expect(page.getByText('Neuložená karta')).toHaveCount(0, { timeout: 15_000 });
+  expect((await sb(request, `/rest/v1/cards?title=eq.Neulo%C5%BEen%C3%A1%20karta&select=id`, { token: A.token })).json).toEqual([]);
 });
 
 test('deletion removes the Storage object AND the metadata row; the other files stay', async ({ page, request }) => {

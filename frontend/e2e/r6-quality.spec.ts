@@ -196,7 +196,8 @@ test('R6 observability: AI Studio reads the server ledger (own rows only), says 
   await loginUi(page);
   await page.goto('/ai-control-center');
   await expect(page.getByTestId('ledger-note')).toContainText('serverového záznamu', { timeout: 20_000 });
-  await expect(page.locator('.ai-cc-clear-logs')).toBeDisabled();
+  // RUN 11 removed the control for the server ledger entirely (it exists only for local demo history): absent is stronger than disabled
+  await expect(page.locator('.ai-cc-clear-logs')).toHaveCount(0);
   // the browser keeps no prompt content: nothing resembling a stored payload in localStorage
   const stored = await page.evaluate(() => Object.keys(localStorage).filter((k) => /ai_control_center_logs/.test(k)).map((k) => localStorage.getItem(k) ?? ''));
   expect(stored.join('')).not.toContain('UNIKATNÍ-POPIS-KARTY');

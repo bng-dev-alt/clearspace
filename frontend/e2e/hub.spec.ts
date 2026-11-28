@@ -51,8 +51,11 @@ const tg = async (request: APIRequestContext, u: Record<string, unknown>) => {
 };
 const tgMsg = (chat: number, from: number, text: string, extra: Record<string, unknown> = {}, type = 'supergroup') => ({ message: { message_id: ++mid, date: Math.floor(Date.now() / 1000), text,
   chat: { id: chat, type, title: 'Klient – stěhování' }, from: { id: from, is_bot: false, first_name: 'Jana' }, ...extra } });
-const slackCommand = (request: APIRequestContext, text: string) => {
-  const raw = new URLSearchParams({ team_id: 'T0HUB0001', team_domain: 'corvane', channel_id: CH, channel_name: 'stehovani', user_id: 'U0E2E0001', user_name: 'alena', command: '/clearspace', text }).toString();
+// RUN 12B (N-02): a linked chat account is never silently re-bound, so every run uses its own Slack user id
+const SLACK_USER = `U${run.toUpperCase()}`;
+const TG_USER = 7_000_000 + (Date.now() % 1_000_000);   // same reason (Telegram user id = private chat id)
+const slackCommand = (request: APIRequestContext, text: string, user = SLACK_USER) => {
+  const raw = new URLSearchParams({ team_id: 'T0HUB0001', team_domain: 'corvane', channel_id: CH, channel_name: 'stehovani', user_id: user, user_name: 'alena', command: '/clearspace', text }).toString();
   const ts = String(Math.floor(Date.now() / 1000));
   return request.post(`${APP()}/api/hub/slack/commands`, { headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'x-slack-request-timestamp': ts,
     'x-slack-signature': `v0=${createHmac('sha256', SIGNING).update(`v0:${ts}:${raw}`).digest('hex')}` }, data: raw });
@@ -107,6 +110,16 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
     await expect(a.page.getByTestId('hub-settings-message')).toContainText('je ve Slacku nainstalovaná');
   });
 
+  await test.step('RUN 12B (D3): the owner links her own Slack identity first (a channel is linked only from that verified account)', async () => {
+    await a.page.goto('/settings');
+    await a.page.getByTestId('hub-identity-slack').click();
+    const cmd = (await a.page.getByTestId('hub-identity-code-box-command').textContent())!.trim();
+    expect(cmd).toMatch(/^\/clearspace ucet [A-Z2-9]{10}$/);
+    const r = await (await slackCommand(request, `ucet ${cmd.split(' ').at(-1)}`)).json();
+    expect(r.text).toContain('Alena Vlastníková');
+    await expect(a.page.getByTestId('hub-identities')).toContainText('Slack:', { timeout: 15_000 });
+  });
+
   await test.step('Project → Integrace: Slack channel via code, confirmed by the owner', async () => {
     await ctl(request, 'slack-channel', { team: 'T0HUB0001', id: CH });
     await a.page.goto(`/projects/${P}`);
@@ -116,6 +129,9 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
     const code = (await modal().getByTestId('hub-code-box-command').textContent())!.trim().split(' ').at(-1)!;
     expect(code).toMatch(/^[A-Z2-9]{10}$/);
     await expect(modal().getByTestId('hub-code-box')).toContainText('/clearspace propojit');
+    // RUN 12B (D3): workspace membership is not enough -- a Slack account without the issuer's verified identity is refused
+    const other = await (await slackCommand(request, `propojit ${code}`, 'U0E2E0099')).json();
+    expect(other.text).toContain('Kanál může propojit jen ten, kdo kód vytvořil');
     const r = await (await slackCommand(request, `propojit ${code}`)).json();
     expect(r.text).toContain('čeká na potvrzení');
     // RUN 08: no "refresh" button -- the modal notices the new channel by itself and closes the code box
@@ -144,10 +160,10 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
   });
 
   await test.step('Telegram group via code (group admin), interactive on, PI stays off (needs an informed confirmation)', async () => {
-    await ctl(request, 'telegram-chat', { chatId: GROUP, type: 'supergroup', admins: [8801] });
+    await ctl(request, 'telegram-chat', { chatId: GROUP, type: 'supergroup', admins: [TG_USER] });
     await modal().getByTestId('hub-connect-telegram').click();
     const code = (await modal().getByTestId('hub-code-box-command').textContent())!.trim().split(' ').at(-1)!;
-    await tg(request, tgMsg(GROUP, 8801, `/link@${BOT} ${code}`));
+    await tg(request, tgMsg(GROUP, TG_USER, `/link@${BOT} ${code}`));
     const dest = modal().getByTestId('hub-destination-telegram');
     await expect(dest).toBeVisible({ timeout: 15_000 });
     await dest.getByTestId('hub-confirm').click();
@@ -185,12 +201,12 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
   });
 
   await test.step('identity (RUN 07B): code started in Settings -> sent from the Telegram account via the deep link -> linked', async () => {
-    await ctl(request, 'telegram-chat', { chatId: 8801, type: 'private' });
+    await ctl(request, 'telegram-chat', { chatId: TG_USER, type: 'private' });
     await a.page.goto('/settings');
     await a.page.getByTestId('hub-identity-telegram').click();
     const href = await a.page.getByTestId('hub-identity-code-box-open').getAttribute('href');
     expect(href).toMatch(new RegExp(`^https://t\\.me/${BOT}\\?start=[A-Z2-9]{10}$`));
-    await tg(request, tgMsg(8801, 8801, `/start ${new URL(href!).searchParams.get('start')}`, {}, 'private'));
+    await tg(request, tgMsg(TG_USER, TG_USER, `/start ${new URL(href!).searchParams.get('start')}`, {}, 'private'));
     expect((await messages(request)).telegram.at(-1).text).toContain('Alena Vlastníková');
     await shot(a.page, `hub-identity-${OWNER_SCHEME}`);
     await expect(a.page.getByTestId('hub-identities')).toContainText('Telegram: Jana', { timeout: 15_000 });   // detected by itself
@@ -198,10 +214,10 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
 
   await test.step('task from a Telegram message -> on the board, communication tab, conversation in the task', async () => {
     const src = ++mid;
-    await tg(request, tgMsg(GROUP, 8801, `/task@${BOT} Objednat stěhovací firmu`, { reply_to_message: { message_id: src, date: 1800000000, text: 'Kdo objedná stěhováky na pátek?', from: { id: 8802, is_bot: false, first_name: 'Karel' } } }));
+    await tg(request, tgMsg(GROUP, TG_USER, `/task@${BOT} Objednat stěhovací firmu`, { reply_to_message: { message_id: src, date: 1800000000, text: 'Kdo objedná stěhováky na pátek?', from: { id: 8802, is_bot: false, first_name: 'Karel' } } }));
     const conf = (await messages(request)).telegram.at(-1);
     expect(conf.text).toContain('Vytvořen úkol v ClearSpace');
-    await tg(request, tgMsg(GROUP, 8801, 'Firma potvrzena na 9:00', { reply_to_message: { message_id: conf.messageId, from: { id: 200000002, is_bot: true, username: BOT } } }));
+    await tg(request, tgMsg(GROUP, TG_USER, 'Firma potvrzena na 9:00', { reply_to_message: { message_id: conf.messageId, from: { id: 200000002, is_bot: true, username: BOT } } }));
     await a.page.goto(`/projects/${P}`);
     await expect(a.page.getByText('Objednat stěhovací firmu')).toBeVisible();
     await a.page.getByTitle('Aktivita projektu').click();

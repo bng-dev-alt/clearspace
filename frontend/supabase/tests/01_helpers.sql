@@ -66,4 +66,41 @@ BEGIN
   VALUES (v_id, p_email, CASE WHEN p_confirmed THEN now() END, jsonb_build_object('display_name', split_part(p_email,'@',1)));
   RETURN v_id;
 END $$;
+-- RUN 12B: the AI ledger / AI output RPCs are server-only (server_trust 'ai' or 'stt'). Tests act as that server with this secret,
+-- which the helper registers on first use (the trust table exists only after the migrations).
+CREATE OR REPLACE FUNCTION test.ai_secret() RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  IF to_regclass('public.server_trust') IS NOT NULL THEN
+    INSERT INTO public.server_trust (purpose, secret_sha256) VALUES ('ai', encode(sha256(convert_to(repeat('a', 40), 'UTF8')), 'hex'))
+    ON CONFLICT (purpose) DO UPDATE SET secret_sha256 = EXCLUDED.secret_sha256;
+  END IF;
+  RETURN repeat('a', 40);
+END $$;
+-- Version-agnostic calls for suites that also run on databases WITHOUT 1900 (rollback / upgrade / hotfix scenarios): the server-only
+-- signature when it exists, otherwise the original one. Executed as the CURRENT role (invoker), so RLS and grants apply as before.
+CREATE OR REPLACE FUNCTION test.persist_meeting_run(p_meeting UUID, p_run JSONB, p_items JSONB, p_force BOOLEAN DEFAULT FALSE) RETURNS UUID
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF to_regprocedure('public.persist_meeting_run(text,uuid,jsonb,jsonb,boolean)') IS NOT NULL THEN
+    RETURN public.persist_meeting_run(test.ai_secret(), p_meeting, p_run, p_items, p_force);
+  END IF;
+  RETURN public.persist_meeting_run(p_meeting, p_run, p_items, p_force);
+END $$;
+CREATE OR REPLACE FUNCTION test.persist_project_brief(p_project TEXT, p_run JSONB) RETURNS UUID
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF to_regprocedure('public.persist_project_brief(text,text,jsonb)') IS NOT NULL THEN
+    RETURN public.persist_project_brief(test.ai_secret(), p_project, p_run);
+  END IF;
+  RETURN public.persist_project_brief(p_project, p_run);
+END $$;
+CREATE OR REPLACE FUNCTION test.ai_reserve(p_feature TEXT, p_project TEXT, p_tokens INTEGER, p_per_min INTEGER, p_global INTEGER, p_budget INTEGER)
+RETURNS TABLE (allowed BOOLEAN, request_id UUID, reason TEXT) LANGUAGE plpgsql AS $$
+BEGIN
+  IF to_regprocedure('public.ai_reserve(text,text,text,integer,integer,integer,integer)') IS NOT NULL THEN
+    RETURN QUERY SELECT * FROM public.ai_reserve(test.ai_secret(), p_feature, p_project, p_tokens, p_per_min, p_global, p_budget);
+  ELSE
+    RETURN QUERY SELECT * FROM public.ai_reserve(p_feature, p_project, p_tokens, p_per_min, p_global, p_budget);
+  END IF;
+END $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA test TO anon, authenticated;

@@ -26,7 +26,7 @@ BEGIN
   INSERT INTO public.meetings (project_id, title, source_kind) VALUES ('pDel', 'Porada autora B', 'text') RETURNING id INTO m1;
   INSERT INTO public.meeting_transcripts (meeting_id, project_id, revision, source, speakers, segments, char_count)
   VALUES (m1, 'pDel', rev, 'paste', '[{"id":"S1","label":"Mluvčí 1"}]'::jsonb, segs, 44);
-  SELECT public.persist_meeting_run(m1, run, items) INTO r1;
+  SELECT test.persist_meeting_run(m1, run, items) INTO r1;
   SELECT id INTO it FROM public.intelligence_items WHERE run_id = r1;
   PERFORM public.review_intelligence_item(it, 'accept');
   INSERT INTO public.meetings (project_id, title, source_kind) VALUES ('pDel', 'Audio porada autora B', 'audio') RETURNING id INTO maudio;

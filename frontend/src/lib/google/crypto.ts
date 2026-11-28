@@ -30,9 +30,11 @@ export function open(ring: KeyRing, envelope: string, aad: string): string {
   if (!m) throw new Error('malformed envelope');
   const k = [ring.current, ring.previous].find((x) => x && x.id === m[1]);
   if (!k) throw new Error('unknown key id');
-  const d = createDecipheriv('aes-256-gcm', k.key, Buffer.from(m[2], 'base64url'));
+  const tag = Buffer.from(m[4], 'base64url');
+  if (tag.length !== 16) throw new Error('bad auth tag');            // RUN 12B: only full 128-bit GCM tags
+  const d = createDecipheriv('aes-256-gcm', k.key, Buffer.from(m[2], 'base64url'), { authTagLength: 16 });
   d.setAAD(Buffer.from(aad, 'utf8'));
-  d.setAuthTag(Buffer.from(m[4], 'base64url'));
+  d.setAuthTag(tag);
   return Buffer.concat([d.update(Buffer.from(m[3], 'base64url')), d.final()]).toString('utf8');
 }
 

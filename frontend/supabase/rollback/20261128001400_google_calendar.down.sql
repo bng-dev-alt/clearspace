@@ -1,3 +1,18 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261128001400_google_calendar') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261128001400_google_calendar is not applied. Nothing was changed.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261128001400_google_calendar') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261128001400_google_calendar');
+    END IF;
+END $$;
 -- ============================================================
 -- Rollback of 20261128001400_google_calendar -> the 20261127001300 catalog.
 --
@@ -125,3 +140,4 @@ END $$;
 REVOKE ALL ON FUNCTION public.external_links_events() FROM PUBLIC, anon, authenticated;
 
 DELETE FROM public.clearspace_migrations WHERE version = '20261128001400_google_calendar';
+COMMIT;

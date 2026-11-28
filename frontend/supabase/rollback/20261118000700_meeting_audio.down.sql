@@ -1,3 +1,15 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261118000700_meeting_audio') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261118000700_meeting_audio is not applied. Nothing was changed.';
+    END IF;
+    -- (the order of 0500/0600/0700/0800 is checked by this file's own guard below)
+END $$;
 -- ROLLBACK of 20261118000700_meeting_audio (NOT a migration: lives outside supabase/migrations on purpose).
 -- Refuses while data would be lost: consent/audio/STT state, provider job rows (their ids are the only handle for provider-side
 -- deletion), orphan-audio queue rows, a non-empty bucket, ledger history of audio usage, a registered server secret. To override on
@@ -76,3 +88,4 @@ BEGIN
     END IF;
 END $$;
 DELETE FROM public.clearspace_migrations WHERE version = '20261118000700_meeting_audio';
+COMMIT;

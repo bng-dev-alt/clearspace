@@ -133,6 +133,8 @@ const OUTCOME: Record<string, AiGatewayError> = {
   limit: new AiGatewayError('bad_request', 'Porada dosáhla limitu délky přepisu (300 minut).'),
   budget_exceeded: new AiGatewayError('budget_exceeded', 'Denní limit minut přepisu je vyčerpaný.'),
   global_budget_exceeded: new AiGatewayError('budget_exceeded', 'Denní limit minut přepisu je vyčerpaný.'),
+  // RUN 12B: bounded number of segment starts per account and 24 h (each start can open one provider stream)
+  rate_limited: new AiGatewayError('rate_limited', 'Živý přepis byl za posledních 24 hodin spuštěn příliš mnohokrát. Zkuste to prosím později.'),
 };
 
 /** Začátek (nebo pokračování) segmentu: rezervace -> klíč. Bez úspěšné rezervace se poskytovatele vůbec neptáme. */

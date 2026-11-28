@@ -174,6 +174,22 @@ describe('R7: features on the shared context engine', () => {
       expect(j.parsed.recommendedActions.length).toBe(1);
       expect(h.gemini).toHaveLength(0);
     });
+    test('RUN 12B (r6-quality:102): the system own project_created / column / member events keep an empty project EMPTY', async () => {
+      h.tables.cards = [];
+      const ev = (id: string, action_type: string) => ({ id, card_id: null, actor_id: 'u1', actor_name: 'Systém', action_type, entity_type: 'project', details: {}, created_at: '2026-11-28T08:00:00Z', project_id: 'pA' });
+      h.tables.activity_logs = [ev('a1', 'project_created'), ev('a2', 'column_created'), ev('a3', 'member_added')];
+      const j = await (await post(aiFeatures.dailyBrief, {})).json();
+      expect(j.deterministic).toBe(true);
+      expect(h.gemini).toHaveLength(0);
+    });
+    test('RUN 12B: real work activity (a deleted task) in a project without cards still gets a model brief', async () => {
+      h.tables.cards = [];
+      h.reply = '{"greeting":"x"}';
+      h.tables.activity_logs = [{ id: 'a1', card_id: 'gone', actor_id: 'u1', actor_name: 'Jana', action_type: 'card_deleted', entity_type: 'task', details: { title: 'Starý úkol' }, created_at: '2026-11-28T08:00:00Z', project_id: 'pA' }];
+      const j = await (await post(aiFeatures.dailyBrief, {})).json();
+      expect(j.deterministic).toBeUndefined();
+      expect(h.gemini).toHaveLength(1);
+    });
     test('daily brief with a card still calls the model', async () => {
       h.reply = '{"greeting":"x"}';
       const j = await (await post(aiFeatures.dailyBrief, {})).json();

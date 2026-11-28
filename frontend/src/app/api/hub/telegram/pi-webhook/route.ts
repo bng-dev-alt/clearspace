@@ -1,6 +1,7 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { HttpError } from '../../../../../lib/collab/invitationServer';
 import { processInbox, receive } from '../../../../../lib/hub/inbound';
+import { hubIntelligenceEnabled } from '../../../../../lib/hub/config';
 import { hubLog, readRaw, requireHubTelegram, serviceDb, verifyTelegram } from '../../../../../lib/hub/server';
 
 export const maxDuration = 30;
@@ -19,6 +20,9 @@ export async function POST(req: NextRequest) {
     try { u = JSON.parse(await readRaw(req)); } catch (e) { if (e instanceof HttpError) throw e; return new NextResponse(null, { status: 400 }); }
     if (!Number.isSafeInteger(u.update_id)) return new NextResponse(null, { status: 200 });
     if (!u.message && !u.edited_message) return new NextResponse(null, { status: 200 });     // nothing else is ever recorded
+    // RUN 12B: nothing is stored while Project Intelligence is switched off, nor for anything but a group (private chats never)
+    const m = (u.message ?? u.edited_message) as { chat?: { type?: unknown } } | undefined;
+    if (!hubIntelligenceEnabled() || (m?.chat?.type !== 'group' && m?.chat?.type !== 'supergroup')) return new NextResponse(null, { status: 200 });
     const db = await serviceDb(cfg);
     const r = await receive({ cfg, db }, 'telegram', `p:${u.update_id}`, { src: 'telegram_pi', body: u });
     if (r.process) after(() => processInbox({ cfg, db }, r.id).catch(() => hubLog('inbound_process_error')));

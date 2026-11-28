@@ -3,7 +3,7 @@
  *   AI_OWNER_USER_IDS=<uuid>[,<uuid>...]   jediní uživatelé, kterým AI/STT cesty odpoví; ostatní dostanou 403 `ai_owner_only`
  *                                          ještě před jakýmkoli čtením dat, rezervací kvóty nebo voláním poskytovatele.
  * Nenastaveno = AI zavřená pro všechny (fail closed). Výjimka jen pro lokální vývoj a testy: AI_ALLOW_ALL_AUTHENTICATED=1
- * (každý přihlášený); na produkčním nasazení Vercelu (VERCEL_ENV=production) se ignoruje, takže ho nelze otevřít omylem.
+ * (každý přihlášený); v JAKÉMKOLI produkčním buildu (NODE_ENV=production) i na každém nasazení Vercelu (preview i production) se ignoruje (RUN 12B).
  * Klientské příznaky (NEXT_PUBLIC_*) jsou jen UX, nikdy oprávnění.
  */
 type Env = Record<string, string | undefined>;
@@ -29,10 +29,20 @@ export function aiTier(userId: string, env: Env = process.env): AiTier | null {
   if (aiDemoIds(env).has(id)) return 'demo';
   const owners = aiOwnerIds(env);
   if (owners.has(id)) return 'owner';
-  if (owners.size === 0 && aiDemoIds(env).size === 0 && env.AI_ALLOW_ALL_AUTHENTICATED === '1' && env.VERCEL_ENV !== 'production') return 'dev';
+  if (owners.size === 0 && aiDemoIds(env).size === 0 && env.AI_ALLOW_ALL_AUTHENTICATED === '1' && env.NODE_ENV !== 'production' && !env.VERCEL_ENV) return 'dev';
   return null;
 }
 
 export function aiAccessAllowed(userId: string, env: Env = process.env): boolean {
   return aiTier(userId, env) !== null;
+}
+
+/**
+ * RUN 12B: the AI ledger (ai_reserve / ai_complete) and AI output persistence accept only the SERVER, proven by this secret
+ * (min. 32 characters; hash in server_trust 'ai', or the STT server secret of the same deployment = server_trust 'stt').
+ * Missing = AI is closed (fail closed); a signed-in user can no longer call those functions with self-chosen limits.
+ */
+export function aiServerSecret(env: Env = process.env): string | null {
+  const s = (env.AI_SERVER_SECRET?.trim() || env.STT_SERVER_SECRET?.trim()) ?? '';
+  return s.length >= 32 ? s : null;
 }

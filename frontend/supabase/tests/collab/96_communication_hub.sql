@@ -72,6 +72,13 @@ BEGIN
   PERFORM public.hub_link_begin(repeat('h', 40), 'h1', 'slack', encode(sha256('sl-code-1'), 'hex'));
   PERFORM public.hub_link_begin(repeat('h', 40), 'h1', 'telegram', encode(sha256('tg-code-expired'), 'hex'));
   PERFORM test.ok((public.hub_project_status(repeat('h', 40), 'h1') ->> 'pendingCodes')::int = 3, 'owner issues codes (stored as SHA-256)');
+  -- RUN 12B (D3): the owner links her OWN Slack identity first (the channel is linked from that verified account); a second Slack code
+  PERFORM public.hub_identity_begin(repeat('h', 40), 'slack', encode(sha256('id-as'), 'hex'));
+  PERFORM public.hub_link_begin(repeat('h', 40), 'h1', 'slack', encode(sha256('sl-code-x'), 'hex'));
+  PERFORM test.act_as(current_setting('t.d')::uuid, 'h-out@example.test');
+  PERFORM public.hub_identity_begin(repeat('h', 40), 'slack', encode(sha256('id-ds'), 'hex'));
+  PERFORM public.hub_identity_begin(repeat('h', 40), 'slack', encode(sha256('id-dsteal'), 'hex'));
+  PERFORM test.act_as(current_setting('t.a')::uuid, 'h-own@example.test');
   PERFORM test.throws($q$select public.hub_link_begin(repeat('h', 40), 'h1', 'teams', repeat('a', 64))$q$, '22023', 'unknown provider refused');
 END $$;
 DO $$ BEGIN
@@ -90,7 +97,23 @@ BEGIN
   PERFORM test.ok((r ->> 'ok')::boolean AND r ->> 'projectName' = 'Stěhování kanceláře', 'A3: valid code -> group bound (pending) to the code''s project');
   r := public.hub_svc_link_destination(repeat('h', 40), '00000000-0000-4000-8000-0000000000d9', encode(sha256('tg-code-1'), 'hex'), 'telegram', repeat('9', 64), 'v1.0000beef.aaaa.bbbb.cccc', 'Replay', 'telegram_group', null);
   PERFORM test.ok(r ->> 'reason' = 'code_invalid', 'A6: the same code again (replay) links nothing');
+  -- RUN 12B (D3): verified Slack identities of the owner (code issuer) and of an outsider who is in the same workspace
+  PERFORM test.ok((public.hub_svc_identity_complete(repeat('h', 40), encode(sha256('id-as'), 'hex'), 'slack', repeat('a', 64), 'Owner (Slack)') ->> 'ok')::boolean, 'owner links her Slack identity');
+  PERFORM test.ok((public.hub_svc_identity_complete(repeat('h', 40), encode(sha256('id-ds'), 'hex'), 'slack', repeat('d', 64), 'Outsider (Slack)') ->> 'ok')::boolean, 'an outsider links his own Slack identity');
+  PERFORM test.ok(public.hub_svc_identity_complete(repeat('h', 40), encode(sha256('id-dsteal'), 'hex'), 'slack', repeat('a', 64), 'Owner?') ->> 'reason' = 'identity_linked_elsewhere',
+    'N-02: a chat account linked to the owner is NOT silently re-bound to the outsider who got her to send his code');
+  PERFORM test.reset();
+  PERFORM test.ok((SELECT user_id FROM public.hub_identities WHERE provider = 'slack' AND ext_user_hmac = repeat('a', 64)) = current_setting('t.a')::uuid, 'N-02: the owner keeps her identity');
+  PERFORM test.act_as(current_setting('t.s')::uuid, 'h-service@example.test');
   r := public.hub_svc_link_destination(repeat('h', 40), '00000000-0000-4000-8000-0000000000d2', encode(sha256('sl-code-1'), 'hex'), 'slack', repeat('2', 64), 'v1.0000beef.aaaa.bbbb.cccc', '#stehovani', 'slack_channel', '00000000-0000-4000-8000-0000000000a1');
+  PERFORM test.ok(r ->> 'reason' = 'identity_required', 'D3: a Slack link without the sender''s verified identity is refused');
+  r := public.hub_svc_link_destination(repeat('h', 40), '00000000-0000-4000-8000-0000000000d2', encode(sha256('sl-code-1'), 'hex'), 'slack', repeat('2', 64), 'v1.0000beef.aaaa.bbbb.cccc', '#stehovani', 'slack_channel', '00000000-0000-4000-8000-0000000000a1', NULL, repeat('f', 64));
+  PERFORM test.ok(r ->> 'reason' = 'identity_required', 'D3: ... also for a Slack account without any ClearSpace identity (the code stays valid for its issuer)');
+  r := public.hub_svc_link_destination(repeat('h', 40), '00000000-0000-4000-8000-0000000000d7', encode(sha256('sl-code-x'), 'hex'), 'slack', repeat('3', 64), 'v1.0000beef.aaaa.bbbb.cccc', '#jiny', 'slack_channel', '00000000-0000-4000-8000-0000000000a1', NULL, repeat('d', 64));
+  PERFORM test.ok(r ->> 'reason' = 'not_code_owner', 'D3: workspace membership is not enough -- another verified Slack user cannot use the owner''s code');
+  r := public.hub_svc_link_destination(repeat('h', 40), '00000000-0000-4000-8000-0000000000d7', encode(sha256('sl-code-x'), 'hex'), 'slack', repeat('3', 64), 'v1.0000beef.aaaa.bbbb.cccc', '#jiny', 'slack_channel', '00000000-0000-4000-8000-0000000000a1', NULL, repeat('a', 64));
+  PERFORM test.ok(r ->> 'reason' = 'code_invalid', 'D3: a code typed by somebody else is burnt (nobody in that channel can reuse it)');
+  r := public.hub_svc_link_destination(repeat('h', 40), '00000000-0000-4000-8000-0000000000d2', encode(sha256('sl-code-1'), 'hex'), 'slack', repeat('2', 64), 'v1.0000beef.aaaa.bbbb.cccc', '#stehovani', 'slack_channel', '00000000-0000-4000-8000-0000000000a1', NULL, repeat('a', 64));
   PERFORM test.ok((r ->> 'ok')::boolean, 'A1/A2: Slack channel bound (pending) through its workspace installation');
   PERFORM test.ok(public.hub_svc_resolve(repeat('h', 40), 'telegram', repeat('8', 64)) IS NULL, 'A8: an unbound group resolves to nothing');
 END $$;

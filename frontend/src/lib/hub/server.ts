@@ -146,6 +146,19 @@ export const keys = (secret: string) => ({
 export interface ResolvedDestination {
   id: string; projectId: string; projectName: string; status: string; label: string; notify: boolean; interactive: boolean; intelligence: boolean; fullIngest: boolean;
   extRefEnc: string; installationId: string | null;
+  /** ClearSpace account that linked the destination (RUN 12B: the pilot list applies to inbound traffic through it). */
+  createdBy?: string | null;
+}
+
+/**
+ * RUN 12B: the ONLY way inbound handlers look a chat up. A destination created by an account that is no longer in the hub pilot
+ * list (or a list that is empty / invalid) is treated as not linked: no task, comment, reply or ingestion runs through it.
+ */
+export async function resolveDestination(db: SupabaseClient, cfg: HubConfig, provider: HubProvider, extKey: string): Promise<ResolvedDestination | null> {
+  const d = await svc<ResolvedDestination | null>(db, cfg, 'hub_svc_resolve', { p_provider: provider, p_ext_key: extKey });
+  if (!d) return null;
+  if (!d.createdBy || !hubPilotAllows(d.createdBy)) { hubLog('destination_outside_pilot', { provider }); return null; }
+  return d;
 }
 /** Linking codes are typed by hand: case and spaces do not matter. */
 export const normCode = (raw: string) => raw.replace(/[\s-]/g, '').toUpperCase();
@@ -154,7 +167,13 @@ export const LINK_REASON: Record<string, string> = {
   issuer_not_manager: 'Kód vydal někdo, kdo už projekt nespravuje. Vytvořte nový kód.',
   already_linked_here: 'Tento kanál / skupina už je s projektem propojená.',
   linked_elsewhere: 'Tento kanál / skupina už je propojená s jiným projektem. Jeden kanál může patřit jen jednomu projektu.',
+  identity_required: 'Kanál může propojit jen ten, kdo kód vytvořil, a to ze svého propojeného Slack účtu. Nejdřív propojte účet (ClearSpace → Nastavení → Slack a Telegram pro projekty), pak zadejte kód znovu.',
+  not_code_owner: 'Kód vytvořil někdo jiný a byl zneplatněn. Kanál propojí jen ten, kdo kód vytvořil (ze svého propojeného Slack účtu).',
 };
+/** RUN 12B: why an identity code was refused (an already linked chat account is never silently moved to another ClearSpace account). */
+export const identityRefusal = (reason: string | undefined) => reason === 'identity_linked_elsewhere'
+  ? 'Tento účet je už propojený s jiným účtem ClearSpace. Nejdřív ho tam odpojte (ClearSpace → Nastavení → Slack a Telegram pro projekty), pak kód pošlete znovu.'
+  : 'Kód je neplatný nebo vypršel. Vytvořte nový v ClearSpace → Nastavení → Slack a Telegram pro projekty.';
 export const TASK_REASON: Record<string, string> = {
   identity_unlinked: 'Nejdřív propojte svůj účet: v ClearSpace → Nastavení → Slack a Telegram pro projekty si vytvořte kód a pošlete ho odsud (Slack: /clearspace ucet KÓD, Telegram: odkaz z Nastavení).',
   card_moved: 'Úkol z této zprávy už existuje, ale byl přesunut do jiného projektu.',

@@ -1,3 +1,18 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261126001200_google_drive') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261126001200_google_drive is not applied. Nothing was changed.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261126001200_google_drive') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261126001200_google_drive');
+    END IF;
+END $$;
 -- ============================================================
 -- Rollback of 20261126001200_google_drive -> the 20261125001100 catalog.
 --
@@ -17,6 +32,13 @@ BEGIN
             EXECUTE 'SELECT count(*) FROM public.external_resource_links' INTO v_n;
             IF v_n > 0 THEN
                 RAISE EXCEPTION 'Rollback refused: % Drive links would be lost (set clearspace.rollback_allow_data_loss = on to accept). Nothing was changed.', v_n;
+            END IF;
+        END IF;
+        -- RUN 12B: the connect/disconnect history is data too
+        IF to_regclass('public.integration_audit') IS NOT NULL THEN
+            EXECUTE 'SELECT count(*) FROM public.integration_audit' INTO v_n;
+            IF v_n > 0 THEN
+                RAISE EXCEPTION 'Rollback refused: % integration audit rows would be lost (set clearspace.rollback_allow_data_loss = on to accept). Nothing was changed.', v_n;
             END IF;
         END IF;
         IF to_regclass('public.google_connections') IS NOT NULL THEN
@@ -52,3 +74,4 @@ DROP TABLE IF EXISTS public.google_oauth_states;
 DROP TABLE IF EXISTS public.google_connections;
 
 DELETE FROM public.clearspace_migrations WHERE version = '20261126001200_google_drive';
+COMMIT;

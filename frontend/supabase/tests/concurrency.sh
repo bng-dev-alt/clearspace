@@ -11,7 +11,7 @@ for i in $(seq 1 12); do
     psql_admin -d "$db" -At -f - <<SQL > "$out/$i.txt" 2>&1
 select set_config('request.jwt.claims', '{"sub":"$UID_","email":"parallel@example.test","role":"authenticated"}', false);
 set role authenticated;
-select allowed::text || ':' || coalesce(reason,'') from public.ai_reserve('chat', NULL, 10, 5, 1000, 100000);
+select allowed::text || ':' || coalesce(reason,'') from test.ai_reserve('chat', NULL, 10, 5, 1000, 100000);
 SQL
   ) &
 done
@@ -45,7 +45,7 @@ out2=$(mktemp -d)
 for i in $(seq 1 8); do
   ( psql_admin -d "$db" -At -f - <<SQL > "$out2/p$i.txt" 2>&1
 $AUTH
-select public.persist_meeting_run('$MID', $RUN, $ITEMS);
+select test.persist_meeting_run('$MID', $RUN, $ITEMS);
 SQL
   ) &
 done
@@ -138,7 +138,7 @@ for round in 1 2 3; do
   # a fresh proposed item to accept in every round (forced re-analysis supersedes the previous round's open items)
   psql_admin -d "$db" -At >/dev/null <<SQL
 $AUTH
-select public.persist_meeting_run('$MID', $RUNB, $ITEMS, true);
+select test.persist_meeting_run('$MID', $RUNB, $ITEMS, true);
 SQL
   CAND=$(psql_admin -d "$db" -At -c "select id from public.intelligence_items where meeting_id = '$MID' and review_state = 'proposed' order by created_at desc limit 1" | tail -1)
   ( psql_admin -d "$db" -At -f - <<SQL > "$out4/acc$round.txt" 2>&1
@@ -149,7 +149,7 @@ SQL
   for i in 1 2 3; do
     ( psql_admin -d "$db" -At -f - <<SQL > "$out4/re$round-$i.txt" 2>&1
 $AUTH
-select public.persist_meeting_run('$MID', $RUNB, $ITEMS, true);
+select test.persist_meeting_run('$MID', $RUNB, $ITEMS, true);
 SQL
     ) &
   done

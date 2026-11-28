@@ -1,3 +1,18 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261129001500_notification_channels') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261129001500_notification_channels is not applied. Nothing was changed.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261129001500_notification_channels') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261129001500_notification_channels');
+    END IF;
+END $$;
 -- ============================================================
 -- Rollback of 20261129001500_notification_channels -> the 20261128001400 catalog.
 --
@@ -66,3 +81,4 @@ DROP TABLE IF EXISTS public.notification_preferences;
 DROP TABLE IF EXISTS public.notification_channels;
 
 DELETE FROM public.clearspace_migrations WHERE version = '20261129001500_notification_channels';
+COMMIT;

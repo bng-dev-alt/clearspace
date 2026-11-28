@@ -3,7 +3,7 @@ import { HttpError } from '../../../../../lib/collab/invitationServer';
 import { taskHref } from '../../../../../lib/hub/dispatch';
 import { safeResponseUrl, slackPermalink, slackPost, slackRespond, slackViewsOpen } from '../../../../../lib/hub/providers';
 import {
-  hubLog, keys, openRef, readRaw, requireHubSlack, serviceDb, svc, TASK_REASON, verifySlack, type ResolvedDestination, type SlackInstallSecret,
+  hubLog, keys, openRef, readRaw, requireHubSlack, resolveDestination, serviceDb, svc, TASK_REASON, verifySlack, type SlackInstallSecret,
 } from '../../../../../lib/hub/server';
 import { clean } from '../../../../../lib/notify/message';
 
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       const respondUrl = safeResponseUrl(slack, p.response_url);
       const say = (t: string) => { if (respondUrl) after(() => slackRespond(respondUrl, t)); return ok(); };
       if (!/^[CG][A-Z0-9]{2,30}$/.test(ch) || !TS.test(String(msg.ts ?? ''))) return say('Úkol lze vytvořit jen ze zprávy v kanálu propojeném s projektem.');
-      const d = await svc<ResolvedDestination | null>(db, cfg, 'hub_svc_resolve', { p_provider: 'slack', p_ext_key: k.slackChannel(team, ch) });
+      const d = await resolveDestination(db, cfg, 'slack', k.slackChannel(team, ch));
       if (!d) return say('Tento kanál není propojený s žádným projektem ClearSpace.');
       if (d.status !== 'active') return say(TASK_REASON.destination_inactive);
       if (!d.interactive) return say(TASK_REASON.interactive_off);
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       const title = String(values.title?.v?.value ?? '').trim(), details = String(values.details?.v?.value ?? '');
       const fail = (m: string) => NextResponse.json({ response_action: 'errors', errors: { title: m } });
       // re-resolve from the CHANNEL (never trust a destination id carried through the client)
-      const d = await svc<ResolvedDestination | null>(db, cfg, 'hub_svc_resolve', { p_provider: 'slack', p_ext_key: k.slackChannel(team, meta.ch) });
+      const d = await resolveDestination(db, cfg, 'slack', k.slackChannel(team, meta.ch));
       if (!d || d.status !== 'active') return fail(TASK_REASON.destination_inactive);
       const sec = await installation();
       if (!sec) return fail('Aplikace ClearSpace Projekty nemá v tomto workspace platný přístup.');

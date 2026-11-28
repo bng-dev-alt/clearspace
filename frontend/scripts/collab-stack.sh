@@ -56,7 +56,14 @@ case "${1:-}" in
       psql_db -f - < "$HERE/supabase/tests/01_helpers.sql" >/dev/null
       psql_db --single-transaction -f - < "$HERE/supabase_schema.sql" >/dev/null
     fi
-    for f in "$HERE"/supabase/migrations/*.sql; do psql_db --single-transaction -f - < "$f" >/dev/null; done
+    # RUN 12B: apply only migrations whose marker is missing (each file writes its marker in its own single transaction, so a failed
+    # file leaves no marker and runs again next time). Re-running applied files over later data restored older, weaker definitions.
+    for f in "$HERE"/supabase/migrations/*.sql; do
+      v=$(basename "$f" .sql)
+      [ "$(psql_db -At -c "select count(*) from public.clearspace_migrations where version = '$v'")" = 1 ] && continue
+      psql_db --single-transaction -f - < "$f" >/dev/null || { echo "migration $v FAILED (nothing of it was applied)"; exit 1; }
+      echo "applied $v"
+    done
     ACC="$DIR/collab-accounts.env"; [ -f "$ACC" ] || { umask 077; printf 'COLLAB_PASSWORD=%s\n' "$(openssl rand -hex 12)" > "$ACC"; }
     grep -q '^EMAIL_SERVER_SECRET=' "$ACC" || { umask 077; printf 'EMAIL_SERVER_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$ACC"; }
     # shellcheck disable=SC1090

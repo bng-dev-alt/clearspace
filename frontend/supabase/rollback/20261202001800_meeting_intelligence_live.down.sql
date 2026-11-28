@@ -1,3 +1,18 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261202001800_meeting_intelligence_live') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261202001800_meeting_intelligence_live is not applied. Nothing was changed.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261202001800_meeting_intelligence_live') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261202001800_meeting_intelligence_live');
+    END IF;
+END $$;
 -- Rollback of RUN 10 migration 1800. Refuses while live data exists (a live transcript already stored as a revision stays: it is an
 -- ordinary 'soniox' revision and is valid without this migration). Usage-ledger rows in ai_requests are never touched.
 DO $$
@@ -5,6 +20,13 @@ BEGIN
     IF EXISTS (SELECT 1 FROM public.meeting_live_segments WHERE state = 'open')
        OR EXISTS (SELECT 1 FROM public.meeting_live_chunks) THEN
         RAISE EXCEPTION 'Rollback 1800 refused: an unfinished live capture exists (finalize or discard it first).';
+    END IF;
+    -- RUN 12B: attendees, meeting links, finished live segments and scheduling fields would be dropped
+    IF coalesce(current_setting('clearspace.rollback_allow_data_loss', true), '') <> 'on' AND (
+           EXISTS (SELECT 1 FROM public.meeting_attendees) OR EXISTS (SELECT 1 FROM public.meeting_resource_links)
+        OR EXISTS (SELECT 1 FROM public.meeting_live_segments)
+        OR EXISTS (SELECT 1 FROM public.meetings WHERE ends_at IS NOT NULL OR conference_url IS NOT NULL)) THEN
+        RAISE EXCEPTION 'Rollback 1800 refused: meeting attendees, meeting links, live segments or scheduling data exist and would be lost (export them, or SET clearspace.rollback_allow_data_loss = on). Nothing was changed.';
     END IF;
 END $$;
 DROP FUNCTION IF EXISTS public.stt_live_discard(text, uuid);
@@ -74,3 +96,4 @@ END $$;
 
 
 DELETE FROM public.clearspace_migrations WHERE version = '20261202001800_meeting_intelligence_live';
+COMMIT;

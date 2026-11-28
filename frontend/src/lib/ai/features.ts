@@ -15,6 +15,10 @@ import { isDoneColumn } from '../projectIntelligence';
 const PRIORITIES = ['Low', 'Medium', 'High'] as const;
 const AUDIO_MIME = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/x-m4a', 'audio/aac'] as const;
 
+/** Project structure / membership events: they never make an empty project worth a paid daily brief (RUN 12B). */
+const STRUCTURE_EVENTS = new Set(['project_created', 'project_renamed', 'column_created', 'column_renamed', 'column_deleted',
+  'member_added', 'member_removed', 'member_invited', 'member_role_changed']);
+
 const noEmptyBoard = (board: Column[]) => {
   if (board.length === 0) {
     throw new AiGatewayError('bad_request', 'Projekt nemá žádné sloupce.');
@@ -251,7 +255,10 @@ export const aiFeatures = {
     parse: (b) => ({ activityLogsText: typeof b.activityLogsText === 'string' ? str(b.activityLogsText, 'activityLogsText', 8000) : '' }),
     precompute: ({ board, context }) => {
       noEmptyBoard(board);
-      if (!context || context.facts.counts.total > 0 || context.sources.some((s) => s.kind === 'activity')) return null;
+      // RUN 12B (r6-quality:102): the system's own structure events (project created, columns, membership) are not work to brief on --
+      // a project with no tasks and only such events is still EMPTY (no paid model call).
+      if (!context || context.facts.counts.total > 0
+        || context.sources.some((s) => s.kind === 'activity' && !STRUCTURE_EVENTS.has(String(s.meta?.actionType ?? '')))) return null;
       return {
         greeting: 'Dobré ráno!',
         executiveSummary: 'Projekt zatím neobsahuje žádné úkoly ani aktivitu.',

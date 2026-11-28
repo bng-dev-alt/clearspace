@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { appBaseUrl, isLoopbackHost, isProductionRuntime } from '../email/config';
 import { keyFromBase64, type KeyRing } from '../google/crypto';
+import { pilotAllows } from '../pilot';
 
 /**
  * Project Communication Hub (RUN 07). SERVER ONLY. Separate provider apps from the RUN 05 personal notifications (docs/run07/DECISIONS.md D5/D6).
@@ -30,11 +31,8 @@ export const hubSlackEnabled = (env: NodeJS.ProcessEnv = process.env) => on(env.
 export const hubTelegramEnabled = (env: NodeJS.ProcessEnv = process.env) => on(env.HUB_TELEGRAM_ENABLED);
 export const hubIntelligenceEnabled = (env: NodeJS.ProcessEnv = process.env) => on(env.HUB_INTELLIGENCE_ENABLED);
 export const hubAnyEnabled = (env: NodeJS.ProcessEnv = process.env) => hubSlackEnabled(env) || hubTelegramEnabled(env);
-/** RUN 08 pilot: HUB_PILOT_USER_IDS (comma-separated ClearSpace user ids) set -> only those accounts may use the hub; unset -> everyone. */
-export const hubPilotAllows = (userId: string, env: NodeJS.ProcessEnv = process.env) => {
-  const ids = (env.HUB_PILOT_USER_IDS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return ids.length === 0 || ids.includes(userId.toLowerCase());
-};
+/** Pilot: HUB_PILOT_USER_IDS = the only accounts that may use the hub. RUN 12B: unset/empty/invalid = nobody (lib/pilot.ts). */
+export const hubPilotAllows = (userId: string, env: NodeJS.ProcessEnv = process.env) => pilotAllows(env.HUB_PILOT_USER_IDS, userId, env);
 export const hubProviderEnabled = (p: HubProvider, env: NodeJS.ProcessEnv = process.env) => (p === 'slack' ? hubSlackEnabled(env) : hubTelegramEnabled(env));
 
 export interface HubSlack { clientId: string; clientSecret: string; signingSecret: string; api: string; authorize: string; redirectUri: string; mock: boolean }

@@ -219,7 +219,14 @@ const P = `p-${run}`;
 
 // ---------------------------------------------------------------- AI quota over real HTTP concurrency
 {
-  const args = { p_feature: 'chat', p_project_id: null, p_reserved_tokens: 10, p_limit_per_minute: 3, p_global_limit_per_minute: 1000, p_daily_token_budget: 100000 };
+  // RUN 12B: the ledger is server-only. Without the stack's STT/AI server secret only the CLOSED client path can be checked.
+  const SRV = process.env.AI_SERVER_SECRET || process.env.STT_SERVER_SECRET || '';
+  const direct0 = await rpc('ai_reserve', { p_feature: 'chat', p_project_id: null, p_reserved_tokens: 0, p_limit_per_minute: 1000000, p_global_limit_per_minute: 1000000, p_daily_token_budget: 2147483647 }, C.token);
+  assert.ok(denied(direct0), `the client-callable ai_reserve must be closed, got ${direct0.status}`);
+  ok('RUN 12B: a signed-in account cannot reserve AI quota with self-chosen limits (server-only ledger)');
+  if (!SRV) console.log('skip - parallel reservation checks need STT_SERVER_SECRET (or AI_SERVER_SECRET) of the stack');
+  const args = { p_server_secret: SRV, p_feature: 'chat', p_project_id: null, p_reserved_tokens: 10, p_limit_per_minute: 3, p_global_limit_per_minute: 1000, p_daily_token_budget: 100000 };
+  if (SRV) {
   const results = await Promise.all(Array.from({ length: 8 }, () => rpc('ai_reserve', args, C.token)));
   const allowed = results.filter((r) => r.json?.[0]?.allowed === true).length;
   const limited = results.filter((r) => r.json?.[0]?.reason === 'rate_limited').length;
@@ -230,6 +237,7 @@ const P = `p-${run}`;
   const forbidden = await rpc('ai_reserve', { ...args, p_project_id: P, p_limit_per_minute: 50 }, C.token);
   assert.equal(forbidden.json[0].reason, 'forbidden');
   ok('a stranger cannot reserve AI quota against someone else\'s project');
+  }
 
   const direct = await call('/rest/v1/ai_requests', { method: 'POST', token: C.token, body: { user_id: C.id, feature: 'x' } });
   assert.ok(denied(direct));

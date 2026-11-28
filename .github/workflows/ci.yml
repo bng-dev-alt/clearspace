@@ -44,6 +44,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # RUN 12B: the public client bundle must not contain server secrets, the dev login or privileged keys
+      - name: Kontrola klientského bundlu
+        run: bash scripts/check-production-bundle.sh
+
       - name: Playwright -- instalace prohlížeče
         run: npx playwright install --with-deps chromium
 

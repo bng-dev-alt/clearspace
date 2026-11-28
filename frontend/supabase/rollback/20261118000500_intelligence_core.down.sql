@@ -1,3 +1,15 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261118000500_intelligence_core') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261118000500_intelligence_core is not applied. Nothing was changed.';
+    END IF;
+    -- (the order of 0500/0600/0700/0800 is checked by this file's own guard below)
+END $$;
 -- ROLLBACK of 20261118000500_intelligence_core (NOT a migration). Roll back 0600 and 0700 FIRST.
 -- Refuses while ANY meeting, transcript, run or item exists (all of it would be deleted). Override on purpose with
 --   SET clearspace.force_rollback = 'on';
@@ -33,3 +45,4 @@ DROP FUNCTION IF EXISTS public.fold_text(TEXT);
 DROP FUNCTION IF EXISTS public.iso_date_or_null(TEXT);
 DROP FUNCTION IF EXISTS public.touch_updated_at();
 DELETE FROM public.clearspace_migrations WHERE version = '20261118000500_intelligence_core';
+COMMIT;

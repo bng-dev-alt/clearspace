@@ -17,3 +17,7 @@ if (!window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// RUN 12B: the AI ledger and AI output persistence accept only the server (AI_SERVER_SECRET / STT_SERVER_SECRET). Unit tests run the
+// gateway as that server; the "no secret = closed" case is asserted explicitly in aiGateway.test.ts.
+process.env.AI_SERVER_SECRET ??= 'unit-test-ai-server-secret-0123456789abcdef';

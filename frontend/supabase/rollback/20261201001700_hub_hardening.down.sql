@@ -1,3 +1,18 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261201001700_hub_hardening') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261201001700_hub_hardening is not applied. Nothing was changed.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261201001700_hub_hardening') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261201001700_hub_hardening');
+    END IF;
+END $$;
 -- ============================================================
 -- Rollback of 20261201001700_hub_hardening -> the 20261130001600 catalog. TWO steps, each one transaction:
 --   1. psql --single-transaction -f 20261201001700_hub_hardening.down.sql
@@ -47,3 +62,4 @@ ALTER TABLE public.hub_inbox DROP CONSTRAINT IF EXISTS hub_inbox_state, DROP CON
 ALTER TABLE public.hub_inbox DROP COLUMN IF EXISTS id, DROP COLUMN IF EXISTS status, DROP COLUMN IF EXISTS attempts, DROP COLUMN IF EXISTS next_attempt_at,
     DROP COLUMN IF EXISTS lease_until, DROP COLUMN IF EXISTS payload, DROP COLUMN IF EXISTS last_error_code, DROP COLUMN IF EXISTS updated_at;
 DELETE FROM public.clearspace_migrations WHERE version = '20261201001700_hub_hardening';
+COMMIT;

@@ -247,6 +247,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             },
           },
         });
+        // RUN 12B (D2): public sign-up can be switched off in Supabase Auth -- say so in Czech instead of the raw provider text
+        if (error && (error.code === 'signup_disabled' || /signups? not allowed/i.test(error.message ?? ''))) throw new Error('Registrace nových účtů je dočasně vypnutá. Máte-li účet, přihlaste se; pozvánku pak otevřete znovu.');
         if (error) throw error;
         
         if (data.session) {

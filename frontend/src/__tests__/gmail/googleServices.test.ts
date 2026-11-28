@@ -87,6 +87,9 @@ describe('tokens are used only for the service the user enabled', () => {
     expect(body.get('scope')).toBe(DRIVE_SCOPES.join(' '));
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ access_token: 'ya29.wide', expires_in: 3600, scope: `openid ${DRIVE} ${GMAIL_READONLY_SCOPE}` }))));
     await expect(getNarrowAccessToken(db, cfg, DRIVE_SCOPES)).rejects.toMatchObject({ status: 503, code: 'narrow_token_refused' });
+    // RUN 12B: an answer WITHOUT a scope field proves nothing about the token -> refused too (fail closed)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ access_token: 'ya29.unknown', expires_in: 3600 }))));
+    await expect(getNarrowAccessToken(db, cfg, DRIVE_SCOPES)).rejects.toMatchObject({ status: 503, code: 'narrow_token_refused' });
   });
   it('narrow token: revoked grant marks the connection revoked', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 })));

@@ -13,6 +13,7 @@ import {
 } from '../intelligence/meetingBrief';
 import { MAX_TRANSCRIPT_CHARS } from '../intelligence/transcript';
 import type { Transcript } from '../intelligence/types';
+import { aiServerSecret } from './owner';
 
 /**
  * Analýza porady (ARCHITECTURE §8): přepis se NAČÍTÁ NA SERVERU pod identitou volajícího (klient posílá jen
@@ -124,6 +125,7 @@ export const meetingAnalyze: AiFeature<{ meetingId: string; force: boolean }> = 
       aiRequestId: requestId,
     });
     const { data, error } = await db.rpc('persist_meeting_run', {
+      p_server_secret: aiServerSecret(),
       p_meeting_id: p.meeting.id,
       p_run: payload.run,
       p_items: payload.items,

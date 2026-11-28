@@ -204,7 +204,7 @@ export async function getNarrowAccessToken(db: SupabaseClient, cfg: GoogleConfig
     const t = await refreshAccessToken(cfg, refreshToken, scopes);
     const extra = t.scopes.filter((s) => !scopes.includes(s) && !/^(openid|email|profile|https:\/\/www\.googleapis\.com\/auth\/userinfo\.(email|profile))$/.test(s));
     oauthLog('narrow_token', { asked: scopes.length, granted: t.scopes.length, extra: extra.length });
-    if (extra.length) throw new HttpError(503, 'Výběr z Disku se nepodařilo bezpečně připravit (Google nevrátil omezené oprávnění). Zkuste to prosím později.', 'narrow_token_refused');
+    if (extra.length || t.scopes.length === 0) throw new HttpError(503, 'Výběr z Disku se nepodařilo bezpečně připravit (Google nevrátil omezené oprávnění). Zkuste to prosím později.', 'narrow_token_refused');
     return { token: t.accessToken, expiresAt: Date.now() + t.expiresIn * 1000 };
   } catch (err) {
     if (err instanceof GoogleOAuthError && (err.code === 'invalid_grant' || err.code === 'unauthorized_client')) {

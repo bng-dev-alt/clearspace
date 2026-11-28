@@ -6,7 +6,7 @@ import { hubIntelligenceEnabled, type HubConfig, type HubTelegram } from './conf
 import { taskHref } from './dispatch';
 import { parseCommand, slackPermalink, telegramIsGroupAdmin, telegramMessageLink, telegramPost, type Sent } from './providers';
 import {
-  hubLog, keys, LINK_REASON, normCode, openRef, sealRef, svc, TASK_REASON, type ResolvedDestination, type SlackInstallSecret,
+  hubLog, identityRefusal, keys, LINK_REASON, normCode, resolveDestination, openRef, sealRef, svc, TASK_REASON, type SlackInstallSecret,
 } from './server';
 
 /**
@@ -98,7 +98,7 @@ async function handleSlackEvent({ cfg, db }: Ctx, b: Msg): Promise<Reply[]> {
   }
   if (ev.type !== 'message' || !/^[CG][A-Z0-9]{2,30}$/.test(String(ev.channel ?? ''))) return [];
   const ch = String(ev.channel);
-  const d = await svc<ResolvedDestination | null>(db, cfg, 'hub_svc_resolve', { p_provider: 'slack', p_ext_key: k.slackChannel(team, ch) });
+  const d = await resolveDestination(db, cfg, 'slack', k.slackChannel(team, ch));
   if (!d || d.status !== 'active' || (!d.interactive && !d.intelligence)) return [];
   if (ev.subtype === 'message_changed' || ev.subtype === 'message_deleted') {
     const m = ev.subtype === 'message_changed' ? ev.message ?? {} : { ts: ev.deleted_ts };
@@ -133,7 +133,7 @@ async function handleSlackEvent({ cfg, db }: Ctx, b: Msg): Promise<Reply[]> {
 async function handleTelegram({ cfg, db }: Ctx, tg: HubTelegram, u: Msg): Promise<Reply[]> {
   const k = keys(cfg.routingKey);
   const replies: Reply[] = [];
-  const resolve = (chat: number) => svc<ResolvedDestination | null>(db, cfg, 'hub_svc_resolve', { p_provider: 'telegram', p_ext_key: k.tgChat(chat) });
+  const resolve = (chat: number) => resolveDestination(db, cfg, 'telegram', k.tgChat(chat));
 
   if (u.my_chat_member) {
     // removal is tracked; being ADDED BACK does not re-activate (a manager re-checks it in ClearSpace -- the group may have changed hands)
@@ -183,7 +183,7 @@ async function handleTelegram({ cfg, db }: Ctx, tg: HubTelegram, u: Msg): Promis
         p_code_hash: sha256hex(code), p_provider: 'telegram', p_ext_user: k.tgUser(from.id), p_label: label });
       hubLog('telegram_identity', { ok: r.ok });
       say(r.ok ? `Hotovo: tento Telegram účet je propojený s účtem ClearSpace „${clean(r.name, 80) || 'uživatel'}". Pokud jste to nebyli vy, odpojte ho v ClearSpace → Nastavení.`
-        : 'Kód je neplatný nebo vypršel. Vytvořte nový v ClearSpace → Nastavení → Slack a Telegram pro projekty.');
+        : identityRefusal(r.reason));
     } else {
       say(HELP_PRIVATE);
     }
@@ -274,7 +274,7 @@ async function handleTelegramPi({ cfg, db }: Ctx, tg: HubTelegram, u: Msg): Prom
   const chat = Number(m.chat?.id);
   if (!Number.isSafeInteger(chat) || !Number.isSafeInteger(m.message_id)) return [];
   const k = keys(cfg.routingKey);
-  const d = await svc<ResolvedDestination | null>(db, cfg, 'hub_svc_resolve', { p_provider: 'telegram', p_ext_key: k.tgChat(chat) });
+  const d = await resolveDestination(db, cfg, 'telegram', k.tgChat(chat));
   // only a CONFIRMED destination whose manager switched on full-group ingestion; any other group the bot sits in is ignored entirely
   if (!d || d.status !== 'active' || !d.intelligence || !d.fullIngest) return [];
   const text = String(m.text ?? m.caption ?? '').slice(0, 4000);

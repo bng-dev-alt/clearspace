@@ -49,13 +49,22 @@ describe('hub config (D5 / D6 separation, mocks)', () => {
 });
 
 describe('pilot allowlist (RUN 08)', () => {
-  test('HUB_PILOT_USER_IDS unset -> everyone; set -> only the listed accounts (case-insensitive, spaces ignored)', () => {
-    const env = { HUB_PILOT_USER_IDS: ' AAAA-1 , bbbb-2 ' } as unknown as NodeJS.ProcessEnv;
-    expect(hubPilotAllows('x', {} as NodeJS.ProcessEnv)).toBe(true);
-    expect(hubPilotAllows('aaaa-1', env)).toBe(true);
-    expect(hubPilotAllows('BBBB-2', env)).toBe(true);
-    expect(hubPilotAllows('cccc-3', env)).toBe(false);
-    expect(hubPilotAllows('x', { HUB_PILOT_USER_IDS: ' , ' } as unknown as NodeJS.ProcessEnv)).toBe(true);
+  test('RUN 12B fail closed: unset / empty / invalid -> NOBODY; listed UUIDs -> only those (case-insensitive, spaces ignored)', () => {
+    const E = (v: string | undefined, extra: Record<string, string> = {}) => ({ HUB_PILOT_USER_IDS: v, ...extra }) as unknown as NodeJS.ProcessEnv;
+    const env = E(' AAAAAAAA-0000-4000-8000-000000000001 , bbbbbbbb-0000-4000-8000-000000000002 ');
+    expect(hubPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', {} as NodeJS.ProcessEnv)).toBe(false);
+    expect(hubPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', E(''))).toBe(false);
+    expect(hubPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', E(' , '))).toBe(false);
+    expect(hubPilotAllows('aaaa-1', E('aaaa-1'))).toBe(false);              // not a UUID -> ignored -> nobody
+    expect(hubPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', env)).toBe(true);
+    expect(hubPilotAllows('BBBBBBBB-0000-4000-8000-000000000002', env)).toBe(true);
+    expect(hubPilotAllows('cccccccc-0000-4000-8000-000000000003', env)).toBe(false);
+  });
+  test('RUN 12B: "*" (everyone) only for local development, never in a production build or on Vercel', () => {
+    const E = (extra: Record<string, string>) => ({ HUB_PILOT_USER_IDS: '*', ...extra }) as unknown as NodeJS.ProcessEnv;
+    expect(hubPilotAllows('cccccccc-0000-4000-8000-000000000003', E({ NODE_ENV: 'development' }))).toBe(true);
+    expect(hubPilotAllows('cccccccc-0000-4000-8000-000000000003', E({ NODE_ENV: 'production' }))).toBe(false);
+    expect(hubPilotAllows('cccccccc-0000-4000-8000-000000000003', E({ NODE_ENV: 'development', VERCEL_ENV: 'preview' }))).toBe(false);
   });
 });
 

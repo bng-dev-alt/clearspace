@@ -230,10 +230,15 @@ BEGIN
   PERFORM test.act_as(current_setting('t.b')::uuid, 'ed@example.test');
   PERFORM test.throws($q$insert into public.activity_logs (id, project_id, actor_name, action_type, entity_type) values ('fake2', 'pX', 'x', 'member_removed', 'member')$q$, '42501', 'editor cannot fabricate events either');
   PERFORM test.throws($q$insert into public.activity_logs (id, project_id, actor_name, action_type, entity_type) values ('fake3', 'pX', 'x', 'card_created', 'task')$q$, '42501', 'self-attested event needs a real card of the project');
+  -- RUN 12B (N-04): one self-attested event per card and type; k1 already has the server's card_created, so card_archived is used here
   INSERT INTO public.activity_logs (id, project_id, card_id, actor_id, actor_name, action_type, entity_type, created_at)
-  VALUES ('selfrep', 'pX', 'k1', current_setting('t.a')::uuid, 'Majitel', 'card_created', 'task', '2001-01-01');
+  VALUES ('selfrep', 'pX', 'k1', current_setting('t.a')::uuid, 'Majitel', 'card_archived', 'task', '2001-01-01');
   PERFORM test.ok((select actor_id = auth.uid() and actor_name = 'Editor Bob' and source = 'client' and created_at > now() - interval '1 hour' from public.activity_logs where id = 'selfrep'),
     'the narrow self-attested path (Intelligence RPCs) forces actor, name, time and marks source=client');
+  INSERT INTO public.activity_logs (id, project_id, card_id, actor_name, action_type, entity_type) VALUES ('selfrep2', 'pX', 'k1', 'x', 'card_archived', 'task');
+  INSERT INTO public.activity_logs (id, project_id, card_id, actor_name, action_type, entity_type) VALUES ('selfrep3', 'pX', 'k1', 'x', 'card_created', 'task');
+  PERFORM test.ok((select count(*) from public.activity_logs where id in ('selfrep2', 'selfrep3')) = 0,
+    'RUN 12B: a repeated self-attested event (or one the server already logged) is dropped -- no flood into the timeline / chat hub');
   PERFORM test.throws($q$update public.activity_logs set actor_name = 'x' where id = 'selfrep'$q$, '42501', 'events are immutable');
   PERFORM test.throws($q$delete from public.activity_logs where id = 'selfrep'$q$, '42501', 'events cannot be deleted by clients');
 END $$;

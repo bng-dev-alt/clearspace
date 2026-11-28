@@ -319,6 +319,20 @@ describe('AI gateway', () => {
       expect(done.args).toMatchObject({ p_request_id: 'req-1', p_status: 'succeeded', p_prompt_tokens: 11, p_completion_tokens: 7 });
     });
 
+    test('RUN 12B: the ledger is server-only -- the server secret goes with reserve and complete; without it nothing is reserved', async () => {
+      const r = await call(improveBody);
+      expect(r.status).toBe(200);
+      expect(h.rpcCalls.find((c) => c.name === 'ai_reserve')!.args.p_server_secret).toBe(process.env.AI_SERVER_SECRET);
+      expect(h.rpcCalls.find((c) => c.name === 'ai_complete')!.args.p_server_secret).toBe(process.env.AI_SERVER_SECRET);
+      h.rpcCalls.length = 0; h.geminiCalls.length = 0;
+      delete process.env.AI_SERVER_SECRET; delete process.env.STT_SERVER_SECRET;
+      const closed = await call(improveBody);
+      expect(closed.status).toBe(503);
+      expect((await closed.json()).code).toBe('ai_unavailable');
+      expect(h.rpcCalls.filter((c) => c.name === 'ai_reserve')).toHaveLength(0);
+      expect(h.geminiCalls).toHaveLength(0);
+    });
+
     test('limits sent to the DB come from server config, never from the client', async () => {
       process.env.AI_RATE_PER_USER_PER_MINUTE = '4';
       const r = await call({ ...improveBody, p_limit_per_minute: 99999, limits: { perMinute: 99999 } });

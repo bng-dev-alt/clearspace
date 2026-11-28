@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sha256hex } from '../../../../../lib/google/crypto';
 import { clean } from '../../../../../lib/notify/message';
 import {
-  HUB_MSG, hubLog, keys, LINK_REASON, normCode, readRaw, requireHubSlack, sealRef, serviceDb, svc, verifySlack, type ResolvedDestination,
+  HUB_MSG, hubLog, identityRefusal, keys, LINK_REASON, normCode, resolveDestination, readRaw, requireHubSlack, sealRef, serviceDb, svc, verifySlack,
 } from '../../../../../lib/hub/server';
 import { HttpError } from '../../../../../lib/collab/invitationServer';
 
@@ -37,11 +37,11 @@ export async function POST(req: NextRequest) {
       // the code was created by the SIGNED-IN ClearSpace user; sending it from this Slack account proves both sides (RUN 07B)
       const code = normCode(rest.join(''));
       if (!/^[A-Z0-9]{10}$/.test(code)) return reply('Kód si vytvořte v ClearSpace → Nastavení → Slack a Telegram pro projekty → Propojit Slack, pak napište: /clearspace ucet KÓD');
-      const r = await svc<{ ok: boolean; name?: string }>(db, cfg, 'hub_svc_identity_complete', { p_code_hash: sha256hex(code), p_provider: 'slack', p_ext_user: k.slackUser(team, user),
+      const r = await svc<{ ok: boolean; name?: string; reason?: string }>(db, cfg, 'hub_svc_identity_complete', { p_code_hash: sha256hex(code), p_provider: 'slack', p_ext_user: k.slackUser(team, user),
         p_label: `Slack: ${clean(f.get('user_name'), 60) || 'účet'} (${clean(f.get('team_domain'), 60) || 'workspace'})` });
       hubLog('slack_identity', { ok: r.ok });
       return reply(r.ok ? `Hotovo: tento Slack účet je propojený s účtem ClearSpace „${clean(r.name, 80) || 'uživatel'}". Pokud jste to nebyli vy, odpojte ho v ClearSpace → Nastavení.`
-        : 'Kód je neplatný nebo vypršel. Vytvořte nový v ClearSpace → Nastavení.');
+        : identityRefusal(r.reason));
     }
     if (/^(propojit|link)$/i.test(verb)) {
       if (channel.startsWith('D')) return reply('Propojit lze jen kanál, ne soukromou konverzaci.');
@@ -55,13 +55,14 @@ export async function POST(req: NextRequest) {
         p_ext_ref_enc: sealRef(cfg, 'destination', id, { teamId: team, channelId: channel }),
         p_label: `#${clean(f.get('channel_name'), 80) || 'kanál'}`, p_kind: 'slack_channel', p_installation: inst.id,
         p_linked_by: `Slack: ${clean(f.get('user_name'), 60) || 'člen kanálu'}`,
+        p_ext_user: k.slackUser(team, user),   // RUN 12B (D3): only the code issuer's verified Slack identity may link
       });
       hubLog('slack_link', { ok: r.ok, reason: r.reason ?? null });
       if (!r.ok) return reply(LINK_REASON[r.reason ?? ''] ?? HUB_MSG.invalid);
       return reply(`Kanál čeká na potvrzení v ClearSpace (projekt „${clean(r.projectName, 120)}"). Správce projektu ho potvrdí v Projekt → Integrace. Dokud není potvrzený, ClearSpace z kanálu nic nečte ani sem nic nepíše.`);
     }
     if (/^(stav|status)$/i.test(verb)) {
-      const d = await svc<ResolvedDestination | null>(db, cfg, 'hub_svc_resolve', { p_provider: 'slack', p_ext_key: k.slackChannel(team, channel) });
+      const d = await resolveDestination(db, cfg, 'slack', k.slackChannel(team, channel));
       if (!d) return reply('Tento kanál není propojený s žádným projektem ClearSpace.');
       const state: Record<string, string> = { pending: 'čeká na potvrzení', active: 'aktivní', removed_bot: 'aplikace není v kanálu', revoked: 'přístup zrušen', archived: 'archivováno', error: 'chyba' };
       return reply(`Projekt „${clean(d.projectName, 120)}" – ${state[d.status] ?? d.status}. Oznámení: ${d.notify ? 'ano' : 'ne'}, úkoly z chatu: ${d.interactive ? 'ano' : 'ne'}, Project Intelligence: ${d.intelligence ? 'ano – nové zprávy tohoto kanálu' : 'ne'}.`);

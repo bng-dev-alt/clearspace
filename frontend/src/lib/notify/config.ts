@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { appBaseUrl, isLoopbackHost, isProductionRuntime } from '../email/config';
 import { keyFromBase64, type KeyRing } from '../google/crypto';
+import { pilotAllows } from '../pilot';
 
 /**
  * Notifications outside the app -- Slack & Telegram (RUN 05). SERVER ONLY: nothing here may reach the client bundle.
@@ -26,11 +27,8 @@ export const SLACK_COOKIE_PATH = '/api/notify/slack';
 export const slackFeatureEnabled = (env: NodeJS.ProcessEnv = process.env) => env.SLACK_INTEGRATION_ENABLED?.trim() === '1';
 export const telegramFeatureEnabled = (env: NodeJS.ProcessEnv = process.env) => env.TELEGRAM_INTEGRATION_ENABLED?.trim() === '1';
 export const providerEnabled = (p: NotifyProvider, env: NodeJS.ProcessEnv = process.env) => (p === 'slack' ? slackFeatureEnabled(env) : telegramFeatureEnabled(env));
-/** RUN 09 pilot: NOTIFY_PILOT_USER_IDS (comma-separated ClearSpace user ids) set -> only those accounts may connect / use channels. */
-export const notifyPilotAllows = (userId: string, env: NodeJS.ProcessEnv = process.env) => {
-  const ids = (env.NOTIFY_PILOT_USER_IDS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return ids.length === 0 || ids.includes(userId.toLowerCase());
-};
+/** Pilot: NOTIFY_PILOT_USER_IDS = the only accounts that may connect / use channels. RUN 12B: unset/empty/invalid = nobody (lib/pilot.ts). */
+export const notifyPilotAllows = (userId: string, env: NodeJS.ProcessEnv = process.env) => pilotAllows(env.NOTIFY_PILOT_USER_IDS, userId, env);
 export const anyNotifyEnabled = (env: NodeJS.ProcessEnv = process.env) => slackFeatureEnabled(env) || telegramFeatureEnabled(env);
 
 export interface SlackConfig { clientId: string; clientSecret: string; api: string; authorize: string; redirectUri: string; mock: boolean }

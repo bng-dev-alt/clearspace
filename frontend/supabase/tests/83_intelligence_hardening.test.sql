@@ -56,7 +56,7 @@ BEGIN
       'evidence',jsonb_build_array(jsonb_build_object('ref','segment:seg-2','quote','release posuneme na pátek','quoteFound',true,'flag','negation_nearby'))),
     jsonb_build_object('kind','decision','text','Cross-segment.','support','linked','dedupe_key',repeat('7',64),
       'evidence',jsonb_build_array(jsonb_build_object('ref','segment:seg-2','quote','na pátek Dobře souhlasíme','quoteFound',true))));
-  SELECT public.persist_meeting_run(m, jsonb_set(run, '{ai_request_id}', to_jsonb(req_b::text)), items, true) INTO r1;
+  SELECT test.persist_meeting_run(m, jsonb_set(run, '{ai_request_id}', to_jsonb(req_b::text)), items, true) INTO r1;
   PERFORM test.ok((select count(*) from public.intelligence_items where run_id = r1) = 5, 'a run is stored; the decision whose quote is NOT in the transcript is skipped (not a failed run); flag-only decisions are skipped');
   PERFORM test.ok((select rejected_count from public.intelligence_runs where id = r1) = 2, 'skipped items are counted in rejected_count (invented quote, flag-only decision)');
   SELECT evidence INTO v_ev FROM public.intelligence_items WHERE run_id = r1 AND text = 'Riziko';
@@ -74,14 +74,14 @@ BEGIN
   PERFORM test.reset();
   INSERT INTO public.ai_requests (user_id, project_id, feature, status) VALUES (a, 'pH', 'meeting-analyze', 'succeeded') RETURNING id INTO req_a;
   PERFORM test.act_as(b, 'hd-b@example.test');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, '[]'::jsonb, true)$q$, m, jsonb_set(run, '{ai_request_id}', to_jsonb(req_a::text))::text), '42501', 'another user''s ledger row cannot be attached as provenance');
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, '[]'::jsonb, true)$q$, m, jsonb_set(run, '{ai_request_id}', to_jsonb(req_a::text))::text), '42501', 'another user''s ledger row cannot be attached as provenance');
 
   -- ================= approved knowledge survives re-analysis (P1-4) =================
   SELECT id INTO v_dec FROM public.intelligence_items WHERE run_id = r1 AND text = 'Posuneme release.';
   SELECT id INTO v_act FROM public.intelligence_items WHERE run_id = r1 AND text = 'Riziko';
   PERFORM public.review_intelligence_item(v_dec, 'accept');
   PERFORM public.review_intelligence_item(v_act, 'reject');
-  SELECT public.persist_meeting_run(m, jsonb_set(run, '{input_fingerprint}', '"h2"'), jsonb_build_array(jsonb_build_object('kind','decision','text','Posuneme release (nová analýza).','support','linked','dedupe_key',repeat('2',64),
+  SELECT test.persist_meeting_run(m, jsonb_set(run, '{input_fingerprint}', '"h2"'), jsonb_build_array(jsonb_build_object('kind','decision','text','Posuneme release (nová analýza).','support','linked','dedupe_key',repeat('2',64),
      'evidence',jsonb_build_array(jsonb_build_object('ref','segment:seg-2','quote','release posuneme na pátek','quoteFound',true)))), true) INTO r2;
   PERFORM test.ok((select review_state from public.intelligence_items where id = v_dec) = 'accepted', 'RE-ANALYSIS DOES NOT SUPERSEDE AN ACCEPTED ITEM');
   PERFORM test.ok((select superseded_at is not null from public.intelligence_runs where id = r1), 'the old run itself is superseded');
@@ -97,7 +97,7 @@ BEGIN
   INSERT INTO public.meeting_transcripts (meeting_id, project_id, revision, source, speakers, segments, char_count, parent_revision)
     VALUES (m, 'pH', rev2, 'edit', '[]', segs, 220, rev1);
   PERFORM test.ok((select current_revision from public.meetings where id = m) = rev2, 'edit became the current revision');
-  PERFORM public.persist_meeting_run(m, jsonb_set(run, '{input_fingerprint}', '"h3"'), '[]'::jsonb, true);
+  PERFORM test.persist_meeting_run(m, jsonb_set(run, '{input_fingerprint}', '"h3"'), '[]'::jsonb, true);
   PERFORM test.ok((select current_revision from public.meetings where id = m) = rev2, 'analysing an OLDER revision does not rewind current_revision');
   PERFORM test.ok((select status from public.meetings where id = m) <> 'ready', 'and does not mark the meeting "ready" while a newer revision exists');
 

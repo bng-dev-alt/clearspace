@@ -94,40 +94,40 @@ BEGIN
     jsonb_build_object('kind','risk','text','Dodavatel může zpozdit certifikát.','support','unverified','evidence',ev_risk,'dedupe_key',repeat('4',64)));
 
   PERFORM test.act_as(c, 'int-c@example.test');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text, items::text), '42501', 'stranger cannot persist a run for a foreign meeting');
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text, items::text), '42501', 'stranger cannot persist a run for a foreign meeting');
 
   PERFORM test.act_as(b, 'int-b@example.test');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1,
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1,
     jsonb_set(run, '{transcript_revision}', to_jsonb(rev2))::text, items::text), '22023', 'unknown transcript revision is refused');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
     jsonb_build_array(jsonb_set(items -> 0, '{evidence}', jsonb_build_array(jsonb_build_object('ref','segment:seg-999','quote','Honza připraví migraci','quoteFound',true))))::text), '22023', 'FABRICATED evidence (unknown segment) is refused');
   -- (an unsupported decision/action and a forged "linked" are no longer errors: the database downgrades/skips them; see 83_intelligence_hardening.test.sql)
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
     jsonb_build_array(jsonb_set(items -> 0, '{evidence}', '[]'))::text), '22023', 'an item without evidence is refused');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
     jsonb_build_array(jsonb_set(items -> 0, '{evidence}', jsonb_build_array(ev_ok -> 0, ev_ok -> 0, ev_ok -> 0, ev_ok -> 0, ev_ok -> 0)))::text), '22023', 'more than 4 evidence entries are refused');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
     jsonb_build_array(jsonb_set(items -> 0, '{suggested_card_id}', '"pI2-card"'))::text), '22023', 'a suggested card of another project is refused');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text,
     jsonb_build_array(items -> 0, jsonb_set(items -> 1, '{evidence}', jsonb_build_array(jsonb_build_object('ref','segment:nope','quoteFound',true))))::text), '22023', 'second item invalid -> the WHOLE persist is refused');
   PERFORM test.ok((select count(*) from public.intelligence_runs where meeting_id = m1) = 0, 'transaction rollback: no run row remains after a refused persist');
   PERFORM test.ok((select count(*) from public.intelligence_items) = 0, 'transaction rollback: no item rows remain');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, jsonb_set(run,'{status}','"failed"')::text, items::text), '22023', 'a failed run cannot carry items');
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, jsonb_set(run,'{status}','"failed"')::text, items::text), '22023', 'a failed run cannot carry items');
   PERFORM test.throws(format($q$insert into public.intelligence_runs (project_id, meeting_id, kind, status, transcript_revision, input_fingerprint, contract_version, prompt_version, validator_version) values ('pI', %L, 'meeting_brief', 'succeeded', %L, 'x', 'c', 'p', 'v')$q$, m1, rev), '42501', 'clients cannot INSERT runs directly');
 
-  SELECT public.persist_meeting_run(m1, run, items) INTO r1;
+  SELECT test.persist_meeting_run(m1, run, items) INTO r1;
   PERFORM test.ok(r1 IS NOT NULL, 'valid run is persisted');
   PERFORM test.ok((select count(*) from public.intelligence_items i where i.run_id = r1) = 4, 'all 4 items stored');
   PERFORM test.ok((select count(*) from public.intelligence_items i where i.run_id = r1 and i.review_state = 'proposed') = 4, 'items start as proposed (AI never self-approves)');
   PERFORM test.ok((select status from public.meetings where id = m1) = 'ready', 'meeting becomes ready');
   PERFORM test.ok((select rejected_count from public.intelligence_runs x where x.id = r1) = 2, 'run keeps provenance (rejected_count)');
   PERFORM test.ok((select assignee_member_id is null and due_date is null from public.intelligence_items i where i.run_id = r1 and i.ordinal = 0), 'AI never sets assignee or due date');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text, items::text), '23505', 'IDEMPOTENCY: the same revision + prompt version is not analysed twice');
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, %L::jsonb, %L::jsonb)$q$, m1, run::text, items::text), '23505', 'IDEMPOTENCY: the same revision + prompt version is not analysed twice');
   PERFORM test.ok((select count(*) from public.intelligence_runs where meeting_id = m1) = 1 AND (select count(*) from public.intelligence_items) = 4, 'repeated persist wrote nothing');
 
   -- forced re-run supersedes the previous run and its open items
   SELECT id INTO old1 FROM public.intelligence_items WHERE run_id = r1 AND ordinal = 0;
-  SELECT public.persist_meeting_run(m1, run, items, true) INTO r2;
+  SELECT test.persist_meeting_run(m1, run, items, true) INTO r2;
   PERFORM test.ok((select superseded_at is not null from public.intelligence_runs x where x.id = r1), 'forced re-run supersedes the old run');
   PERFORM test.ok((select count(*) from public.intelligence_items i where i.run_id = r1 and i.review_state = 'superseded') = 4, 'old open items are superseded');
   PERFORM test.ok((select count(*) from public.intelligence_runs where meeting_id = m1 and superseded_at is null) = 1, 'exactly one active run');
@@ -205,7 +205,7 @@ BEGIN
   INSERT INTO public.meeting_transcripts (meeting_id, project_id, revision, source, segments, char_count) VALUES (m2, 'pI', rev, 'paste', segs, 140);
   run2 := jsonb_set(run, '{input_fingerprint}', '"fp2"');
   items2 := jsonb_build_array(jsonb_build_object('kind','action_item','text','Honza připraví migraci databáze.','support','linked','evidence',ev_ok,'dedupe_key',repeat('1',64)));
-  SELECT public.persist_meeting_run(m2, run2, items2) INTO m2run;
+  SELECT test.persist_meeting_run(m2, run2, items2) INTO m2run;
   SELECT id INTO dupe FROM public.intelligence_items i WHERE i.run_id = m2run;
   PERFORM test.ok((select duplicate_of = ai1 from public.intelligence_items where id = dupe), 'same dedupe key as an applied item marks the new item as a possible duplicate');
   PERFORM test.throws(format($q$select public.apply_intelligence_item(%L, '{"mode":"create_card","column_id":"pI-col"}'::jsonb)$q$, dupe), '23505', 'DUPLICATE PREVENTION: creating the same task twice needs an explicit override');
@@ -229,18 +229,18 @@ BEGIN
 
   -- ================= project briefs =================
   run := jsonb_build_object('status','succeeded','input_fingerprint','fpB1','contract_version','cs.project-brief@1.0','prompt_version','project-brief-p1','validator_version','cs-evidence-v1','model','m','output',jsonb_build_object('summary','Brief 1'));
-  SELECT public.persist_project_brief('pI', run) INTO r1;
-  SELECT public.persist_project_brief('pI', jsonb_set(run, '{input_fingerprint}', '"fpB2"')) INTO r2;
+  SELECT test.persist_project_brief('pI', run) INTO r1;
+  SELECT test.persist_project_brief('pI', jsonb_set(run, '{input_fingerprint}', '"fpB2"')) INTO r2;
   PERFORM test.ok((select count(*) from public.intelligence_runs where project_id = 'pI' and kind = 'project_brief' and superseded_at is null) = 1, 'exactly one current project brief');
   PERFORM test.ok((select superseded_at is not null from public.intelligence_runs x where x.id = r1) AND (select superseded_at is null from public.intelligence_runs x where x.id = r2), 'the previous brief is superseded, history is kept');
-  PERFORM test.throws($q$select public.persist_project_brief('pI', '{"status":"weird"}'::jsonb)$q$, '22023', 'invalid brief status refused');
-  PERFORM test.throws($q$select public.persist_project_brief('pI', '[]'::jsonb)$q$, '22023', 'non-object brief refused');
+  PERFORM test.throws($q$select test.persist_project_brief('pI', '{"status":"weird"}'::jsonb)$q$, '22023', 'invalid brief status refused');
+  PERFORM test.throws($q$select test.persist_project_brief('pI', '[]'::jsonb)$q$, '22023', 'non-object brief refused');
   PERFORM test.act_as(c, 'int-c@example.test');
-  PERFORM test.throws(format($q$select public.persist_project_brief('pI', %L::jsonb)$q$, run::text), '42501', 'stranger cannot store a brief for a foreign project');
+  PERFORM test.throws(format($q$select test.persist_project_brief('pI', %L::jsonb)$q$, run::text), '42501', 'stranger cannot store a brief for a foreign project');
   PERFORM test.ok((select count(*) from public.intelligence_runs where project_id = 'pI') = 0, 'stranger cannot read briefs');
   PERFORM test.act_as_anon();
-  PERFORM test.throws(format($q$select public.persist_project_brief('pI', %L::jsonb)$q$, run::text), '42501', 'anon cannot call persist_project_brief');
-  PERFORM test.throws(format($q$select public.persist_meeting_run(%L, '{}'::jsonb, '[]'::jsonb)$q$, m1), '42501', 'anon cannot call persist_meeting_run');
+  PERFORM test.throws(format($q$select test.persist_project_brief('pI', %L::jsonb)$q$, run::text), '42501', 'anon cannot call persist_project_brief');
+  PERFORM test.throws(format($q$select test.persist_meeting_run(%L, '{}'::jsonb, '[]'::jsonb)$q$, m1), '42501', 'anon cannot call persist_meeting_run');
 
   -- deleting a card that an item was applied to must not be blocked by the guard (FK SET NULL path)
   PERFORM test.act_as(a, 'int-a@example.test');

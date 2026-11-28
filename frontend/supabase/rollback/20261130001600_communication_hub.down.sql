@@ -1,3 +1,18 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261130001600_communication_hub') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261130001600_communication_hub is not applied. Nothing was changed.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version > '20261130001600_communication_hub') THEN
+        RAISE EXCEPTION 'Rollback refused: newer migrations are applied (%); roll them back first, newest first. Nothing was changed.',
+            (SELECT string_agg(version, ', ' ORDER BY version DESC) FROM public.clearspace_migrations WHERE version > '20261130001600_communication_hub');
+    END IF;
+END $$;
 -- ============================================================
 -- Rollback of 20261130001600_communication_hub -> the 20261129001500 catalog.
 -- REFUSES (changes nothing) while it would destroy data, unless SET clearspace.rollback_allow_data_loss = 'on' in the same session:
@@ -17,9 +32,10 @@ BEGIN
     END IF;
     IF coalesce(current_setting('clearspace.rollback_allow_data_loss', true), '') <> 'on' THEN
         SELECT (SELECT count(*) FROM public.hub_destinations) + (SELECT count(*) FROM public.hub_slack_installations) + (SELECT count(*) FROM public.hub_identities)
-             + (SELECT count(*) FROM public.hub_messages) + (SELECT count(*) FROM public.hub_outbox) INTO v_n;
+             + (SELECT count(*) FROM public.hub_messages) + (SELECT count(*) FROM public.hub_outbox)
+             + (SELECT count(*) FROM public.hub_audit) + (SELECT count(*) FROM public.hub_comment_links) INTO v_n;   -- RUN 12B: audit trail + comment provenance
         IF v_n > 0 THEN
-            RAISE EXCEPTION 'Rollback refused: % hub rows (destinations / installations / identities / communication / queue) would be lost (set clearspace.rollback_allow_data_loss = on to accept). Nothing was changed.', v_n;
+            RAISE EXCEPTION 'Rollback refused: % hub rows (destinations / installations / identities / communication / queue / audit) would be lost (set clearspace.rollback_allow_data_loss = on to accept). Nothing was changed.', v_n;
         END IF;
     END IF;
 END $$;
@@ -37,3 +53,4 @@ END $$;
 DROP TABLE IF EXISTS public.hub_dispatch_runs, public.hub_outbox, public.hub_inbox, public.hub_comment_links, public.hub_messages, public.hub_conversations,
                      public.hub_identities, public.hub_link_codes, public.hub_destinations, public.hub_slack_installations, public.hub_audit, public.hub_service_principal;
 DELETE FROM public.clearspace_migrations WHERE version = '20261130001600_communication_hub';
+COMMIT;

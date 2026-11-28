@@ -81,7 +81,10 @@ BEGIN
   -- ---- L5: budgets are shared with the async path and cap the reservation ------------------------------------------------------
   SELECT * INTO r FROM public.stt_live_reserve(sec, m, 600000, n + 30000, 36000000);
   PERFORM test.ok(r.outcome = 'budget_exceeded', 'L5: under one minute of daily budget left -> refused before any key');
+  -- RUN 12B (S-04): the unused part of the paused segment 1 (600000 - n) can still be streamed until its provider window ends: it is HELD
   SELECT * INTO r FROM public.stt_live_reserve(sec, m, 7200000, n + 120000, 36000000);
+  PERFORM test.ok(r.outcome = 'budget_exceeded', 'L5 (RUN 12B): the still-open provider window of the paused segment counts against the budget');
+  SELECT * INTO r FROM public.stt_live_reserve(sec, m, 7200000, 600000 + 120000, 36000000);
   PERFORM test.ok(r.outcome = 'started' AND r.reserved_ms = 120000, 'L5: the reservation shrinks to the remaining daily budget (provider cap = booking)');
   PERFORM public.stt_live_append(sec, m, r.segment, 1, '[{"text":" znovu","start_ms":0,"end_ms":300,"speaker":"1"}]');
 

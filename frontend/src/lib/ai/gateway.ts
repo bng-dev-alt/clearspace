@@ -5,7 +5,7 @@ import { Column } from '../../types/kanban';
 import { loadBoard } from './board';
 import { buildProjectContext, type ContextPurpose, type ProjectContext } from '../intelligence/context';
 import { AiGatewayError, AiProviderError } from './errors';
-import { aiTier, type AiTier } from './owner';
+import { aiServerSecret, aiTier, type AiTier } from './owner';
 import { policyFor, type AiPolicy } from './policy';
 
 /**
@@ -166,7 +166,13 @@ async function reserve(
   reservedTokens: number,
   limits: AiPolicy
 ): Promise<string> {
+  const secret = aiServerSecret();
+  if (!secret) {
+    console.error('[ai-gateway] no AI server secret configured');
+    throw new AiGatewayError('ai_unavailable', 'AI služba je dočasně nedostupná.');
+  }
   const { data, error } = await db.rpc('ai_reserve', {
+    p_server_secret: secret,
     p_feature: feature,
     p_project_id: projectId,
     p_reserved_tokens: reservedTokens,
@@ -201,6 +207,7 @@ async function complete(
   info: { model?: string; usage?: AiResponse['usage']; errorCode?: string; startedAt: number }
 ): Promise<void> {
   const { error } = await db.rpc('ai_complete', {
+    p_server_secret: aiServerSecret(),
     p_request_id: requestId,
     p_status: status,
     p_model: info.model ?? null,

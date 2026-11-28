@@ -26,6 +26,8 @@ gen_hub() {
 }
 hub_env() {
   export HUB_SLACK_ENABLED=${HUB_SLACK_ENABLED:-1} HUB_TELEGRAM_ENABLED=${HUB_TELEGRAM_ENABLED:-1} HUB_INTELLIGENCE_ENABLED=${HUB_INTELLIGENCE_ENABLED:-0}
+  # RUN 12B: pilot lists fail closed; '*' (= everyone) is honoured only by local development servers
+  export HUB_PILOT_USER_IDS=${HUB_PILOT_USER_IDS:-*} NOTIFY_PILOT_USER_IDS=${NOTIFY_PILOT_USER_IDS:-*}
   export HUB_SERVER_SECRET; HUB_SERVER_SECRET=$(acc HUB_SERVER_SECRET)
   export HUB_ROUTING_KEY; HUB_ROUTING_KEY=$(acc HUB_ROUTING_KEY)
   export HUB_TOKEN_ENCRYPTION_KEY; HUB_TOKEN_ENCRYPTION_KEY=$(acc HUB_TOKEN_ENCRYPTION_KEY)
@@ -46,14 +48,18 @@ hub_env() {
 DISPATCH_URL=${HUB_DISPATCH_URL:-http://host.docker.internal:$PORT/api/hub/dispatch}
 case "${1:-}" in
   up)
-    # a stopped stack is started through the RUN 01 launcher (loopback-only Docker proxy, refuses LAN exposure); its migration loop may stop
-    # at an older migration that collides with later test data (1300 provider check, TECH_DEBT) -- the stack itself is up by then
+    # a stopped stack is started through the RUN 01 launcher (loopback-only Docker proxy, refuses LAN exposure; since RUN 12B it applies only
+    # missing migrations)
     [ -n "$(docker ps -q --filter name=supabase_db_cs-notify-sb)" ] || "$HERE/scripts/notify-stack.sh" up || true
     [ -n "$(docker ps -q --filter name=supabase_db_cs-notify-sb)" ] || { echo "stack did not start"; exit 1; }
     if docker ps --filter name=cs-notify-sb --format '{{.Ports}}' | tr ',' '\n' | grep -qE '(0\.0\.0\.0|\[::\]):[0-9]+->'; then echo "REFUSING: stack is LAN-reachable"; exit 1; fi
     [ "$(psql_db -At -c "select count(*) from public.clearspace_migrations where version = '20261129001500_notification_channels'")" = 1 ] || { echo "stack lacks 1500"; exit 1; }
-    # 1400+ again: the launcher loop above may have re-applied OLDER function definitions (1200) before stopping at 1300 (TECH_DEBT)
-    for m in 20261128001400_google_calendar 20261129001500_notification_channels 20261130001600_communication_hub 20261201001700_hub_hardening; do psql_db --single-transaction -f - < "$HERE/supabase/migrations/$m.sql" >/dev/null; done
+    # RUN 12B: only migrations that are not applied yet (re-applying 1400-1700 here used to restore definitions that later files replace)
+    for f in "$HERE"/supabase/migrations/*.sql; do
+      v=$(basename "$f" .sql)
+      [ "$(psql_db -At -c "select count(*) from public.clearspace_migrations where version = '$v'")" = 1 ] && continue
+      psql_db --single-transaction -f - < "$f" >/dev/null || { echo "migration $v FAILED (nothing of it was applied)"; exit 1; }
+    done
     "$HERE/scripts/notify-stack.sh" seed >/dev/null
     gen_hub
     # the service principal: a plain Auth user without any project membership; registered + server_trust('hub') via the ops script

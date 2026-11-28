@@ -421,6 +421,10 @@ export const collaborationService = {
         },
       });
       if (signUpError) {
+        // RUN 12B (D2): sign-up may be switched off -- an invitation then works only for an existing account
+        if (signUpError.code === 'signup_disabled' || /signups? not allowed/i.test(signUpError.message ?? '')) {
+          throw new Error('Registrace nových účtů je dočasně vypnutá. Máte-li účet, přihlaste se; pozvánku pak otevřete znovu.');
+        }
         if (signUpError.message?.toLowerCase().includes('already')) {
           throw new Error('Tento e-mail už má založený účet ClearSpace. Přihlaste se prosím a pozvánku otevřete znovu.');
         }

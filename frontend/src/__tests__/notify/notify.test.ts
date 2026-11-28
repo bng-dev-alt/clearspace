@@ -221,12 +221,22 @@ describe('no notify secret, token or provider host can reach the client bundle',
 });
 
 describe('RUN 09 pilot allowlist (NOTIFY_PILOT_USER_IDS)', () => {
-  it('unset -> everyone; set -> only listed accounts (case-insensitive, spaces ignored)', () => {
-    const env = { NOTIFY_PILOT_USER_IDS: ' AAAA-1 , bbbb-2 ' } as unknown as NodeJS.ProcessEnv;
-    expect(notifyPilotAllows('x', {} as NodeJS.ProcessEnv)).toBe(true);
-    expect(notifyPilotAllows('aaaa-1', env)).toBe(true);
-    expect(notifyPilotAllows('BBBB-2', env)).toBe(true);
-    expect(notifyPilotAllows('cccc-3', env)).toBe(false);
+  it('RUN 12B fail closed: unset / empty / invalid -> NOBODY; listed UUIDs -> only those (case-insensitive, spaces ignored)', () => {
+    const E = (v: string | undefined, extra: Record<string, string> = {}) => ({ NOTIFY_PILOT_USER_IDS: v, ...extra }) as unknown as NodeJS.ProcessEnv;
+    const env = E(' AAAAAAAA-0000-4000-8000-000000000001 , bbbbbbbb-0000-4000-8000-000000000002 ');
+    expect(notifyPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', {} as NodeJS.ProcessEnv)).toBe(false);
+    expect(notifyPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', E(''))).toBe(false);
+    expect(notifyPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', E(' , '))).toBe(false);
+    expect(notifyPilotAllows('aaaa-1', E('aaaa-1'))).toBe(false);              // not a UUID -> ignored -> nobody
+    expect(notifyPilotAllows('aaaaaaaa-0000-4000-8000-000000000001', env)).toBe(true);
+    expect(notifyPilotAllows('BBBBBBBB-0000-4000-8000-000000000002', env)).toBe(true);
+    expect(notifyPilotAllows('cccccccc-0000-4000-8000-000000000003', env)).toBe(false);
+  });
+  it('RUN 12B: "*" (everyone) only for local development, never in a production build or on Vercel', () => {
+    const E = (extra: Record<string, string>) => ({ NOTIFY_PILOT_USER_IDS: '*', ...extra }) as unknown as NodeJS.ProcessEnv;
+    expect(notifyPilotAllows('cccccccc-0000-4000-8000-000000000003', E({ NODE_ENV: 'development' }))).toBe(true);
+    expect(notifyPilotAllows('cccccccc-0000-4000-8000-000000000003', E({ NODE_ENV: 'production' }))).toBe(false);
+    expect(notifyPilotAllows('cccccccc-0000-4000-8000-000000000003', E({ NODE_ENV: 'development', VERCEL_ENV: 'preview' }))).toBe(false);
   });
   it('every signed-in notify route authenticates through the pilot gate', () => {
     const root = join(__dirname, '../../app/api/notify');

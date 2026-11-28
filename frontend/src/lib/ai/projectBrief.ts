@@ -8,6 +8,7 @@ import { VALIDATOR_VERSION, validateProjectBrief } from '../intelligence/evidenc
 import { freshnessSignature, maxCardUpdatedAt } from '../intelligence/facts';
 import { UNTRUSTED_DATA_RULES } from '../intelligence/frame';
 import type { ProjectContext } from '../intelligence/context';
+import { aiServerSecret } from './owner';
 
 /**
  * Project Brief (ARCHITECTURE §7.2): Gemini jen INTERPRETUJE deterministická fakta a cituje zdroje z kontextu.
@@ -123,6 +124,7 @@ export const projectBrief: AiFeature<{ force: boolean }> = {
       truncated: context.truncated,
     };
     const { data, error } = await db.rpc('persist_project_brief', {
+      p_server_secret: aiServerSecret(),
       p_project_id: project.id,
       p_run: {
         status: 'succeeded',

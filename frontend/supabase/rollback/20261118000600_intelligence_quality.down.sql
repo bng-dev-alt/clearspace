@@ -1,3 +1,15 @@
+-- RUN 12B: stop at the first error and run as ONE transaction (also correct under psql --single-transaction).
+-- A refusal below therefore changes NOTHING, whichever way the file is run with psql.
+\set ON_ERROR_STOP on
+BEGIN;
+DO $$
+BEGIN
+    IF to_regclass('public.clearspace_migrations') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.clearspace_migrations WHERE version = '20261118000600_intelligence_quality') THEN
+        RAISE EXCEPTION 'Rollback refused: 20261118000600_intelligence_quality is not applied. Nothing was changed.';
+    END IF;
+    -- (the order of 0500/0600/0700/0800 is checked by this file's own guard below)
+END $$;
 -- ROLLBACK of 20261118000600_intelligence_quality (NOT a migration). Roll back 0700 FIRST.
 -- Refuses while data would be lost: transcript revisions created by edits (their lineage), column roles a PERSON chose
 -- (roles guessed by the one-time name backfill are not data and are dropped silently). Override on purpose with
@@ -35,3 +47,4 @@ ALTER TABLE public.meeting_transcripts ADD CONSTRAINT meeting_transcripts_source
 ALTER TABLE public.columns DROP CONSTRAINT IF EXISTS columns_role_check, DROP CONSTRAINT IF EXISTS columns_role_source_check;
 ALTER TABLE public.columns DROP COLUMN IF EXISTS role, DROP COLUMN IF EXISTS role_source;
 DELETE FROM public.clearspace_migrations WHERE version = '20261118000600_intelligence_quality';
+COMMIT;

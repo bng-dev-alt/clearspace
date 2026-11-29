@@ -11,8 +11,8 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
 
   // /accept-invite musí být dostupná i nepřihlášenému (pozvaný si tam zakládá účet).
   // /privacy a /about jsou statické veřejné stránky (Google OAuth: zásady a domovská stránka musí být čitelné bez přihlášení
-  // i bez JavaScriptu) -- vykreslí se hned, bez čekání na stav přihlášení.
-  const isStaticPublic = pathname === '/privacy' || pathname === '/about';
+  // i bez JavaScriptu) -- vykreslí se hned, bez čekání na stav přihlášení. /portfolio = veřejná případová studie (Portfolio MINI).
+  const isStaticPublic = pathname === '/privacy' || pathname === '/about' || pathname === '/portfolio';
   const isPublicPath = isStaticPublic || pathname === '/login' || pathname === '/register' || pathname === '/accept-invite';
 
   useEffect(() => {

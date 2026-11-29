@@ -45,9 +45,10 @@ export default function AboutPage() {
           <p style={{ marginTop: '0.5rem' }}>Podrobnosti: <Link href="/privacy#komunikace">Ochrana osobních údajů – komunikace projektu</Link>.</p>
         </section>
       )}
-      <section className="settings-card">
-        <h2>Začít</h2>
-        <p><Link href="/login">Přihlásit se</Link> nebo <Link href="/register">založit účet</Link>.</p>
+      <section className="settings-card" data-testid="about-access">
+        <h2>Přístup</h2>
+        <p>ClearSpace je v omezeném pilotním provozu a veřejná registrace je uzavřená. Přihlášení slouží pilotním účtům: <Link href="/login">Přihlásit se</Link>.</p>
+        <p style={{ marginTop: '0.5rem' }}>Co aplikace umí, jak vznikla a co bylo ověřeno: <Link href="/portfolio">Případová studie</Link>.</p>
       </section>
     </PublicPage>
   );

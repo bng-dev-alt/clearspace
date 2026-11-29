@@ -55,6 +55,10 @@ if [ "${EXPECT_DRIVE:-0}" = 1 ]; then
   P=$(get /privacy); echo "$P" | grep -q 'drive.file' && echo "$P" | grep -q 'Limited Use' && ok "GET /privacy: Google data disclosure readable without login" || bad "/privacy missing or not server-rendered"
   echo "$P" | grep -q 'privacy-contact-missing' && bad "/privacy: controller contact NOT configured (PRIVACY_CONTROLLER / PRIVACY_CONTACT_EMAIL)" || ok "/privacy: controller contact present"
   get /about | grep -q 'href="/privacy"' && ok "GET /about: homepage links to the privacy policy" || bad "/about missing or without privacy link"
+  # Portfolio MINI: the public case study is server-rendered with its verification levels; no public page invites a sign-up (registration is off)
+  PF=$(get /portfolio); echo "$PF" | grep -q 'data-level="pilot"' && echo "$PF" | grep -q 'omezený pilot' && ok "GET /portfolio: case study readable without login (verification levels present)" || bad "/portfolio missing or not server-rendered"
+  { echo "$PF"; get /about; } | grep -q 'href="/register"' && bad "/portfolio or /about links to /register although registration is off" || ok "/portfolio + /about: no sign-up link"
+  get /portfolio/walkthrough.mp4 -I | tr -d '\r' | grep -qi '^content-type: video/mp4' && ok "GET /portfolio/walkthrough.mp4: video/mp4" || bad "/portfolio/walkthrough.mp4 missing or wrong type"
   for r in connection picker-token oauth/start; do
     code=$(status GET /api/google/$r); case "$code" in 401|405) ok "anonymous GET /api/google/$r -> $code";; *) bad "anonymous GET /api/google/$r -> $code (expected 401/405)";; esac
   done

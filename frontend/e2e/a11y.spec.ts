@@ -34,6 +34,40 @@ const fmt = (vs: Violation[]) => vs.map((v) => `${v.impact} ${v.id}: ${v.help} @
 
 const VIEWPORTS = [{ name: 'desktop', width: 1280, height: 800 }, { name: 'tablet', width: 820, height: 1180 }, { name: 'mobile', width: 390, height: 844 }];
 const PAGES = ['/projects/project-default', '/', '/team'];
+const PUBLIC_PAGES = ['/portfolio', '/about'];
+
+// Portfolio MINI: every same-origin link and asset of the case study answers, every image decodes, the video has a poster and a
+// download fallback, nothing animates (also under reduced motion), and no public page offers a sign-up.
+test('portfolio: links, media, reduced motion, no sign-up', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/portfolio');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const urls = await page.evaluate(() => [...new Set([
+    ...[...document.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href')!.split('#')[0]),
+    ...[...document.querySelectorAll('img[src^="/"], source[src^="/"]')].map((e) => e.getAttribute('src')!),
+    document.querySelector('video')?.getAttribute('poster') ?? '',
+  ].filter(Boolean))]);
+  expect(urls.length).toBeGreaterThan(10);
+  for (const u of urls) expect((await request.get(u)).status(), u).toBeLessThan(400);
+  for (const img of await page.locator('main img').all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0)).toBe(true);
+  }
+  const video = page.locator('main video');
+  await expect(video).toHaveAttribute('poster', /walkthrough-poster/);
+  expect(await video.getAttribute('autoplay')).toBeNull();
+  await expect(video.locator('a[href$=".mp4"]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  for (const p of ['/portfolio', '/about']) {
+    await page.goto(p);
+    await expect(page.locator('a[href="/register"]')).toHaveCount(0);
+  }
+  // keyboard: the table of contents is reachable and moves to its section
+  await page.goto('/portfolio');
+  await page.locator('nav[aria-label="Obsah případové studie"] a[href="#testovani"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#testovani$/);
+});
 
 for (const vp of VIEWPORTS) {
   test(`a11y + reflow @${vp.name}`, async ({ page }, info) => {
@@ -45,6 +79,17 @@ for (const vp of VIEWPORTS) {
     const login = await axe(page);
     report.push(`/login\n${fmt(login) || 'no violations'}`);
     expect(blocking(login), fmt(blocking(login))).toEqual([]);
+
+    // Portfolio MINI: the public pages (no login) -- axe, no horizontal overflow
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      await expect(page.locator('main h1, .hero-title').first()).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${path} horizontal overflow`).toBeLessThanOrEqual(0);
+      const vs = await axe(page);
+      report.push(`${path}\n${fmt(vs) || 'no violations'}`);
+      expect(blocking(vs), `${path}\n${fmt(blocking(vs))}`).toEqual([]);
+    }
 
     await seedAuth(page);
     for (const path of PAGES) {

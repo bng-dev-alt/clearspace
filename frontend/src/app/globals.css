@@ -3765,6 +3765,7 @@ body {
 .public-page-nav { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; font-weight: 600; }
 .public-page-nav a, .public-page a { color: var(--blue-primary); }
 .public-page code { font-size: 0.75rem; }
+.settings-page.public-page-wide { max-width: calc(1120px + 6rem); }   /* Portfolio MINI: case study with product screenshots */
 @media (max-width: 640px) { .public-page-head { padding: 0.9rem 1rem 0; } .public-page { padding: 0 1rem 2rem; } }
 
 /* RUN 07: Project Communication Hub (integrations modal, communication tab, task conversation). Theme variables only (Classic + Monograph, light + dark). */

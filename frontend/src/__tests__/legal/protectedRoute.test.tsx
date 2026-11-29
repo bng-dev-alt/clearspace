@@ -8,7 +8,7 @@ vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading:
 import ProtectedRoute from '../../components/auth/ProtectedRoute';
 
 describe('RUN 02C: static public pages render without waiting for auth (readable for Google review and without JS)', () => {
-  it.each(['/privacy', '/about'])('%s renders its content immediately, no login redirect', (p) => {
+  it.each(['/privacy', '/about', '/portfolio'])('%s renders its content immediately, no login redirect', (p) => {
     nav.path = p;
     render(<ProtectedRoute><p>obsah</p></ProtectedRoute>);
     expect(screen.getByText('obsah')).toBeTruthy();

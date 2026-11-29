@@ -1,100 +1,81 @@
-# Architecture
+# ClearSpace – architektura (stav k 29. 11. 2026)
 
-A condensed technical overview of clearspace. Full rationale lives in the per-release reviews (`21`–`29_*_review.md`).
+Stručný technický přehled současné V1. Rozhodnutí a jejich důvody jsou v `docs/runXX/DECISIONS.md` (a `README.md` jednotlivých etap),
+historie prototypu v `NN_*_review.md`. Provozní a bezpečnostní detaily (identifikátory, nálezy auditu) jsou vědomě mimo veřejný repozitář.
 
-## High-level shape
-
+## Celkový tvar
 ```
-Next.js App Router (React 19, TS)
-│
-├── app/                    routes: board, projects, ai-control-center, ai-history, auth
-│   └── api/ai/*            server-side AI proxy (Gemini key stays server-side)
-│
-├── components/            presentational + feature components (board, toolbar, ai, layout…)
-├── hooks/                 useKanbanBoard, useDragAndDrop, useAuth, useColumnRename…
-├── contexts/             AuthContext, ThemeContext
-│
-├── services/             the "backend" seam
-│   ├── kanbanService      projects / columns / cards / membership (dual-path)
-│   ├── workspaceService   workspace members / identity (dual-path)
-│   ├── storage/localStore local (demo) persistence
-│   ├── persistence        transparent sync-error reporting
-│   └── ai/*               provider factory, prompt builder, schemas, history, analytics
-│
-└── utils/, types/, data/  pure helpers, domain types, seed data
-```
-
-## Persistence: one seam, two modes
-
-Every data operation goes through a service (`kanbanService` / `workspaceService`) that runs in one of two modes, chosen once by `hasSupabaseConfig`:
-
-- **Supabase mode** — Postgres with Row-Level Security; the source of truth.
-- **Demo mode** — `localStorage` + mock auth, so the app runs with zero configuration.
-
-Two principles keep this honest (established in Release 21, the "Data Foundation" stabilization):
-
-- **No silent split-brain.** In Supabase mode the app never quietly falls back to `localStorage` on error. Failures are surfaced through a small `persistence` status module and shown in the UI, rather than pretending the write succeeded.
-- **Single source of truth for mapping.** DB rows ⇄ app model conversion lives in one place per entity, so schema changes touch mapping functions, not twenty scattered objects.
-
-## Data model (relational)
-
-Release 23 normalized an interim JSONB prototype into a proper relational model with foreign keys, cascades, and RLS. The identity chain — previously three disconnected concepts — is now unified:
-
-```
-profiles (auth account)
-   │  1:1 (owner)
+Prohlížeč ─ Next.js 16 (App Router, React 19, TypeScript), vzhled Monograph / Classic
+   │   ├─ Supabase JS: dotazy pod Row Level Security, realtime na privátních kanálech
+   │   └─ živý přepis: WebSocket přímo k Soniox s jednorázovým klíčem
    ▼
-workspace_members ──(profile_id)  identity, scoped per workspace owner
-   │  M:N via project_members
+Server (Vercel) ─ serverové trasy `frontend/src/app/api/*`
+   │   ai/ (AI brána) · google/ drive/ gmail/ calendar/ (OAuth, Picker, náhledy) · meetings/ (porady, přepis, analýza)
+   │   notify/ hub/ (Slack, Telegram: OAuth, webhooky, odesílání) · collab/ (pozvánky) · intelligence/
    ▼
-projects → columns → cards
-                        │  M:N via card_assignees
-                        ▼
-                     workspace_members
+Supabase ─ PostgreSQL + RLS · Auth · Realtime · Storage (kvóty v triggeru) · pg_cron + pg_net (fronta odchozích zpráv)
+   │
+Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram · Soniox · Google Gemini · Resend
 ```
 
-- `workspace_members` — the single identity for a person; `profile_id` links a real account (null = placeholder contact, ready for future invites). `workspace_role` prepared for permissions.
-- `project_members` — which members belong to a project (join table; replaces a `member_ids` JSONB array, which is kept as a denormalized read-cache).
-- `card_assignees` — multi-assignee join table with position; the card row keeps a legacy primary assignee for AI prompts and fast reads.
-- Assignees are **resolved on read** against the current project members, so identity edits propagate and removed members drop off automatically — no cross-table cascade writes needed for the common case.
+## Kód
+| Složka (`frontend/src`) | Obsah |
+|---|---|
+| `app/` | stránky (projekty, porady, tým, nastavení, AI studio, veřejné `/about`, `/privacy`, `/portfolio`) a serverové trasy `api/` |
+| `components/` | UI podle oblastí (nástěnka, detail úkolu, porady, Google, hub, layout Monograph) |
+| `services/` | klientská vrstva nad daty: `kanbanService`, `collaborationService`, `driveService`, `gmailService`, `calendarService`, `meetingService`, `notifyService`, `hubService`, `intelligenceService` … |
+| `lib/` | serverová logika integrací (`google/`, `hub/`, `notify/`, `meetings/`, `stt/`, `ai/`, `intelligence/`), pilotní přepínače (`pilot.ts`), DEV login jen pro lokální vývoj |
+| `frontend/supabase/` | `migrations/` (dopředné, 20 v produkci), `rollback/` (skripty návratu), `tests/` (SQL harness a HTTP sady), `ops/` (provozní SQL) |
+| `frontend/scripts/` | lokální stacky a mocky, kontroly nasazení, staged nasazení, nácvik migrací na replice produkce |
 
-The schema is a single idempotent SQL file (`frontend/supabase_schema.sql`), safe to re-run, including a backfill migration from the old JSONB shape.
+## Data a oprávnění
+- **Relační model:** projekty → sloupce → karty; členové workspace a projektu (`workspace_members`, `project_members` s rolí `owner/admin/member/viewer`),
+  řešitelé (`card_assignees`), komentáře, aktivita, přílohy, zdroje z Google, porady a jejich přepisy, kanály oznámení, propojení hubu.
+- **Row Level Security** na každé tabulce. Čtenář je jen pro čtení na všech zápisových cestách, včetně přímého volání API. Funkce
+  `SECURITY DEFINER` mají pevně nastavený `search_path`; anonymní role nemá na tabulkách žádná práva.
+- **Událostní log projektu** zapisují triggery v databázi, ne klient. **Souběžné úpravy karty** hlídá číslo verze se slučováním změn.
+- **Realtime** slouží jen jako signál ke změně; zdrojem pravdy zůstává databáze. Kanály jsou privátní, takže odebraný člen nedostane data ani s otevřeným spojením.
+- **Kvóty úložiště** (počet nahrání za den, 1 GiB na účet, limity zvuku porad) vynucuje trigger na `storage.objects` atomicky pro každý zápis.
 
-## Collaboration (RUN 01)
+## Integrace
+- **Google:** OAuth s přírůstkovými oprávněními. Každá služba se povoluje zvlášť: `drive.file` (jen soubory vybrané v Pickeru; Picker dostává
+  token zúžený na Disk), `gmail.readonly` (jen e-maily, které uživatel vyhledá a připojí), `calendar.events.owned.readonly` (vlastní události)
+  a volitelně `calendar.events.owned` (události porad). Obnovovací tokeny jsou šifrované (AES-256-GCM) a jen na serveru. Ukládají se metadata
+  a odkazy, ne obsah. Obsah e-mailů, souborů a událostí se neposílá AI. Aplikace Google je v režimu Testing (omezený pilot).
+- **Slack a Telegram:** osobní oznámení a propojení projektu s kanálem nebo skupinou přes jednorázový kód. Odchozí zprávy jdou přes frontu
+  (outbox) v databázi, kterou každou minutu zpracuje `pg_cron` + `pg_net`: idempotence, opakování, omezení rychlosti. Příchozí webhooky ověřují
+  podpisy poskytovatelů. Tokeny botů jsou šifrované.
+- **Porady:** server po rezervaci minut v denním limitu vydá jednorázový krátkodobý klíč a prohlížeč pak streamuje zvuk přímo do Soniox. Pauza
+  ukončí stream a pokračování otevře nový segment. Každý segment se vyúčtuje do ledgeru. Nahrané záznamy se přepisují asynchronně.
+- **AI (Google Gemini):** jen přes serverovou bránu. Ta kontroluje přihlášení, členství a pilotní allowlist, hlídá limity za minutu a denní
+  rozpočet tokenů a model volí server. Výstupy analýzy porad se validují proti přepisu (citace musí existovat). Úkoly vznikají až po schválení
+  člověkem.
 
-Roles (owner / admin / editor / viewer), viewer read-only enforced in the database on every write path, project
-invitations, a trusted project event log written by database triggers, in-app notifications, comments with
-@mentions, realtime board sync (Supabase Realtime as a signal, the database stays authoritative), presence on private
-channels and optimistic concurrency on cards (`version` + three-way merge). Full description, contracts, security
-boundaries, rollback and extension points: [docs/collaboration/COLLABORATION.md](docs/collaboration/COLLABORATION.md).
+## Bezpečnost a provoz
+- Placené služby (AI, přepis) a integrace jsou za **pilotními allowlisty, které při chybě nastavení odmítnou přístup** (fail closed). Veřejná registrace je vypnutá.
+- Firewall na Vercelu, hlídač klientského bundlu (žádná tajemství ani serverové klíče v JS), úzká CSP (`frame-ancestors 'none'`).
+- **Nasazení:** čistý `git archive` → staged nasazení bez domény → `scripts/check-deployment.sh` (kontroly zvenku) → promote → stejné kontroly
+  po nasazení. Návrat = promote předchozího buildu.
+- **Migrace:** jen dopředné, každá zapíše svůj marker. Před nasazením se zkoušejí na replice produkčního DDL (aplikace → ověření → návrat →
+  opětovná aplikace) po šifrované záloze s ověřenou obnovou.
+- Nezávislý bezpečnostní a architektonický audit (RUN 12) s nezávislou verifikací oprav. Necitlivé shrnutí je v `docs/run12/README.md`.
 
-## AI layer
+## Testování
+| Úroveň | Nástroj | Co ověřuje |
+|---|---|---|
+| Jednotkové | Vitest + Testing Library | služby, mapování, validace AI výstupů, UI komponenty, veřejné stránky |
+| Databáze | `frontend/supabase/tests/run.sh` (dočasný Postgres v Dockeru) | RLS, triggery, migrace a jejich návrat, souběh, role hostované databáze |
+| HTTP / WebSocket | `frontend/supabase/tests/*_http.mjs` | bezpečnostní regrese, kvóty, realtime izolace, hub a oznámení proti mockům |
+| E2E | Playwright (Chromium, WebKit desktop / iPad / iPhone) | hlavní toky v demo režimu, na lokálním stacku s mocky Google / Soniox / Gemini a s mockem Slacku a Telegramu; axe WCAG 2.1 A/AA, reflow, klávesnice |
+| Produkce | `check-deployment.sh`, ruční akceptace | veřejné rozhraní nasazení; chování skutečných poskytovatelů |
+Simulace a emulace se nevydávají za živé ověření; úrovně ověření jsou uvedené v `docs/run13/README.md` a na `/portfolio`.
 
-- **Server-side proxy.** All AI calls go through `/api/ai/*`; the `GEMINI_API_KEY` never reaches the client.
-- **Provider factory.** `providerFactory` is a clean seam over the model vendor, so swapping/upgrading models is localized.
-- **Structured output.** Responses are constrained by `responseSchema`, and errors are normalized to domain codes (`GEMINI_TIMEOUT`, `GEMINI_RATE_LIMIT`, …) with user-friendly messages.
-- **Prompt builder + history.** Prompts are assembled in one place from card/board context; every AI action is logged to an AI History (with restore) and a usage/analytics view. Graceful degradation when no key is set.
+## Známá omezení
+- Ukazatel „V průběhu“ v souhrnu nástěnky hledá sloupec podle názvu („V průběhu“), ne podle role sloupce.
+- Smazání projektu zatím neodstraní soubory příloh z úložiště (TD-4, podmínka před otevřením registrace).
+- Další evidované položky: `docs/TECH_DEBT.md`.
 
-Features: Generate Tasks, Generate Project, AI Sprint Planner, AI Risk Analysis.
-
-## Theme system
-
-- Centralized **design tokens** in `globals.css` (`:root` / `[data-theme="dark"]`): color, surface, border, text, accent, state, elevation, radius. Legacy variable names are aliased onto the new tokens so the whole app themes automatically.
-- **Light / Dark / System** via `ThemeContext`, persisted to `localStorage`, applied to `<html data-theme>` with a no-flash inline script; transitions are suppressed during the switch for a crisp change.
-- Components consume tokens only — no hardcoded colors — so a palette change is a one-file edit (e.g. the dark theme is an "ocean" teal palette).
-
-## Layout & scrolling
-
-Document-level vertical scroll: the board and calendar grow with content and the page scrolls (no per-column internal scroll). Columns are equal-height; the hero compresses responsively on short (laptop) viewports.
-
-## Testing & quality
-
-- **Vitest + Testing Library** — 92 tests: kanban service (project isolation, seeding), drag-&-drop routing regression, workspace/project membership, assignee resolution, AI prompt compatibility, auth, productivity filters, AI history/generation.
-- **Zero-warning lint**, production build type-checks, and each release is verified in the browser before it's called done.
-- Heavy AI modals are code-split (`next/dynamic`); pure components are memoized.
-
-## Notable decisions & honest limits
-
-- **JSONB → relational** was done deliberately in stages, not up front — prototype fast, normalize once the shape is proven (R21 → R23).
-- **Demo-first.** The app is verified at runtime in demo mode; the Supabase relational paths are verified by types/build/tests (not a live DB) — stated plainly rather than overclaimed.
-- **Known limitation:** stat cards classify columns partly by name with an id-position fallback (works for default boards); a fully explicit column-type model is deferred to avoid an out-of-scope data change.
+## Historie
+Prototyp (červenec 2026) začal jako kanban s demo režimem v `localStorage`. Release 21 (Data Foundation) zavedl jednotnou datovou vrstvu
+bez tichého přepadávání do prohlížeče a Release 23 relační model identit. Popis té doby je v `21`–`29_*_review.md` a [STORY.md](STORY.md).
+Demo režim zůstal jen jako lokální pomůcka pro práci na rozhraní a pro část E2E testů.

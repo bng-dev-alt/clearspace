@@ -276,3 +276,10 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
   vlastník hlásil. Pokud se dvojí klepnutí objeví jinde, stejný postup (hover jen pod `@media (hover: hover)`).
 * **Pozorování (LATER): klepnutí na „Board“ v bočním pruhu / dolní liště** na stránce projektu v zobrazení Kalendář nebo Dashboard přepne pouze trasu (stejná adresa),
   ne zobrazení zpět na Board; k tomu slouží přepínač zobrazení v projektu.
+
+## Portfolio MINI – nálezy (2026-11-29, neřešeno – mimo rozsah, LATER)
+* **TD-6: souhrn „V průběhu“ na nástěnce počítá sloupec podle názvu**, ne podle role sloupce (`src/hooks/useKanbanBoard.ts:694`: `c.name === 'V průběhu' ||
+  c.id.endsWith('column-3')`). Projekt se sloupcem pojmenovaným jinak (např. „Probíhá“) ukáže „V průběhu 0“, i když má role `doing` karty. Dopad jen na
+  zobrazení souhrnu; data správně. Návrh: brát `columns.role` (už existuje, migrace s rolí sloupců), název jen jako záložní pravidlo; jednotkový test.
+* **Pozorování: perex v hero (`.hero-desc`) je skrytý pro výšku okna ≤ 900 px** (`globals.css`, úprava hero pro notebooky). Týká se i veřejných stránek
+  (`/about`, `/privacy`), kde perex na noteboocích chybí. `/portfolio` má úvod ve vlastním obsahu. Návrh: pravidlo omezit na stránky projektu.

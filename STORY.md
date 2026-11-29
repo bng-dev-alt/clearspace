@@ -39,6 +39,24 @@ The important move wasn't finding the debt — it was the decision to **stop fea
 - **Directing an AI agent well.** Release scoping, "find the cause, not a workaround," "don't add new features," honest reviews — this is context/prompt engineering applied to a real, evolving codebase, not a toy.
 - **Honesty as a feature.** Where something couldn't be done (a stock photo I approximated, Supabase paths verified statically rather than against a live DB), it's said plainly — in the reviews and here.
 
+## Phase two: from prototype to a limited pilot (RUN 00–13, November 2026)
+
+The prototype story above ends in the summer. The second phase turned it into a product that runs in production as a **limited pilot**,
+in 14 controlled stages (RUN 00–13), each with a scope document, tests, an acceptance step, a staged deployment, a rollback plan and a cleanup.
+The non-sensitive summaries are in `docs/runXX/`; the case study (Czech) is at <https://clearspace.luffast.com/portfolio>.
+
+| Stage | What was added | The judgment call |
+|---|---|---|
+| RUN 01 | Real-time collaboration with roles enforced in the database | Permissions live in Row Level Security, not in the UI; the viewer role is tested against direct API calls. |
+| RUN 02–04, 06 | Google Drive, Gmail, Calendar on tasks | Link, don't copy; one scope per service; Gmail shipped to production **switched off** until the scope decision was made. |
+| RUN 05, 07–09 | Slack and Telegram: personal notifications, project channels | An outbox in the database with retries and idempotency instead of fire-and-forget calls; a single pilot account by design. |
+| RUN 10 | Meeting Intelligence: transcription and AI-proposed tasks | AI only proposes; every proposal needs a citation from the transcript and a human approval. Live test cost about 3 US cents. Then: **feature freeze**. |
+| RUN 11 | UX polish | Remove controls that did nothing (a model switch with no effect), show real limits instead of invented values. |
+| RUN 12 | Independent security and architecture audit, fixes, independent verification | Registration switched off until the remaining conditions are met. |
+| RUN 13 | Final acceptance: multi-user, WebKit/iPad, accessibility | Emulation is not reported as a device test; VoiceOver and the iPad were checked by hand, and what was not confirmed stays open. |
+
+The test numbers above (92 tests) describe the prototype. Current results are in `docs/run13/README.md` and `docs/portfolio/README.md`.
+
 ## Who built it
 
 Directed by **Michael Beneš** — 8+ years across IT support, QA/testing, and project management — as the engineering lead over an AI coding agent. The role was architecture, audit, product decisions, and quality: the parts that don't come for free with "the AI wrote it."

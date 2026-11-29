@@ -1,80 +1,69 @@
-# clearspace — AI Workspace
+# ClearSpace
 
-A calm, premium **AI workspace** for the work that moves your team forward — a Kanban project tool with an AI studio, workspace collaboration, and a real relational data layer.
+Webová aplikace pro řízení týmových projektů. Spojuje úkoly s podklady z Google Disku, Gmailu a Kalendáře, s poradami (přepis a AI návrhy
+úkolů se schválením člověkem) a s oznámeními do Slacku a Telegramu. Portfoliový projekt v **omezeném pilotním provozu**: veřejná registrace
+je uzavřená a integrace i placené služby má jen pilotní účet.
 
-> **Portfolio note.** This project was built by *directing an AI coding agent across ~29 documented releases*. My role was the engineering lead and product owner: architecture, auditing, QA, and the product decisions — not typing every line. The story of how it was built is as much the point as the product itself → see **[STORY.md](STORY.md)**.
+> **English summary.** ClearSpace is a team project-management web app (Next.js 16 + Supabase) with Google Drive/Gmail/Calendar context on
+> tasks, meeting transcription with AI-proposed, human-approved tasks, and Slack/Telegram notifications. It runs as a limited pilot, not as
+> a public SaaS. The case study (Czech) states for every claim whether it was verified in production, in the pilot, by simulation or by emulation.
 
-**Live demo:** https://clearspace-ai.vercel.app/ · **Deep dive:** [ARCHITECTURE.md](ARCHITECTURE.md) · [STORY.md](STORY.md) · per-release notes in [`21`–`29_*_review.md`](.)
+**Případová studie:** <https://clearspace.luffast.com/portfolio> · **Architektura:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
+**Jak projekt vznikal:** [STORY.md](STORY.md) · **Výsledky finální akceptace:** [docs/run13/README.md](docs/run13/README.md) ·
+**Roadmapa:** [docs/ROADMAP.md](docs/ROADMAP.md) · **Technický dluh:** [docs/TECH_DEBT.md](docs/TECH_DEBT.md)
 
----
+## Co je implementováno
+- **Projekty:** nástěnka (kanban), kalendář a přehled projektu, detail úkolu s kontrolním seznamem, komentáři se @zmínkami, přílohami a historií.
+- **Spolupráce:** role vlastník, správce, člen a čtenář vynucované v databázi; pozvánky e-mailem; změny, přítomnost a komentáře v reálném čase.
+- **Google:** k projektu nebo úkolu lze připojit vybrané soubory z Disku (`drive.file`), vybrané e-maily (`gmail.readonly`) a události
+  z Kalendáře (jen čtení). Každá služba se povoluje zvlášť, data se nekopírují a tokeny jsou šifrované na serveru.
+- **Porady (Meeting Intelligence):** naplánování porady s událostí a odkazem Google Meet, nahrání záznamu nebo živý přepis z prohlížeče (Soniox),
+  AI analýza (Google Gemini) s citacemi z přepisu, schválení návrhů člověkem a vytvoření úkolů.
+- **Oznámení a komunikační hub:** osobní oznámení do Slacku a Telegramu (přiřazení, termíny, zmínky); projekt propojený s kanálem nebo skupinou
+  (úkol ze zprávy, vlákno ↔ komentáře). Odchozí zprávy jdou přes frontu v databázi s plánovačem, opakováním a ochranou proti duplicitám.
+- **Project Intelligence:** přehled stavu projektu spočítaný z dat nástěnky a dotazy nad projektem s odkazy na zdroje.
+- **Vzhled:** design Monograph (výchozí) i původní Classic, světlý a tmavý režim, od telefonu po desktop.
 
-## What it does
-
-- **Kanban board** — columns, cards, priorities, tags, due dates, checklists, comments, activity log; robust HTML5 drag & drop.
-- **Calendar view** — a second per-project view of cards by due date, sharing the same task detail drawer.
-- **Workspace collaboration** — two membership levels: *Workspace members* (identity) and *Project members* (a subset). Tasks can be assigned only to project members; multi-assignee with cascade updates.
-- **Real accounts** — the signed-in profile becomes a first-class workspace member (owner), linked via a relational model.
-- **AI Studio** (Google Gemini) — Generate Tasks, Generate Project, AI Sprint Planner, AI Risk Analysis, plus an AI History with restore and a usage/analytics view. The API key never leaves the server.
-- **Theme system** — Light / Dark / System, instant switching, persisted, with a centralized design-token system (no hardcoded colors in components).
-- **Two run modes** — works against a real **Supabase** backend, *or* fully in a zero-config **demo mode** (localStorage + mock auth) so it runs anywhere with no setup.
-
-## Tech stack
-
-| Area | Choice |
+## Stav ověření (zkráceně)
+| Oblast | Stav |
 |---|---|
-| Framework | Next.js 16 (App Router), React 19, TypeScript |
-| Backend | Supabase (Postgres, Auth, Row-Level Security) |
-| AI | Google Gemini via a server-side proxy (`/api/ai/*`) |
-| Styling | CSS design tokens (light/dark), no CSS framework |
-| Icons | lucide-react |
-| Tests | Vitest + Testing Library (92 tests) |
+| Nástěnka, spolupráce, přílohy, kvóty úložiště | v produkci |
+| Google Disk, Gmail, Kalendář | živý pilot (aplikace Google v režimu Testing: jen schválené účty, týdenní obnova připojení, neověřeno Googlem) |
+| Slack a Telegram: osobní oznámení, propojení projektu | živý pilot, doručení ověřeno v produkci 28.–29. 11. 2026 |
+| Živý přepis porad | ověřen v pilotním testu 28. 11. 2026 v desktopovém Chrome; iPad jako záznamové zařízení neověřen |
+| AI analýza porad a Project Intelligence | živý pilot (limit 40 000 tokenů denně), ověřeno 28. 11. 2026 |
+| Safari a iPad | emulace WebKitu v Playwrightu + ruční akceptace na iPadu |
+| Veřejná registrace | vypnutá; před otevřením zbývají evidované podmínky (např. TD-4 v [docs/TECH_DEBT.md](docs/TECH_DEBT.md)) |
 
-## Getting started
+Podrobná matice s daty je v případové studii a v [docs/run13/README.md](docs/run13/README.md). Výsledky simulací se nevydávají za živé ověření.
 
-```bash
-cd frontend
-npm install
-npm run dev            # http://localhost:3000
-```
+## Technologie
+| Vrstva | Volba |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, CSS tokeny (Monograph / Classic), lucide-react |
+| Data | Supabase: PostgreSQL s Row Level Security, Auth, Realtime (privátní kanály), Storage, pg_cron + pg_net |
+| Hosting | Vercel (staged build, promote, firewall) |
+| Integrace | Google Drive, Gmail a Calendar API · Slack API · Telegram Bot API · Soniox (přepis) · Google Gemini (AI) · Resend (e-mail) |
+| Testy | Vitest, Playwright (Chromium + WebKit), axe-core, SQL harness, HTTP a WebSocket sady |
 
-That's it — with **no environment variables** the app runs in **demo mode** (local mock auth + `localStorage` persistence), so you can click through every feature immediately. Create an account on the register screen (stored only in your browser).
+## Testování
+Výsledky z 29. 11. 2026 (Portfolio MINI) jsou v [docs/portfolio/README.md](docs/portfolio/README.md), výsledky finální akceptace
+v [docs/run13/README.md](docs/run13/README.md). Sady se liší rozsahem a prostředím, proto se nesčítají do jednoho čísla:
+- `npm run test`: jednotkové testy (Vitest),
+- `frontend/supabase/tests/run.sh`: databáze a oprávnění na dočasné databázi v Dockeru (nikdy se nepřipojuje k hostovanému projektu),
+- `frontend/scripts/run11-e2e.sh demo|meetings|hub`: E2E v Playwrightu (demo režim, lokální stack s mocky Google/Soniox/Gemini, hub s mockem Slacku a Telegramu),
+- `frontend/scripts/check-deployment.sh`: kontroly nasazení zvenku (veřejné stránky, hlavičky, bundle bez tajemství, vypnuté funkce).
 
-### Optional: run against real services
+## Lokální vývoj
+Postup je v [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md). Lokální stacky (`frontend/scripts/*-stack.sh`) běží jen na `127.0.0.1` se syntetickými účty
+a mocky placených služeb. Bez proměnných prostředí se aplikace spustí v demo režimu (data v prohlížeči). Ten slouží jen pro práci na rozhraní:
+integrace, AI ani přepis v něm nefungují.
 
-Copy `frontend/.env.example` → `frontend/.env.local` and fill in:
+## Jak projekt vznikal
+Vývoj jsem vedl jako produktový vlastník a technický vedoucí. Kód psal AI agent podle zadání, která jsem připravoval, kontroloval a akceptoval.
+Prototyp (červenec 2026) má review ke každé iteraci (`NN_*_review.md`). Řízené etapy RUN 00–13 (listopad 2026) mají necitlivá shrnutí
+a rozhodnutí v `docs/runXX/`. Podrobné bezpečnostní a akceptační reporty jsou vědomě mimo veřejný repozitář.
 
-```dotenv
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-GEMINI_API_KEY=...            # enables the AI Studio features
-GEMINI_MODEL=gemini-2.5-flash
-```
-
-- **Supabase:** apply [`frontend/supabase_schema.sql`](frontend/supabase_schema.sql) (the *baseline*) once, then every file in [`frontend/supabase/migrations/`](frontend/supabase/migrations) in filename order. The baseline refuses to run again once migrations exist (re-running it would undo security hardening). **The AI endpoints and invitations require the migrations**: without them the AI gateway fails closed (HTTP 503). Test everything first against a throwaway database: `frontend/supabase/tests/run.sh` (needs Docker; never connects to a real project). In Supabase, enable *Confirm email* so invitations are bound to a verified address. The app auto-switches to Supabase persistence when the two `NEXT_PUBLIC_SUPABASE_*` vars are present.
-- **AI:** every `/api/ai/*` call requires a signed-in Supabase user and goes through one gateway (membership check, per-user and global rate limits, daily token budget, server-chosen model). Without `GEMINI_API_KEY` the AI features return a clear message; AI is not available in demo mode. Limits: `AI_RATE_PER_USER_PER_MINUTE`, `AI_RATE_GLOBAL_PER_MINUTE`, `AI_DAILY_TOKEN_BUDGET_PER_USER` (an estimate-based throttle, not a hard spending cap — also set a quota/budget in Google Cloud).
-
-## Scripts
-
-```bash
-npm run dev      # dev server
-npm run build    # production build (also type-checks)
-npm run start    # serve the production build
-npm run lint     # eslint (0 warnings policy)
-npm run test     # vitest (92 tests)
-```
-
-## Deployment (Vercel)
-
-1. Import the repository into Vercel.
-2. Set the **Root Directory** to `frontend`.
-3. Environment variables are **optional** — deploying with none gives a working **demo-mode** app. Add the Supabase/Gemini vars above to enable the real backend and AI.
-
-Next.js 16 deploys on Vercel with no extra configuration.
-
-## How it was built
-
-This isn't a hand-typed codebase — it's the result of me **steering an AI agent** through a disciplined, release-by-release process, with a review document written for every release (`*_review.md` in this folder). The interesting decisions were the human ones: running an architectural audit, **stopping feature work to pay down real technical debt** (Release 21), fixing a bug at its root cause instead of with a workaround, normalizing a JSONB prototype into a relational model, and being honest about limits. See **[STORY.md](STORY.md)**.
-
-## License
-
-Personal portfolio project. Not licensed for redistribution.
+## Stav repozitáře
+`main` odpovídá produkci (<https://clearspace.luffast.com>). Funkce jsou zmrazené (feature freeze V1) a další fáze jsou Product Training Hub
+a finální portfoliové vydání. Osobní portfoliový projekt bez licence k dalšímu šíření.

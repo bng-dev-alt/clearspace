@@ -174,8 +174,10 @@ fi
 echo "== client bundle"
 CHUNKS=$(get /login | grep -oE '/_next/static/[^"]+\.js' | sort -u)
 [ -n "$CHUNKS" ] && ok "found $(echo "$CHUNKS" | wc -l | tr -d ' ') script chunks" || bad "no script chunks found (blocked by protection?)"
-BUNDLE=$(mktemp); trap 'rm -f "$BUNDLE"' EXIT
+BUNDLE=$(mktemp "${TMPDIR:-/tmp}/cs-bundle.XXXXXX"); trap 'rm -f "$BUNDLE"' EXIT
 for c in $CHUNKS; do get "$c" >> "$BUNDLE"; done
+# An empty/unwritable bundle file would make every "no '<pattern>' in the bundle" check below pass vacuously.
+[ -s "$BUNDLE" ] && ok "bundle downloaded ($(wc -c < "$BUNDLE" | tr -d ' ') bytes)" || bad "bundle empty or not written ($BUNDLE)"
 # grep a FILE: `printf | grep -q` under pipefail reports "not found" when grep exits early (SIGPIPE) on a large bundle
 has() { grep -qF -- "$1" "$BUNDLE"; }
 has "$EXPECT_REF" && ok "bundle contains the NEW Supabase ref" || bad "bundle does NOT contain $EXPECT_REF"

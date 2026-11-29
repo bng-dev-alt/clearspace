@@ -8,6 +8,7 @@ repozitář** (stejně jako v RUN 12); tento dokument je jen necitlivé shrnutí
 |---|---|
 | UX #23 | krátké poznámky o soukromí u Google Disku, Gmailu a Kalendáře; úplný text pod tlačítkem „Podrobnosti o soukromí“ (`aria-expanded`), Esc ho skryje a detail úkolu zůstane otevřený |
 | Přístupnost | karta na nástěnce jde otevřít klávesnicí (Enter / mezerník), fokus se po zavření vrací na kartu (WCAG 2.1.1) |
+| iPad | záložky (Board / Kalendář / Dashboard, lišta, boční pruh) už nevyžadují dvojí klepnutí: hover styly jsou jen pod `@media (hover: hover)` (příčina silná hypotéza; ověřuje vlastník na iPadu) |
 | Kvóty | odmítnutí nahrání kvótou úložiště hlásí skutečný důvod místo „nemáte oprávnění“; u porad bez rady „zkuste znovu“ |
 | Testy | Playwright WebKit (desktop Safari, iPad, iPhone) vedle Chromia (`E2E_WEBKIT=1`), `e2e/a11y.spec.ts` (axe WCAG 2.1 A/AA, reflow, klávesnice) |
 | Provoz | `check-deployment.sh` selže, když se bundle nestáhne (dříve mohly negativní kontroly bundlu projít naprázdno) |

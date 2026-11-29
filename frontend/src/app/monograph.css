@@ -121,7 +121,8 @@ html[data-style="monograph"] .mg-brand { height: 56px; flex: none; display: grid
 html[data-style="monograph"] .mg-tab { position: relative; flex: 0 0 auto; width: calc(var(--mg-rail-w) + 1px); margin-right: -1px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0 16px; border-bottom: 1px solid var(--border); color: var(--text-muted); text-decoration: none; transition: background 120ms, color 120ms; }
 html[data-style="monograph"] .mg-tab .n { font: 500 12px var(--font-mono); letter-spacing: 0.04em; }
 html[data-style="monograph"] .mg-tab .t { writing-mode: vertical-rl; transform: rotate(180deg); font: 500 12px var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; }
-html[data-style="monograph"] .mg-tab:hover { background: var(--surface); color: var(--text); }
+/* RUN 13: hover only where a pointer can hover. On iPadOS Safari a :hover that starts a transition makes the FIRST tap a "hover" and swallows the click (double-tap on tabs). */
+@media (hover: hover) { html[data-style="monograph"] .mg-tab:hover { background: var(--surface); color: var(--text); } }
 html[data-style="monograph"] .mg-tab[aria-current='page'] { background: var(--bg-page); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
 html[data-style="monograph"] .mg-tab:focus-visible { outline-offset: -3px; }
 html[data-style="monograph"] .mg-rail-foot { margin-top: auto; border-top: 1px solid var(--border); display: grid; }
@@ -167,7 +168,7 @@ html[data-style="monograph"] .app-container > .app-navbar { order: -3; }
 html[data-style="monograph"] .app-container > .mg-subnav, html[data-style="monograph"] .app-container > .board-view-switch-row { order: -2; }
 html[data-style="monograph"] .mg-subnav a, html[data-style="monograph"] .view-switch-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--text-muted); white-space: nowrap; text-decoration: none; font: 500 0.6875rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 html[data-style="monograph"] .mg-subnav a:first-child, html[data-style="monograph"] .view-switch-btn:first-child { padding-left: 0; }
-html[data-style="monograph"] .mg-subnav a:hover, html[data-style="monograph"] .view-switch-btn:hover { color: var(--text); background: transparent; }
+@media (hover: hover) { html[data-style="monograph"] .mg-subnav a:hover, html[data-style="monograph"] .view-switch-btn:hover { color: var(--text); background: transparent; } }
 html[data-style="monograph"] .mg-subnav a[aria-current='page'], html[data-style="monograph"] .view-switch-btn.active, html[data-style="monograph"] .view-switch-btn[aria-pressed='true'] { color: var(--text); border-bottom-color: var(--accent); background: transparent; box-shadow: none; }
 html[data-style="monograph"] .mg-subnav .num { color: var(--accent); }
 html[data-style="monograph"] .view-switch { display: flex; gap: 0; background: transparent; border: 0; padding: 0; border-radius: 0; counter-reset: mgview; }

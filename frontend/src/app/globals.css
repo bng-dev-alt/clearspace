@@ -336,8 +336,10 @@ body {
   transition: var(--transition-base);
 }
 
-.nav-link:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .nav-link:hover {
+    color: var(--text);
+  }
 }
 
 /* Aktivní položka jako plná pilulka, ne podtržení -- stejný vzorec jako
@@ -2696,7 +2698,8 @@ body {
   cursor: pointer;
   transition: var(--spring-transition);
 }
-.view-switch-btn:hover { color: var(--text); }
+/* RUN 13: no hover on touch (iPadOS Safari swallows the first tap when :hover starts a transition) */
+@media (hover: hover) { .view-switch-btn:hover { color: var(--text); } }
 .view-switch-btn.active {
   background-color: var(--surface);
   color: var(--accent);

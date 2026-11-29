@@ -261,3 +261,18 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
 * Počítání bajtů zahrnuje i případné archivované verze objektů (verzování bucketů je vypnuté; konzervativní).
 * `storage_quota_http.mjs`, `run12b_http.mjs`, `http_regression.mjs` a `hub_http.mjs` neběží v CI (potřebují lokální stack) – spouštět ručně před nasazením.
 * Komentář v `src/lib/notify/config.ts` („unset = everyone“) je dál zastaralý; kód je od RUN 12B fail closed.
+
+## RUN 13 – nové nálezy z ruční akceptace (2026-11-29)
+* **Opraveno (RUN 13): dvojí klepnutí na záložky na iPadu.** Po prvním klepnutí na „Board“ se záložka jen označila a obsah se nezměnil. Příčina (silná
+  hypotéza, WebKit): `:hover` pravidlo spolu s `transition` na záložkách (`.view-switch-btn`, `.nav-link`, `.mg-tab`, `.mg-subnav a`) – iPadOS Safari bere
+  první klepnutí jako „hover“ a kliknutí spolkne. Oprava: hover styly jen v `@media (hover: hover)`. Hlídají ji `src/__tests__/touchHover.test.ts` (statická
+  kontrola příčiny) a `e2e/touch-tabs.spec.ts` (iPad emulace: hover nemění vzhled, přepnutí na každé první klepnutí). Chování na skutečném iPadu potvrdí vlastník.
+* **TD-4 (nový, neopraveno): soubory příloh úkolů zůstanou v úložišti po smazání projektu.** `kanbanService.deleteProject` maže před projektem zvuk porad
+  (`purgeProjectAudio`), ale ne soubory z bucketu `task-resources`. Ověřeno v produkci: po smazání projektu „RUN13 Test – smazat“ zmizely karty, záznamy příloh
+  i zvuk, objekt přílohy (70 B) v úložišti zůstal bez záznamu v databázi. Dopad: osiřelé soubory se započítávají do kvóty účtu (1 GiB) a přežijí smazání projektu.
+  Neověřeno: zda totéž dělá smazání samotné karty. Pro omezený pilot nízké riziko; **před otevřením registrace MUST-HAVE** (soukromí a kvóta). Návrh: před
+  smazáním projektu odstranit soubory jeho příloh (`task_resources.storage_path`), jako to už dělá zvuk porad; E2E na lokálním stacku.
+* **TD-5 (riziko, neověřeno): stejný vzor `transition: all` + `:hover` mají i jiná ovládací prvky** (např. tlačítka, karty). Oprava RUN 13 se týká jen záložek, které
+  vlastník hlásil. Pokud se dvojí klepnutí objeví jinde, stejný postup (hover jen pod `@media (hover: hover)`).
+* **Pozorování (LATER): klepnutí na „Board“ v bočním pruhu / dolní liště** na stránce projektu v zobrazení Kalendář nebo Dashboard přepne pouze trasu (stejná adresa),
+  ne zobrazení zpět na Board; k tomu slouží přepínač zobrazení v projektu.

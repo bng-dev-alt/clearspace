@@ -65,7 +65,7 @@ echo "== 0. production state before (read-only)"
 markers=$(echo "select string_agg(version, ',' order by version) from public.clearspace_migrations;" | ro)
 case ",$markers," in *,20261203001900_run12b_security,) ;; *) echo "refusing: 1900 must be the newest marker: $markers"; exit 2;; esac
 pre=$(echo "select (select count(*) from public.cards k join public.columns c on c.id = k.column_id where k.project_id is distinct from c.project_id)
-  || ',' || (select count(*) from storage.buckets where id in ('task-resources','meeting-audio') and coalesce(to_jsonb(storage.buckets) ->> 'versioning_status', 'DISABLED') = 'DISABLED')
+  || ',' || (select count(*) from storage.buckets b where b.id in ('task-resources','meeting-audio') and coalesce(to_jsonb(b) ->> 'versioning_status', 'DISABLED') = 'DISABLED')
   || ',' || has_table_privilege('storage.objects', 'TRIGGER')::text;" | ro)
 [ "$pre" = "0,2,true" ] || { echo "refusing: card/column mismatches, bucket versioning or trigger privilege: $pre"; exit 2; }
 CAT0=$(echo "$CAT" | ro); C0=$(echo "$COUNTS" | ro)

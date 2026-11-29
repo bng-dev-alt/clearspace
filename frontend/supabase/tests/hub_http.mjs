@@ -242,9 +242,28 @@ const code = async (u, provider, projectId = P) => {
 };
 await ctl('slack-channel', { team: 'T0HUB0001', id: 'C0PUB0001' });
 await ctl('slack-channel', { team: 'T0HUB0001', id: 'G0PRIV001' });
+const startId = async (u, provider) => {
+  const r = await app('/api/hub/identity', u.token, { method: 'POST', body: { provider } });
+  assert.equal(r.status, 200, JSON.stringify(r.json)); assert.match(r.json.code, /^[A-Z2-9]{10}$/);
+  return r.json;
+};
+const slackIdentity = async (slackUser, u, name = 'anna') => {
+  const { code: c } = await startId(u, 'slack');
+  const res = await command('T0HUB0001', 'C0PUB0001', slackUser, `ucet ${c}`, { userName: name });
+  assert.match(res.json.text, /Hotovo: tento Slack účet je propojený/, res.json.text);
+  return c;
+};
+// RUN 12B (D3): a channel is linked only from the VERIFIED Slack identity of the manager who issued the code. The managers (and the
+// outsider, for the cross-project check) link their own Slack accounts first; the original link assertions below are unchanged.
+await slackIdentity('U0OLGA001', O, 'olga'); await slackIdentity('U0ADAM001', A, 'adam'); await slackIdentity('U0XAVER01', X, 'xaver');
+const cD3 = await code(A, 'slack');   // issued by the admin (the owner's codes count against the 10 / 10 min issue limit below)
+assert.match((await command('T0HUB0001', 'C0PUB0001', 'U0MALLORY', `propojit ${cD3}`)).json.text, /jen ten, kdo kód vytvořil.*propojte účet/s, 'D3: a Slack user without a linked identity cannot link (workspace membership is not enough)');
+assert.match((await command('T0HUB0001', 'C0PUB0001', 'U0OLGA001', `propojit ${cD3}`)).json.text, /vytvořil někdo jiný a byl zneplatněn/, 'D3: another manager\'s verified identity cannot use the admin\'s code; the code is burnt');
+assert.match((await command('T0HUB0001', 'C0PUB0001', 'U0ADAM001', `propojit ${cD3}`)).json.text, /neplatný, vypršel nebo už byl použit/, 'D3: the burnt code no longer links, not even for its issuer');
+assert.equal(sql(`select count(*) from public.hub_destinations where project_id = '${P}'`), '0', 'D3: none of the refused attempts created a destination');
 const c1 = await code(O, 'slack');
 assert.ok(!sql(`select string_agg(code_hash, ',') from public.hub_link_codes`).includes(c1), 'only the hash is stored');
-let r = await command('T0HUB0001', 'C0PUB0001', 'U0ANNA001', `propojit ${c1.toLowerCase().slice(0, 5)} ${c1.toLowerCase().slice(5)}`, { channelName: 'stavba' });
+let r = await command('T0HUB0001', 'C0PUB0001', 'U0OLGA001', `propojit ${c1.toLowerCase().slice(0, 5)} ${c1.toLowerCase().slice(5)}`, { channelName: 'stavba' });
 assert.equal(r.status, 200); assert.equal(r.json.response_type, 'ephemeral'); assert.match(r.json.text, /čeká na potvrzení/);
 let st = (await app(`/api/hub/projects/${P}`, O.token)).json;
 const pub = st.destinations.find((d) => d.label === '#stavba');
@@ -254,20 +273,20 @@ await slackEvent('T0HUB0001', { type: 'message', channel: 'C0PUB0001', user: 'U0
 await settle();
 assert.equal(sql(`select count(*) from public.hub_messages where project_id = '${P}'`), '0');
 // A6: reuse / expiry / wrong provider / another project's channel
-r = await command('T0HUB0001', 'G0PRIV001', 'U0ANNA001', `propojit ${c1}`);
+r = await command('T0HUB0001', 'G0PRIV001', 'U0OLGA001', `propojit ${c1}`);
 assert.match(r.json.text, /neplatný, vypršel nebo už byl použit/);
 const c2 = await code(O, 'slack');
 sql(`update public.hub_link_codes set expires_at = now() - interval '1 second' where consumed_at is null and project_id = '${P}'`);
-assert.match((await command('T0HUB0001', 'G0PRIV001', 'U0ANNA001', `propojit ${c2}`)).json.text, /neplatný, vypršel/);
+assert.match((await command('T0HUB0001', 'G0PRIV001', 'U0OLGA001', `propojit ${c2}`)).json.text, /neplatný, vypršel/);
 const cTg = await code(O, 'telegram');
-assert.match((await command('T0HUB0001', 'G0PRIV001', 'U0ANNA001', `propojit ${cTg}`)).json.text, /neplatný/, 'a Telegram code does not link a Slack channel');
+assert.match((await command('T0HUB0001', 'G0PRIV001', 'U0OLGA001', `propojit ${cTg}`)).json.text, /neplatný/, 'a Telegram code does not link a Slack channel');
 const cX = await code(X, 'slack', P2);
-assert.match((await command('T0HUB0001', 'C0PUB0001', 'U0ANNA001', `propojit ${cX}`)).json.text, /jiným projektem/, 'one channel = one project');
+assert.match((await command('T0HUB0001', 'C0PUB0001', 'U0XAVER01', `propojit ${cX}`)).json.text, /jiným projektem/, 'one channel = one project');
 const c3 = await code(A, 'slack');
-assert.match((await command('T0HUB0001', 'G0PRIV001', 'U0ANNA001', `propojit ${c3}`, { channelName: 'vedeni' })).json.text, /čeká na potvrzení/);
+assert.match((await command('T0HUB0001', 'G0PRIV001', 'U0ADAM001', `propojit ${c3}`, { channelName: 'vedeni' })).json.text, /čeká na potvrzení/);
 // workspace without the project app
-const c4 = await code(O, 'slack');
-assert.match((await command('T0HUB0002', 'C0OTHER01', 'U0ANNA001', `propojit ${c4}`)).json.text, /není v tomto workspace nainstalovaná/);
+const c4 = await code(A, 'slack');   // RUN 12 FINAL: from the admin -- the owner's identity code (D3) would take the owner past 10 codes / 10 min
+assert.match((await command('T0HUB0002', 'C0OTHER01', 'U0ADAM001', `propojit ${c4}`)).json.text, /není v tomto workspace nainstalovaná/);
 st = (await app(`/api/hub/projects/${P}`, O.token)).json;
 const priv = st.destinations.find((d) => d.label === '#vedeni');
 // confirmation: only managers
@@ -275,7 +294,7 @@ assert.equal((await app(`/api/hub/destinations/${pub.id}`, M.token, { method: 'P
 assert.equal((await app(`/api/hub/destinations/${pub.id}`, X.token, { method: 'PATCH', body: { decision: 'confirm' } })).status, 403);
 assert.equal((await app(`/api/hub/destinations/${pub.id}`, O.token, { method: 'PATCH', body: { decision: 'confirm' } })).json.status, 'active');
 assert.equal((await app(`/api/hub/destinations/${priv.id}`, A.token, { method: 'PATCH', body: { decision: 'confirm' } })).json.status, 'active');
-ok('A1 + A2: public and private Slack channel linked by a manager-issued single-use code (case / spaces tolerant, hash only) and confirmed by a manager; A6: reused, expired, wrong-provider codes refused; one channel = one project; A8: a pending channel stores nothing');
+ok('D3 (RUN 12B): only the issuer\'s verified Slack identity links, another identity burns the code, an unlinked Slack user is refused; A1 + A2: public and private Slack channel linked by a manager-issued single-use code (case / spaces tolerant, hash only) and confirmed by a manager; A6: reused, expired, wrong-provider codes refused; one channel = one project; A8: a pending channel stores nothing');
 
 // Telegram group
 const TG = -1001234567890, ADMIN_TG = 7001, PLAIN_TG = 7002, VIEW_TG = 7003, OUT_TG = 7004;
@@ -335,7 +354,7 @@ assert.equal((await cfgDest(tgd.id, {}, M)).status, 403, 'a member cannot config
 assert.equal((await cfgDest(pub.id, { eventTypes: ['everything'] })).status, 400);
 await ctl('reset', {}); await ctl('slack-channel', { team: 'T0HUB0001', id: 'C0PUB0001' }); await ctl('slack-channel', { team: 'T0HUB0001', id: 'G0PRIV001' });
 await ctl('telegram-chat', { chatId: TG, type: 'supergroup', admins: [ADMIN_TG] });
-assert.equal((await slackInstall(O)).outcome, 'installed');   // the mock reset dropped its tokens: re-install (same workspace -> same installation)
+{ const ri = await slackInstall(O); assert.equal(ri.outcome, 'installed', JSON.stringify(ri)); }   // the mock reset dropped its tokens: re-install (same workspace -> same installation)
 const k1 = await newCard('Objednat okna <!channel> & <@U123>');
 await newCard('Cizí úkol', X, P2);
 await tick();
@@ -361,17 +380,6 @@ for (const m of digest) assert.ok(m.text.split('\n').filter((l) => l.startsWith(
 ok('A10: notifications only to active destinations with notify on and the subscribed event types; titles escaped; one digest (≤10 lines) per destination per run; A9: nothing crosses projects');
 
 // ---------------------------------------------------------------- identities
-const startId = async (u, provider) => {
-  const r = await app('/api/hub/identity', u.token, { method: 'POST', body: { provider } });
-  assert.equal(r.status, 200, JSON.stringify(r.json)); assert.match(r.json.code, /^[A-Z2-9]{10}$/);
-  return r.json;
-};
-const slackIdentity = async (slackUser, u, name = 'anna') => {
-  const { code: c } = await startId(u, 'slack');
-  const res = await command('T0HUB0001', 'C0PUB0001', slackUser, `ucet ${c}`, { userName: name });
-  assert.match(res.json.text, /Hotovo: tento Slack účet je propojený/, res.json.text);
-  return c;
-};
 const anna = await slackIdentity('U0ANNA001', M);
 assert.match((await command('T0HUB0001', 'C0PUB0001', 'U0MALLORY', `ucet ${anna}`)).json.text, /neplatný nebo vypršel/, 'T7: a used code cannot bind another chat account');
 assert.match((await command('T0HUB0001', 'C0PUB0001', 'U0ANNA001', 'ucet')).json.text, /Kód si vytvořte v ClearSpace/, 'the chat side alone cannot start a link (RUN 07B review R1)');
@@ -713,7 +721,7 @@ ok('dispatch: malformed items -> invalid_item; a forged / foreign sealed referen
 // ---------------------------------------------------------------- logs
 if (APP_LOG && existsSync(APP_LOG)) {
   const log = readFileSync(APP_LOG, 'utf8');
-  for (const leak of ['xoxb-', 'MOCKmock', 'C0PUB0001', 'G0PRIV001', 'T0HUB0001', 'U0ANNA001', '1234567890', anna, tgLink, c1, 'Rozpočet je', 'Bagr', 'Schváleno', 'install/callback?', 'code='])
+  for (const leak of ['xoxb-', 'MOCKmock', 'C0PUB0001', 'G0PRIV001', 'T0HUB0001', 'U0ANNA001', 'U0OLGA001', '1234567890', anna, tgLink, c1, 'Rozpočet je', 'Bagr', 'Schváleno', 'install/callback?', 'code='])
     assert.ok(!log.includes(leak), `dev server log contains ${leak}`);
   ok('dev server log: no tokens, workspace / channel / chat / user ids, link codes, message texts or OAuth codes');
 }

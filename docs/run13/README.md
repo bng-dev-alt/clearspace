@@ -19,10 +19,26 @@ E2E stack porad + živý přepis (lokální falešný Soniox) · owner-access + 
 cross-browser 157/157 (Chromium, WebKit desktop / iPad / iPhone – **emulace enginu, ne skutečné zařízení**) · axe 0 nálezů · lint 0 chyb ·
 typecheck · build · `npm audit` 0. Nové závislosti: jen `axe-core` (devDependency).
 
-## Co automatika neověřuje
-Skutečný iPad (Safari), čtečka obrazovky VoiceOver, nahrání souboru a zvuku v produkci, živé doručení do Slacku a obnova tokenů Google
-po RUN 12. Tyto body ověřuje vlastník prezentujícím účtem; výsledek se doplní sem po uzavření.
+## Nasazení a ruční akceptace (2026-11-29)
+Release candidate `c6b6b6d` a následná oprava `0f5a105` jsou v produkci (`dpl_4Z3KnsjEACvuUvub5bfFYKURFxz1`, staged → 143/143 → promote → 143/143).
+Předchozí produkce (`09fca2b`, `dpl_FsT79nhE…`) zůstává rollback cílem; databáze se nezměnila.
+
+| Oblast | Výsledek | Úroveň ověření |
+|---|---|---|
+| Soniox limity | organizace 15 USD, upozornění 5 USD, projekt 10 USD, souběh 2, Autopay vypnutý | konzole (vynucení živě nezkoušeno) |
+| Upload přílohy a zvuku v produkci | OK, objekty vznikly | produkce + databáze |
+| UX #23 v produkci | OK (rozbalení, Esc, detail zůstane otevřený) | produkce |
+| Slack a Telegram: připomínka termínu i zkušební zpráva | doručeno | produkce, potvrzeno vlastníkem |
+| Google Disk, Gmail, Kalendář: připojení položek, náhledy, obnova tokenu | OK | produkce + databáze |
+| iPad (Safari) | funguje; nalezen problém s dvojím klepnutím na záložku Board → opraveno (`0f5a105`) | fyzické zařízení (oprava čeká na potvrzení) |
+| VoiceOver, mikrofon na iPadu, živý přepis Soniox | **neověřeno** (přepis vědomě nespuštěn) | – |
+
+**Nové nálezy:** dvojí klepnutí na záložky (opraveno), soubory příloh po smazání projektu zůstávají v úložišti (TD-4, neopraveno).
+Podrobně `docs/TECH_DEBT.md`.
+
+**Před finálním portfoliem (MUST-HAVE):** Google OAuth v režimu Testing (refresh tokeny vyprší po 7 dnech), TD-4 před veřejnou registrací,
+potvrzení VoiceOver a opravy na iPadu. Omezený pilot ≠ veřejný SaaS provoz.
 
 ## Provoz beze změny
 Registrace zůstává vypnutá, pilotní seznamy a firewall beze změny; jde o omezený pilot, ne o veřejný SaaS provoz.
-Rollback nasazení = promote předchozího produkčního nasazení (`dpl_FsT79nhE…`, commit `09fca2b`); databázi vracet netřeba.
+Rollback nasazení = promote předchozího produkčního nasazení (`dpl_2zsLJekc…` = `c6b6b6d`, dále `dpl_FsT79nhE…` = `09fca2b`); databázi vracet netřeba.

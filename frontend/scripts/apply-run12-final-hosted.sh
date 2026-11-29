@@ -36,11 +36,11 @@ D1=$S/rollback/20261204002000_run12c_live_ledger.down.sql; D2=$S/rollback/202612
 for f in $M1 $M2 $D1 $D2; do echo "sha256 $(sha $f)  $f"; done
 both() { echo "SET client_min_messages = warning;"; cat "$M1" "$M2"; }
 CATL="select x from (
-  select 'f:' || p.oid::regprocedure::text || ':' || md5(pg_get_functiondef(p.oid)) || ':' || coalesce(array_to_string(p.proacl, ','), '') x
+  select 'f:' || p.oid::regprocedure::text || ':' || md5(pg_get_functiondef(p.oid)) || ':' || coalesce((select string_agg(a::text, ',' order by a::text) from unnest(p.proacl) a), '') x
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
   union all select 'c:' || table_name || '.' || column_name || ':' || data_type from information_schema.columns where table_schema = 'public'
-  union all select 't:' || tgrelid::regclass::text || '.' || tgname || ':' || md5(pg_get_triggerdef(oid)) from pg_trigger where not tgisinternal
-    and tgrelid::regclass::text not like 'cron.%'
+  union all select 't:' || t.tgrelid::regclass::text || '.' || t.tgname || ':' || md5(pg_get_triggerdef(t.oid)) from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid where not t.tgisinternal and c.relnamespace in ('public'::regnamespace, 'storage'::regnamespace)
   union all select 'p:' || schemaname || '.' || tablename || '.' || policyname || ':' || md5(coalesce(qual, '') || coalesce(with_check, '')) from pg_policies
     where schemaname in ('public', 'storage')
   union all select 'm:' || version from public.clearspace_migrations) s order by x"

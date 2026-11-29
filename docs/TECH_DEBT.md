@@ -269,7 +269,7 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
   kontrola příčiny) a `e2e/touch-tabs.spec.ts` (iPad emulace: hover nemění vzhled, přepnutí na každé první klepnutí). Chování na skutečném iPadu potvrdí vlastník.
 * **TD-4 (nový, neopraveno): soubory příloh úkolů zůstanou v úložišti po smazání projektu.** `kanbanService.deleteProject` maže před projektem zvuk porad
   (`purgeProjectAudio`), ale ne soubory z bucketu `task-resources`. Ověřeno v produkci: po smazání projektu „RUN13 Test – smazat“ zmizely karty, záznamy příloh
-  i zvuk, objekt přílohy (70 B) v úložišti zůstal bez záznamu v databázi. Dopad: osiřelé soubory se započítávají do kvóty účtu (1 GiB) a přežijí smazání projektu.
+  i zvuk, objekt přílohy (70 B) v úložišti zůstal bez záznamu v databázi (tento testovací objekt byl poté ručně odstraněn; chyba v kódu trvá). Dopad: osiřelé soubory se započítávají do kvóty účtu (1 GiB) a přežijí smazání projektu.
   Neověřeno: zda totéž dělá smazání samotné karty. Pro omezený pilot nízké riziko; **před otevřením registrace MUST-HAVE** (soukromí a kvóta). Návrh: před
   smazáním projektu odstranit soubory jeho příloh (`task_resources.storage_path`), jako to už dělá zvuk porad; E2E na lokálním stacku.
 * **TD-5 (riziko, neověřeno): stejný vzor `transition: all` + `:hover` mají i jiná ovládací prvky** (např. tlačítka, karty). Oprava RUN 13 se týká jen záložek, které

@@ -30,14 +30,15 @@ Předchozí produkce (`09fca2b`, `dpl_FsT79nhE…`) zůstává rollback cílem; 
 | UX #23 v produkci | OK (rozbalení, Esc, detail zůstane otevřený) | produkce |
 | Slack a Telegram: připomínka termínu i zkušební zpráva | doručeno | produkce, potvrzeno vlastníkem |
 | Google Disk, Gmail, Kalendář: připojení položek, náhledy, obnova tokenu | OK | produkce + databáze |
-| iPad (Safari) | funguje; nalezen problém s dvojím klepnutím na záložku Board → opraveno (`0f5a105`) | fyzické zařízení (oprava čeká na potvrzení) |
-| VoiceOver, mikrofon na iPadu, živý přepis Soniox | **neověřeno** (přepis vědomě nespuštěn) | – |
+| iPad (Safari) | základní akceptace OK; nalezen problém s dvojím klepnutím na záložku Board → opraveno (`0f5a105`) | fyzické zařízení (fyzické potvrzení opravy čeká) |
+| VoiceOver (macOS Safari) | OK: hlasové popisy ovládacích prvků, navigace klávesnicí, otevření a zavření detailu úkolu | ruční, potvrzeno vlastníkem |
+| Mikrofon na iPadu, živý přepis Soniox | **neověřeno** (přepis vědomě nespuštěn) | – |
 
-**Nové nálezy:** dvojí klepnutí na záložky (opraveno), soubory příloh po smazání projektu zůstávají v úložišti (TD-4, neopraveno).
+**Nové nálezy:** dvojí klepnutí na záložky (opraveno), soubory příloh po smazání projektu zůstávají v úložišti (TD-4, neopraveno; testovací osiřelý soubor z akceptace odstraněn).
 Podrobně `docs/TECH_DEBT.md`.
 
-**Před finálním portfoliem (MUST-HAVE):** Google OAuth v režimu Testing (refresh tokeny vyprší po 7 dnech), TD-4 před veřejnou registrací,
-potvrzení VoiceOver a opravy na iPadu. Omezený pilot ≠ veřejný SaaS provoz.
+**MUST-HAVE:** před Final Release Google OAuth v režimu Testing (refresh tokeny vyprší po 7 dnech); před veřejnou registrací TD-4.
+Čeká: fyzické potvrzení opravy záložek na iPadu; mikrofon na iPadu a živý přepis neověřeny. Omezený pilot ≠ veřejný SaaS provoz.
 
 ## Provoz beze změny
 Registrace zůstává vypnutá, pilotní seznamy a firewall beze změny; jde o omezený pilot, ne o veřejný SaaS provoz.

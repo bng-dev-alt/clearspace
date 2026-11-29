@@ -1,4 +1,4 @@
-# ClearSpace V1 – roadmapa (stav k 2026-11-29, aktualizováno po RUN 12 FINAL)
+# ClearSpace V1 – roadmapa (stav k 2026-11-29, aktualizováno v RUN 13)
 
 | RUN | Téma | Stav | Odkaz |
 |---|---|---|---|
@@ -27,6 +27,8 @@
 | freeze | **Feature freeze V1** | platí od RUN 10 (výjimky vlastníka: #15, #16 v RUN 11) | `docs/run10/README.md` §Handoff |
 | **11** | **Global UX/UI polish** – sdílené primitivy (potvrzení, kopírování, stavová hlášení, focus dialogů), pravdivé stavy (bez falešných přepínačů a hodnot), Propojené účty, porady v Classic, #15/#16, přístupnost, responzivita | viz `docs/run11/README.md` (stav nasazení a verdikt) | `docs/run11/` |
 | **12A / 12B / 12C** | Final Security & Architecture Audit (Fable) + konsolidované opravy | **12B v produkci 2026-11-28** (`dpl_FsT79nhE…`, kód `09fca2b`, migrace 1900, registrace dočasně vypnutá); **12C nezávislá verifikace hotová 2026-11-29**; **RUN 12 FINAL 2026-11-29**: migrace 2000 + 2100 (atomická kvóta úložiště) v produkci, TD-3 opraven, aplikace beze změny; registrace dál vypnutá; push a tagy čekají na závěrečné schválení vlastníka | `docs/run12/README.md` |
+| **13** | **Final Acceptance & Release Readiness** (víceuživatelská akceptace, Safari/WebKit, přístupnost, UX #23, kvóty) | release candidate `run13/acceptance` připraven (bez migrací); nasazení a ruční akceptace vlastníka (iPad, VoiceOver, produkční upload, Slack) probíhají | `docs/run13/README.md` |
+| další | **Portfolio MINI** → **Product Training Hub BASIC** → **Final Release** (portfoliové vydání; omezený pilot, ne veřejný SaaS) | připraveno k zahájení po uzavření RUN 13 | soukromý handoff RUN 13 |
 | později (LATER z RUN 07) | Plnohodnotní klienti chatu, kontakty, soukromé konverzace, celoworkspace indexace, historický import, hovory, zrcadlení souborů, autonomní AI odpovědi, další poskytovatelé (Teams, Discord, e-mail), volitelný ingest bot pro Telegram, přehled kanálů pro výběr (`channels:read`) | návrh | `docs/run07/DECISIONS.md` |
 
 ## Kandidáti po RUN 02 (z known limitations a provozních poznatků; bez závazku)

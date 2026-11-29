@@ -30,7 +30,7 @@ BEGIN
       public boolean DEFAULT false, file_size_limit bigint, allowed_mime_types text[]);
     CREATE TABLE storage.objects (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text REFERENCES storage.buckets(id), name text,
-      owner uuid, created_at timestamptz DEFAULT now(), metadata jsonb);
+      owner uuid, owner_id text, created_at timestamptz DEFAULT now(), metadata jsonb);   -- owner_id: as the real Storage API (RUN 12 FINAL, 2100)
     ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
     ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
     CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE plpgsql IMMUTABLE AS $f$

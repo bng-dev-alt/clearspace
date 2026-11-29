@@ -76,7 +76,8 @@ BEGIN
   PERFORM test.reset();
 
   -- meeting audio: at most 20 objects per account and 24 h (counted from storage.objects)
-  INSERT INTO storage.objects (bucket_id, name, owner) SELECT 'meeting-audio', 'pR/' || m || '/f' || g || '.mp3', a FROM generate_series(1, 20) g;
+  -- RUN 12 FINAL: one object per folder (2100 bounds a meeting folder to 4 objects for every writer, the superuser included)
+  INSERT INTO storage.objects (bucket_id, name, owner) SELECT 'meeting-audio', 'pR/' || gen_random_uuid() || '/f' || g || '.mp3', a FROM generate_series(1, 20) g;
   PERFORM test.act_as(a, 'r12-a@example.test');
   PERFORM test.ok(public.meeting_audio_uploads_24h() = 20, 'audio: the account''s uploads of the last 24 h are counted');
   PERFORM test.reset();

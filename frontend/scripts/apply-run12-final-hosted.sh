@@ -94,11 +94,22 @@ echo "select 'insert into auth.users (id) values ' || string_agg(quote_literal(i
   | sed 's/values /values (/; s/$/) on conflict do nothing;/' | rp supabase_admin >/dev/null 2>"$BK/replica-users.stderr"
 openssl enc -d -aes-256-cbc -pbkdf2 -pass fd:3 -in "$BK/public-storage.dump.enc" 3<<<"$KEY" | docker exec -i $RC pg_restore -f - 2>/dev/null \
   | grep -v 'SET (pg_attver=' | rp supabase_admin -v ON_ERROR_STOP=0 > /dev/null 2> "$BK/restore.stderr"
+# a plain restore gives every function the image's default grants (anon included): give the replica production's function ACLs and
+# production's default privileges of role postgres in public (the role the migrations run as), then require the SAME catalog
+echo "select format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role;', p.oid::regprocedure)
+  || coalesce((select string_agg(format('GRANT EXECUTE ON FUNCTION %s TO %s;', p.oid::regprocedure, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(r.rolname) END), ' ')
+     from aclexplode(p.proacl) a left join pg_roles r on r.oid = a.grantee where a.grantee = 0 or r.rolname in ('anon', 'authenticated', 'service_role')), '')
+  from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f';" | ro > "$BK/replica-acl.sql"
+{ cat "$BK/replica-acl.sql"
+  echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;"
+  echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated, service_role;"; } | rp supabase_admin -f - >/dev/null \
+  || { echo "refusing: replica ACL alignment failed"; exit 2; }
 RC0=$(rp postgres -c "$COUNTS" 2>/dev/null)
 strip() { sed 's/ users=[0-9]*//'; }
 [ "$(echo "$RC0" | strip)" = "$(echo "$C0" | strip)" ] || { echo "refusing: replica differs from production: $RC0"; exit 2; }
 RCAT0=$(rp postgres -c "$CAT"); rp postgres -c "$CATL;" > "$BK/replica-before.txt"
-echo "ok - restore verified ($RC0)"
+[ "$RCAT0" = "$CAT0" ] || { echo "$CATL;" | ro > "$BK/production-before.txt"; echo "refusing: the replica catalog differs from production (lists: $BK/replica-before.txt, production-before.txt)"; exit 2; }
+echo "ok - restore verified ($RC0), replica catalog identical to production"
 
 echo "== 3. rehearsal on the replica (role postgres)"
 both | rp postgres --single-transaction -f - >/dev/null || { echo "refusing: 2000+2100 failed on the replica"; exit 2; }

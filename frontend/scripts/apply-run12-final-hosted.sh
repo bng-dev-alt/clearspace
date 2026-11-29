@@ -35,7 +35,7 @@ M1=$S/migrations/20261204002000_run12c_live_ledger.sql; M2=$S/migrations/2026120
 D1=$S/rollback/20261204002000_run12c_live_ledger.down.sql; D2=$S/rollback/20261205002100_run12_storage_quota.down.sql
 for f in $M1 $M2 $D1 $D2; do echo "sha256 $(sha $f)  $f"; done
 both() { echo "SET client_min_messages = warning;"; cat "$M1" "$M2"; }
-CAT="select md5(string_agg(x, '|' order by x)) from (
+CATL="select x from (
   select 'f:' || p.oid::regprocedure::text || ':' || md5(pg_get_functiondef(p.oid)) || ':' || coalesce(array_to_string(p.proacl, ','), '') x
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
   union all select 'c:' || table_name || '.' || column_name || ':' || data_type from information_schema.columns where table_schema = 'public'
@@ -43,7 +43,8 @@ CAT="select md5(string_agg(x, '|' order by x)) from (
     and tgrelid::regclass::text not like 'cron.%'
   union all select 'p:' || schemaname || '.' || tablename || '.' || policyname || ':' || md5(coalesce(qual, '') || coalesce(with_check, '')) from pg_policies
     where schemaname in ('public', 'storage')
-  union all select 'm:' || version from public.clearspace_migrations) s;"
+  union all select 'm:' || version from public.clearspace_migrations) s order by x"
+CAT="select md5(string_agg(x, '|' order by x)) from ($CATL) l;"
 COUNTS="select 'projects='||(select count(*) from public.projects)||' cards='||(select count(*) from public.cards)||' meetings='||(select count(*) from public.meetings)
   ||' transcripts='||(select count(*) from public.meeting_transcripts)||' ai_ledger='||(select count(*) from public.ai_requests)||' live_segments='||(select count(*) from public.meeting_live_segments)
   ||' runs='||(select count(*) from public.intelligence_runs)||' links='||(select count(*) from public.external_resource_links)||' hub_destinations='||(select count(*) from public.hub_destinations)
@@ -96,7 +97,7 @@ openssl enc -d -aes-256-cbc -pbkdf2 -pass fd:3 -in "$BK/public-storage.dump.enc"
 RC0=$(rp postgres -c "$COUNTS" 2>/dev/null)
 strip() { sed 's/ users=[0-9]*//'; }
 [ "$(echo "$RC0" | strip)" = "$(echo "$C0" | strip)" ] || { echo "refusing: replica differs from production: $RC0"; exit 2; }
-RCAT0=$(rp postgres -c "$CAT")
+RCAT0=$(rp postgres -c "$CAT"); rp postgres -c "$CATL;" > "$BK/replica-before.txt"
 echo "ok - restore verified ($RC0)"
 
 echo "== 3. rehearsal on the replica (role postgres)"
@@ -106,7 +107,7 @@ RCAT1=$(rp postgres -c "$CAT"); RC1=$(rp postgres -c "$COUNTS")
 P=$(echo "$PROBE" | rp postgres -f - 2>&1 | grep -o 'probe refused=[0-9] of 2, accepted 5 of 5')
 [ "$P" = "probe refused=2 of 2, accepted 5 of 5" ] || { echo "refusing: quota probe on the replica: ${P:-no result}"; exit 2; }
 rp postgres -f - < "$D2" >/dev/null && rp postgres -f - < "$D1" >/dev/null || { echo "refusing: rollback failed on the replica"; exit 2; }
-[ "$(rp postgres -c "$CAT")" = "$RCAT0" ] || { echo "refusing: rollbacks do not restore the 1900 catalog on the replica"; exit 2; }
+[ "$(rp postgres -c "$CAT")" = "$RCAT0" ] || { rp postgres -c "$CATL;" > "$BK/replica-after-rollback.txt"; echo "refusing: rollbacks do not restore the 1900 catalog on the replica (lists: $BK/replica-*.txt)"; exit 2; }
 both | rp postgres --single-transaction -f - >/dev/null && [ "$(rp postgres -c "$CAT")" = "$RCAT1" ] || { echo "refusing: re-apply differs on the replica"; exit 2; }
 echo "ok - applied, data unchanged, probe ($P), both rollbacks restore 1900 exactly, re-apply identical"
 echo "$RCAT1" > "$BK/replica-catalog-after.txt"

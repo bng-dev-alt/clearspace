@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # RUN 11 regression runner (before/after). Everything LOCAL on 127.0.0.1, zero paid calls (Google mock, fake Soniox, fake Gemini).
 #   scripts/run11-e2e.sh meetings   # needs `meetings-stack.sh up`: meetings, PI, audio, live, calendar, drive, gmail, resources, collaboration, runtime
-#   scripts/run11-e2e.sh demo       # no stack: kanban, reflow, feature-updates, ios-zoom + monograph-style (E2E_STYLE=monograph)
+#   scripts/run11-e2e.sh demo       # no stack: kanban, reflow, feature-updates, ios-zoom, a11y (RUN 13) + monograph-style (E2E_STYLE=monograph); E2E_WEBKIT=1 adds WebKit
 #   scripts/run11-e2e.sh hub        # needs `hub-stack.sh up`: hub, notify
+# RUN 13: SPECS=<files> narrows the meetings run; PW_ARGS passes extra Playwright args (e.g. E2E_WEBKIT=1 PW_ARGS='--project=chromium --project=webkit')
 # Every process it starts is stopped on exit. Output: Playwright list reporter.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -36,16 +37,16 @@ case "$MODE" in
     app 0
     env "${E2E_ENV[@]}" npx playwright test ${SPECS:-e2e/meetings.spec.ts e2e/project-intelligence.spec.ts e2e/meeting-audio.spec.ts \
         e2e/calendar.spec.ts e2e/google-drive.spec.ts e2e/gmail.spec.ts e2e/task-resources.spec.ts e2e/collaboration.spec.ts \
-        e2e/collaboration-01b.spec.ts e2e/r6-quality.spec.ts e2e/supabase-runtime.spec.ts} --workers=1 --retries=0 --reporter=list || RC=1
+        e2e/collaboration-01b.spec.ts e2e/r6-quality.spec.ts e2e/supabase-runtime.spec.ts} --workers=1 --retries=0 --reporter=list ${PW_ARGS:-} || RC=1
     kill -- "-$APP" 2>/dev/null; for i in $(seq 1 20); do curl -s -o /dev/null --max-time 1 http://127.0.0.1:3481/ || break; sleep 1; done
     app 1
-    env "${E2E_ENV[@]}" npx playwright test e2e/meeting-live.spec.ts --workers=1 --retries=0 --reporter=list || RC=1;;
+    env "${E2E_ENV[@]}" npx playwright test e2e/meeting-live.spec.ts --workers=1 --retries=0 --reporter=list ${PW_ARGS:-} || RC=1;;
   demo)
     free 3492
     NEXT_PUBLIC_FORCE_DEMO=1 NEXT_PUBLIC_ENABLE_MONOGRAPH=1 bg ./node_modules/.bin/next dev -p 3492 -H 127.0.0.1
     wait_up http://127.0.0.1:3492/login
     PLAYWRIGHT_TEST_BASE_URL=http://127.0.0.1:3492 npx playwright test e2e/kanban.spec.ts e2e/reflow.spec.ts e2e/feature-updates.spec.ts \
-      e2e/ios-zoom.spec.ts --workers=2 --retries=0 --reporter=list || RC=1
+      e2e/ios-zoom.spec.ts e2e/a11y.spec.ts --workers=2 --retries=0 --reporter=list || RC=1
     E2E_STYLE=monograph PLAYWRIGHT_TEST_BASE_URL=http://127.0.0.1:3492 npx playwright test e2e/monograph-style.spec.ts e2e/kanban.spec.ts \
       --workers=2 --retries=0 --reporter=list || RC=1;;
   hub)

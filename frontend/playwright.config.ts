@@ -21,14 +21,25 @@ export default defineConfig({
     ...(process.env.E2E_STYLE === 'monograph'
       ? { storageState: { cookies: [], origins: [{ origin: new URL(baseUrl).origin, localStorage: [{ name: 'clearspace-style', value: 'monograph' }] }] } }
       : {}),
-    // Optional: use an already-installed Chromium whose revision differs from the one this Playwright wants.
-    ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}),
   },
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // Optional: use an already-installed Chromium whose revision differs from the one this Playwright wants (Chromium project ONLY:
+        // RUN 13 found it was applied to every project, so WebKit tried to launch the Chromium binary).
+        ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}),
+      },
     },
+    // RUN 13: E2E_WEBKIT=1 adds Playwright WebKit (desktop Safari engine, iPad and iPhone emulation): `npx playwright install webkit` once.
+    // Emulation of the WebKit engine only -- NOT a test on real Safari / iPadOS (that stays a manual step).
+    ...(process.env.E2E_WEBKIT === '1' ? [
+      { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+      { name: 'webkit-ipad', use: { ...devices['iPad (gen 7)'] } },
+      // phone: only viewport-agnostic specs (the board specs assert the desktop toolbar, which moves into the menu below 768 px by design)
+      { name: 'webkit-iphone', use: { ...devices['iPhone 13'] }, testMatch: /(a11y|reflow|ios-zoom)\.spec\.ts$/ },
+    ] : []),
   ],
   // Remote targets (production domain / staged deployment) need no local server.
   webServer: !/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(baseUrl) ? undefined : {

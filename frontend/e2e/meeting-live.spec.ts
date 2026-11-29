@@ -10,6 +10,8 @@ import { test, expect, type Page } from '@playwright/test';
  */
 test.skip(process.env.E2E_MEETINGS_STACK !== '1', 'needs scripts/meetings-stack.sh app + mock + soniox');
 test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'], ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}) }, permissions: ['microphone'] });
+// RUN 13 (E2E_WEBKIT=1): the fake microphone above is a Chromium feature; WebKit has none, so this spec is Chromium-only (real mic: owner K3).
+test.skip(({ browserName }) => browserName !== 'chromium', 'fake media device exists only in Chromium');
 
 const P = 'project-collab-demo';
 const SB = process.env.E2E_SUPABASE_URL as string;

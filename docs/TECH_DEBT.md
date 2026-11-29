@@ -243,3 +243,20 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
 * `supabase/tests/run12b_http.mjs` a `http_regression.mjs` neběží v CI (potřebují lokální stack) – spouštět ručně před nasazením.
 * Komentář v `src/lib/notify/config.ts` („unset = everyone“) je zastaralý; kód je od RUN 12B fail closed.
 * Další bezpečnostní a provozní zbytková rizika: soukromý report RUN 12C (mimo veřejný repozitář).
+
+## RUN 12 FINAL (oprava, nasazení, uzavření, 2026-11-29)
+**Vyřešeno**
+* **TD-3** `supabase/tests/hub_http.mjs`: vydavatelé kódů (vlastník, správce, cizí vlastník) nejdřív propojí vlastní Slack identitu a kanály
+  propojují z ní; původní aserce beze změny, nové kontroly D3. Dva kódy vydává správce, aby vlastník nepřekročil limit 10 kódů / 10 min.
+  Výsledek 22/22 skupin + OFF (simulovaní poskytovatelé).
+* Limity nahrávání (zvuk porad, přílohy úkolů) jsou atomické a platí pro každý zápis (migrace 2100, trigger na `storage.objects`);
+  doplněn limit 1 GiB na účet a 100 příloh / 24 h. Testy: `supabase/tests/storage_quota_http.mjs` (souběh přes skutečné Storage API),
+  `88_storage_quota.test.sql`. Náhrada `storage.objects` v DB harnessu má sloupec `owner_id` jako skutečné Storage.
+
+**Zbývá (LATER)**
+* Hláška při odmítnutí kvótou je v UI obecná (porady: „Soubor se nepodařilo nahrát“, přílohy: chyba oprávnění); text z databáze
+  (např. „Úložiště účtu je plné“) aplikace zatím nezobrazuje. UX změna mimo RUN 12.
+* Limity kvóty jsou konstanty v `public.storage_quota_limits()`; tabulka podle tarifu až s více tarify.
+* Počítání bajtů zahrnuje i případné archivované verze objektů (verzování bucketů je vypnuté; konzervativní).
+* `storage_quota_http.mjs`, `run12b_http.mjs`, `http_regression.mjs` a `hub_http.mjs` neběží v CI (potřebují lokální stack) – spouštět ručně před nasazením.
+* Komentář v `src/lib/notify/config.ts` („unset = everyone“) je dál zastaralý; kód je od RUN 12B fail closed.

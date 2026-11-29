@@ -1,4 +1,4 @@
-# RUN 12 – Final Security & Architecture Audit (stav po RUN 12C, 2026-11-29)
+# RUN 12 – Final Security & Architecture Audit (stav po RUN 12 FINAL, 2026-11-29)
 
 **RUN 12A** (nezávislý audit, model Fable) a **RUN 12B** (konsolidované opravy) jsou hotové; **RUN 12C** (nezávislá závěrečná verifikace)
 čeká. RUN 12B nevyhlašuje dokončení celého RUN 12 a nezahajuje RUN 13. Podrobný bezpečnostní report, reprodukce a provozní detaily jsou
@@ -39,9 +39,20 @@ seznam operací ke schválení) je **mimo veřejný repozitář** (`RUN12C_FINAL
 |---|---|
 | Produkce | doména → `dpl_FsT79nhEumo7AkNqUHz9vshzqNTD` (commit `09fca2b`), Next.js 16.4.6 v bundlu; katalog databáze (funkce, politiky, triggery, granty, sloupce, omezení, indexy) **shodný** s finálním řetězem migrací do 1900; integrita dat bez nálezu; registrace vypnutá; firewall aktivní; black-box 142/142 |
 | Opravy RUN 12B | nezávisle ověřeny vlastními negativními sondami přes veřejné rozhraní (mimo testy RUN 12B) |
-| Malé opravy RUN 12C (větev `security/run12c`, **nenasazeno**) | migrace `20261204002000_run12c_live_ledger` (zpřesnění účtování živého přepisu, aditivní, s rollbackem) · rollbacky 0500–0700 odmítnou běh mimo pořadí na jakékoli sadě markerů · test TD-2 (jen test) |
+| Malé opravy RUN 12C (větev `security/run12c`; migrace 2000 nasazena v RUN 12 FINAL) | migrace `20261204002000_run12c_live_ledger` (zpřesnění účtování živého přepisu, aditivní, s rollbackem) · rollbacky 0500–0700 odmítnou běh mimo pořadí na jakékoli sadě markerů · test TD-2 (jen test) |
 | Testy | unit 1 527/1 527 · databázová sada 2 829 asercí · bezpečnostní HTTP regrese 29/29 · HTTP regrese 30/30 · nezávislá kontrola všech 16 rollbacků 48/48 · E2E: stack porad 54 + živý přepis 3 (1 přeskočen záměrně: TD-1 v tomto harnessu), task-resources 7/7 po opravě TD-2, owner-access + meeting-flow 13, regrese vlastníka 33, demo 27 + 19, hub + oznámení 2, HTTP sada oznámení 23 skupin · lint 0 chyb · typecheck · build · bundle guard · `npm audit` 0 · 0 placených volání |
 | Známý testový dluh | TD-3: `supabase/tests/hub_http.mjs` je od RUN 12B zastaralá (propojení Slack kanálu vyžaduje ověřenou identitu) – viz `docs/TECH_DEBT.md` |
 
 Pořadí publikace: větev `security/run12c` se do veřejného repozitáře posílá **až po nasazení migrace 2000** (rozhodnutí vlastníka).
+
+## RUN 12 FINAL – oprava, nasazení a uzavření (2026-11-29)
+| Oblast | Výsledek |
+|---|---|
+| Kvóta úložiště | nová dopředná migrace `20261205002100_run12_storage_quota`: limity nahrávání (zvuk porad 4 na poradu a 20 za 24 h, přílohy úkolů 100 za 24 h, celkem **1 GiB na účet** v obou bucketech) vynucuje databáze **pro každý zápis** triggerem na `storage.objects` se serializací na účet a poradu. Dřívější limity v RLS politikách nebyly atomické, protože Storage API kontroluje politiky jen zkušebním vložením před nahráním. Smazání souboru uvolní místo; odmítnuté nahrání nezanechá soubor. Rollback skript je součástí. |
+| TD-3 | `supabase/tests/hub_http.mjs` aktualizována: vydavatelé kódů nejdřív propojí vlastní Slack identitu; původní aserce zachovány, přidány kontroly D3 (neověřený uživatel odmítnut, cizí identita kód zneplatní). **22/22 skupin** + varianta s vypnutými přepínači. |
+| Nasazení | migrace **2000 + 2100 v produkci** v jedné transakci po šifrované záloze s ověřenou obnovou a zkoušce na replice produkce (replika = produkce; aplikace → sonda kvóty → oba rollbacky zpět na přesný stav 1900 → opětovná aplikace); skript `frontend/scripts/apply-run12-final-hosted.sh`. Aplikace beze změny (`dpl_FsT79nhE…`, `09fca2b`); data i uložené bajty beze změny; firewall aktivní; registrace **zůstává vypnutá**. |
+| Testy | unit 1 527/1 527 · databázová sada **2 855 asercí** · bezpečnostní HTTP regrese 29/29 · HTTP regrese 30/30 · souběžná kvóta úložiště 18/18 (bez migrace 2100: 7 selhání = reprodukce) · sada hubu 22/22 + OFF · všech 17 rollbacků 51/51 · E2E porad 56 + živý přepis 3 (1 přeskočen záměrně: TD-1) · lint 0 chyb · typecheck · build · bundle guard · `npm audit` 0 · produkční black-box 142/142 · 0 placených volání |
+
+Zbývající rizika pro omezený pilot (sdílené serverové tajemství AI/STT, neověřená role uživatele ve Slacku, limity Soniox, konzervativní
+účtování AI rezervací) jsou popsána v soukromém závěrečném reportu a čekají na schválení vlastníkem; nejde o schválení veřejného komerčního provozu.
 Další krok: RUN 13 (produktová akceptace, Safari/iPad, čtečka obrazovky, víceuživatelská akceptace, UX backlog #23).

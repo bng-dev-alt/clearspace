@@ -5,6 +5,7 @@ import { Mail, MessagesSquare, Eye, RefreshCw, Trash2, Plus, ExternalLink, Paper
 import { driveService, onLinksChanged, serviceActive, DriveError, type GoogleStatus } from '../../services/driveService';
 import { gmailService, GMAIL_PRIVACY_TEXT, type GmailLink, type GmailPreview } from '../../services/gmailService';
 import ModalShell from '../ui/ModalShell';
+import PrivacyNote from '../ui/PrivacyNote';
 import { useConfirm } from '../ui/useConfirm';
 import GmailPickerModal from './GmailPickerModal';
 
@@ -165,7 +166,7 @@ export default function GmailLinksPanel({ projectId, cardId, canEdit, returnTo, 
           </button>
         </div>
       )}
-      {canEdit && gmailOn && available && <p className="drive-hint" data-testid="gmail-privacy-note">{GMAIL_PRIVACY_TEXT}</p>}
+      {canEdit && gmailOn && available && <PrivacyNote testId="gmail-privacy-note" short="Členové projektu uvidí jen základní údaje, obsah vidíte jen vy." full={GMAIL_PRIVACY_TEXT} />}
       {message && (
         <p className={`drive-message${message.kind === 'error' ? ' is-error' : ''}`} role={message.kind === 'error' ? 'alert' : 'status'} data-testid="gmail-message">{message.text}</p>
       )}

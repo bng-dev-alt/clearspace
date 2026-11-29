@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { test, expect, type Browser, type BrowserContext, type Page, type APIRequestContext } from '@playwright/test';
 import { answerConfirm } from './support/confirm';
 
@@ -199,6 +200,30 @@ test(`Calendar (${STYLE}): incremental consent, personal layer (only me), attach
     await picker.getByTestId('calendar-attach-selected').click();
     await expect(sec.getByTestId('calendar-list').locator('li')).toHaveCount(1);
     await expect(sec.getByTestId('calendar-list')).toContainText('10. 12. 2026 16:00 – 11. 12. 2026 12:00');
+    // UX #23: short privacy note, complete text one level down; keyboard disclosure; Esc collapses it but keeps the drawer open
+    const note = sec.getByTestId('calendar-privacy-note');
+    const toggle = note.getByTestId('calendar-privacy-note-toggle');
+    const full = note.getByTestId('calendar-privacy-note-full');
+    await expect(full).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-controls', (await full.getAttribute('id'))!);
+    await toggle.focus();
+    await a.page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(full).toContainText('Soukromé a důvěrné události připojit nelze');
+    await shot(a.page, 'task-drawer-privacy-expanded');   // UX #23 for the owner's review
+    await a.page.addScriptTag({ path: path.resolve('node_modules/axe-core/axe.min.js') });   // RUN 13: WCAG A/AA on the real drawer with the Google sections
+    const axeDrawer = await a.page.evaluate(async () => {
+      // @ts-expect-error injected global
+      const r = await window.axe.run('[data-testid="task-detail-drawer"]', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+      return r.violations.filter((v: { impact: string }) => v.impact === 'serious' || v.impact === 'critical').map((v: { id: string }) => v.id);
+    });
+    expect(axeDrawer).toEqual([]);
+    await a.page.keyboard.press('Escape');
+    await expect(full).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await a.page.waitForTimeout(500);   // the drawer closes with an animation: give a wrong close time to happen
+    await expect(a.page.getByTestId('task-detail-drawer')).toBeVisible();
     await expect(bsec.getByTestId('calendar-list').locator('li')).toHaveCount(1, { timeout: 15_000 });
     await shot(a.page, 'task-drawer-calendar');
     await bsec.getByTestId('calendar-remove').click();

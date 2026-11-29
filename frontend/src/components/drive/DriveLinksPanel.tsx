@@ -6,6 +6,7 @@ import { driveService, onLinksChanged, serviceActive, DriveError, type DriveLink
 import { pickDriveFiles } from '../../lib/google/picker';
 import { ACCESS_TEXT, PILOT_TEXT, fileIconKind, fileKind, safeDriveUrl, type AccessState } from '../../lib/google/labels';
 import ModalShell from '../ui/ModalShell';
+import PrivacyNote from '../ui/PrivacyNote';
 import { useConfirm } from '../ui/useConfirm';
 
 interface DriveLinksPanelProps {
@@ -241,9 +242,8 @@ export default function DriveLinksPanel({ projectId, cardId, canEdit, returnTo, 
         </div>
       )}
       {canEdit && connected && (
-        <p className="drive-hint" data-testid="drive-privacy-note">
-          Název a odkaz přidaného souboru uvidí všichni členové projektu. K obsahu se dostanou jen ti, komu soubor zpřístupníte v Google Disku – ClearSpace sdílení nemění.
-        </p>
+        <PrivacyNote testId="drive-privacy-note" short="Název a odkaz uvidí všichni členové projektu."
+          full="Název a odkaz přidaného souboru uvidí všichni členové projektu. K obsahu se dostanou jen ti, komu soubor zpřístupníte v Google Disku – ClearSpace sdílení nemění." />
       )}
       {message && (
         <p className={`drive-message${message.kind === 'error' ? ' is-error' : ''}`} role={message.kind === 'error' ? 'alert' : 'status'} data-testid="drive-message">

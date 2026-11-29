@@ -54,6 +54,10 @@ describe('upload refusals are distinguishable (and never leak server text)', () 
     expect(classifyUploadError({ message: 'jwt expired', status: 400 })).toBe('auth');
     expect(classifyUploadError({ message: 'Failed to fetch' })).toBe('network');
     expect(classifyUploadError({ code: '42501', message: 'permission denied' })).toBe('permission');
+    // RUN 13: what the local Storage API answers when the quota trigger (2100) refuses: body statusCode "403" + the trigger's own text
+    expect(classifyUploadError({ statusCode: '403', message: 'Úložiště účtu je plné (limit 1024 MB). Smažte nepotřebné soubory.' })).toBe('quota_storage');
+    expect(classifyUploadError({ statusCode: '403', message: 'Denní limit nahraných souborů je vyčerpán. Zkuste to prosím zítra.' })).toBe('quota_daily');
+    expect(classifyUploadError({ statusCode: '403', message: 'K této poradě už je nahráno nejvíc souborů.' })).toBe('quota_meeting');
     expect(classifyUploadError({ message: 'something odd' })).toBe('unknown');
     expect(classifyUploadError(null)).toBe('unknown');
   });

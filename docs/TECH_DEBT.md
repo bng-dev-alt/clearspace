@@ -254,8 +254,9 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
   `88_storage_quota.test.sql`. Náhrada `storage.objects` v DB harnessu má sloupec `owner_id` jako skutečné Storage.
 
 **Zbývá (LATER)**
-* Hláška při odmítnutí kvótou je v UI obecná (porady: „Soubor se nepodařilo nahrát“, přílohy: chyba oprávnění); text z databáze
-  (např. „Úložiště účtu je plné“) aplikace zatím nezobrazuje. UX změna mimo RUN 12.
+* ~~Hláška při odmítnutí kvótou je v UI obecná~~ **vyřešeno v RUN 13**: akceptace A2 potvrdila, že přílohy hlásily nepravdivé „nemáte
+  oprávnění“ (Storage vrací 403 s textem triggeru). `classifyUploadError` rozpozná tři důvody kvóty (`quota_storage|quota_daily|quota_meeting`)
+  a ukáže vlastní český text; porady místo „zkuste znovu“ uvedou důvod. Test: `resourceFiles.test.ts` (skutečný tvar odpovědi Storage).
 * Limity kvóty jsou konstanty v `public.storage_quota_limits()`; tabulka podle tarifu až s více tarify.
 * Počítání bajtů zahrnuje i případné archivované verze objektů (verzování bucketů je vypnuté; konzervativní).
 * `storage_quota_http.mjs`, `run12b_http.mjs`, `http_regression.mjs` a `hub_http.mjs` neběží v CI (potřebují lokální stack) – spouštět ručně před nasazením.

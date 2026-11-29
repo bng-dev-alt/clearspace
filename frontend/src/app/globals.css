@@ -1195,6 +1195,8 @@ body {
 }
 
 /* Hover effect */
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
@@ -3694,8 +3696,14 @@ body {
 .drive-message { margin: 0; font-size: 0.75rem; color: var(--dark-navy); }
 .drive-message.is-error { color: var(--danger); }
 .drive-subtitle { margin: 0.4rem 0 0 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; color: var(--gray-text); text-transform: uppercase; }
-.drive-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.drive-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; background: var(--surface);
+.drive-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+/* UX #23: short privacy sentence, complete text behind a disclosure button */
+.privacy-note { display: flex; flex-direction: column; gap: 0.3rem; }
+.privacy-note-toggle { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 24px; padding: 0 0.2rem; background: none; border: none;
+  font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; vertical-align: middle; }
+.privacy-note-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.privacy-note-full { padding-left: 0.6rem; border-left: 2px solid var(--border); }
+.drive-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6rem; background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
 .drive-link-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
 .drive-link-name { font-size: 0.8rem; font-weight: 600; color: var(--dark-navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

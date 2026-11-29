@@ -18,6 +18,7 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60;
 export type ResourceErrorKind =
   | 'too_large' | 'type_not_allowed' | 'empty'      // refused by validation (nothing was sent)
   | 'not_saved' | 'permission' | 'auth'             // refused by the server's access rules
+  | 'quota_storage' | 'quota_daily' | 'quota_meeting' // refused by the storage quota (migration 2100)
   | 'unavailable' | 'network' | 'metadata' | 'unknown';
 
 /** A user-safe upload failure: `message` is always our own Czech text (never a raw server message, path or key). */
@@ -34,6 +35,9 @@ const MESSAGES: Record<ResourceErrorKind, string> = {
   empty: 'Soubor je prázdný.',
   not_saved: 'Úkol ještě není uložený na serveru. Počkejte chvíli, případně obnovte stránku, a zkuste to znovu.',
   permission: 'K tomuto úkolu nemáte oprávnění nahrávat soubory.',
+  quota_storage: 'Úložiště účtu je plné. Smažte nepotřebné soubory a zkuste to znovu.',
+  quota_daily: 'Denní limit nahraných souborů je vyčerpán. Zkuste to prosím zítra.',
+  quota_meeting: 'K této poradě už je nahráno nejvíc souborů.',
   auth: 'Platnost přihlášení vypršela. Přihlaste se prosím znovu.',
   unavailable: 'Úložiště souborů je dočasně nedostupné. Zkuste to prosím později.',
   network: 'Nepodařilo se spojit se serverem. Zkontrolujte připojení a zkuste to znovu.',
@@ -77,6 +81,10 @@ export function classifyUploadError(err: { message?: string; status?: number | s
   if (code === 413 || /maximum allowed size|payload too large|too large/.test(msg)) return 'too_large';
   if (code === 415 || /mime type|invalid mime/.test(msg)) return 'type_not_allowed';
   if (/jwt expired|invalid jwt|invalid token/.test(msg) || code === 401) return 'auth';
+  // RUN 13: the quota trigger answers 403 like an access refusal; its own text (matched, never shown raw) names the real reason
+  if (/úložiště účtu je plné/.test(msg)) return 'quota_storage';
+  if (/denní limit nahraných souborů/.test(msg)) return 'quota_daily';
+  if (/nejvíc souborů/.test(msg)) return 'quota_meeting';
   if (code === 403 || err?.code === '42501' || /row-level security|unauthorized|not allowed/.test(msg)) return 'permission';
   if (code === 404 || /bucket not found/.test(msg) || code >= 500) return 'unavailable';
   if (/failed to fetch|network|load failed|fetch failed/.test(msg) || (err as { name?: string } | null)?.name === 'StorageUnknownError') return 'network';

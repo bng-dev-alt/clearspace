@@ -313,7 +313,7 @@ export default function TaskDetailDrawer({
       }
     }
     function handleEsc(event: KeyboardEvent) {
-      if (isOpen && event.key === 'Escape') requestClose();
+      if (isOpen && event.key === 'Escape' && !event.defaultPrevented) requestClose();   // an inner control (e.g. PrivacyNote) handled it
     }
     document.addEventListener('mousedown', handleOutsideClick);
     document.addEventListener('keydown', handleEsc);

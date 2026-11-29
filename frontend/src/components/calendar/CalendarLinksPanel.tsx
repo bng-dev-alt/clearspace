@@ -7,6 +7,7 @@ import { calendarService, CALENDAR_PRIVACY_TEXT, eventWhen, type CalendarLink } 
 import { gmailService } from '../../services/gmailService';
 import CalendarPickerModal from './CalendarPickerModal';
 import { useConfirm } from '../ui/useConfirm';
+import PrivacyNote from '../ui/PrivacyNote';
 
 interface CalendarLinksPanelProps {
   projectId: string;
@@ -171,7 +172,7 @@ export default function CalendarLinksPanel({ projectId, cardId, canEdit, returnT
           </button>
         </div>
       )}
-      {canEdit && calendarOn && available && <p className="drive-hint" data-testid="calendar-privacy-note">{CALENDAR_PRIVACY_TEXT}</p>}
+      {canEdit && calendarOn && available && <PrivacyNote testId="calendar-privacy-note" short="Členové projektu uvidí jen název, čas a základní údaje události." full={CALENDAR_PRIVACY_TEXT} />}
       {message && (
         <p className={`drive-message${message.kind === 'error' ? ' is-error' : ''}`} role={message.kind === 'error' ? 'alert' : 'status'} data-testid="calendar-message">{message.text}</p>
       )}

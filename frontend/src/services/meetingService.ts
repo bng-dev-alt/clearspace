@@ -2,6 +2,7 @@ import { parseAiHttpError, AI_NETWORK_ERROR } from '../lib/ai/clientErrors';
 import type { AiStatus } from '../lib/ai/status';
 import { SNIFF_BYTES, validateAudio } from '../lib/stt/audio';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
+import { classifyUploadError, resourceErrorMessage } from './resourceService';
 import { AudioCleanupError, deleteMeetingAudio, deleteProjectAudio, sweepProjectAudio } from '../lib/stt/audioCleanup';
 import {
   parseTranscript,
@@ -511,7 +512,10 @@ export const meetingService = {
     requireSupabase();
     const path = `${input.projectId}/${input.meetingId}/${crypto.randomUUID()}.${input.format}`;
     const up = await supabase.storage.from('meeting-audio').upload(path, input.file, { contentType: input.mime, upsert: false });
-    if (up.error) throw new MeetingServiceError('upload', 'Soubor se nepodařilo nahrát. Zkuste to prosím znovu.');
+    if (up.error) {
+      const kind = classifyUploadError(up.error as never);   // RUN 13: a quota refusal says so instead of "try again"
+      throw new MeetingServiceError('upload', kind.startsWith('quota_') ? resourceErrorMessage(kind) : 'Soubor se nepodařilo nahrát. Zkuste to prosím znovu.');
+    }
     const { data: old, error } = await supabase.rpc('attach_meeting_audio', {
       p_meeting: input.meetingId,
       p_path: path,

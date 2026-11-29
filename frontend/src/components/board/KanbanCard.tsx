@@ -25,6 +25,14 @@ function KanbanCard({
       onDragStart={(e) => onDragStart(e, card.id, columnId)}
       onDragEnd={onDragEnd}
       onClick={() => onEdit(columnId, card)}
+      // RUN 13 (WCAG 2.1.1): the card opens from the keyboard too; only when the card itself has focus (not the archive button)
+      tabIndex={0}
+      aria-keyshortcuts="Enter"
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        onEdit(columnId, card);
+      }}
       data-testid={`card-${card.id}`}
     >
       <button

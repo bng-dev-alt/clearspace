@@ -29,3 +29,14 @@ Google OAuth Testing a TD-4 zůstávají otevřené release gates.
 | E2E porady a integrace Google na lokálním stacku (mock Google, fake Soniox a Gemini) + živý přepis proti fake Soniox | 56 passed, 1 záměrný skip (TD-1) + 3 / 3 |
 | E2E hub a oznámení (mock Slack a Telegram) | 2 / 2 |
 | Lint / typecheck / build / bundle guard / `npm audit` | 0 chyb (11 varování jako dosud) / OK / OK / OK / 0 |
+| E2E portfolia proti produkci (odkazy, média, reduced motion, klávesnice; Chromium, WebKit, WebKit iPad) | 3 / 3 |
+
+## Nasazení (2026-11-29)
+Kód `72b6327` (bez migrací, bez změny env): staged build bez domény → názvy build env = produkce, kontroly nasazení **146 / 146** (143 dosavadních
++ 3 nové pro `/portfolio`) → promote 15:55 UTC (`dpl_AqAeKD1P…`) → po nasazení znovu **146 / 146**; firewall aktivní, registrace vypnutá, Realtime
+jen privátní, 20 markerů migrací, hub beze změny. Návrat: `vercel promote dpl_4Z3KnsjEACvuUvub5bfFYKURFxz1` (`0f5a105`), databázi vracet netřeba.
+Popis a homepage repozitáře na GitHubu odkazují na případovou studii.
+
+## Mimo rozsah (LATER)
+Anglická verze stránky, prezentační deck, video s komentářem, veřejný demo účet, úprava odkazu „Zaregistrujte se“ na `/login`, TD-6 (souhrn
+„V průběhu“ podle názvu sloupce), perex skrytý na nízkých oknech. Podrobné školení vlastníka připraví Product Training Hub BASIC.

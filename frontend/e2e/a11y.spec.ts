@@ -69,6 +69,27 @@ test('portfolio: links, media, reduced motion, no sign-up', async ({ page, reque
   await expect(page).toHaveURL(/#testovani$/);
 });
 
+// FP-02: the public lead (and the privacy "Verze z" line) stays visible on laptop heights; app screens keep the compact hero.
+for (const vp of [{ width: 1280, height: 800 }, { width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`public lead visible @${vp.width}x${vp.height}`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/about');
+      await expect(page.locator('.public-page-hero .hero-desc')).toBeVisible();
+      await page.goto('/privacy');
+      await expect(page.locator('.public-page-hero .hero-desc')).toContainText('Verze z');
+      await expect(page.locator('.public-page-hero .hero-desc')).toBeVisible();
+    }
+    if (vp.height <= 900 && vp.width >= 1280) {
+      await seedAuth(page);
+      await page.goto('/projects/project-default');
+      const desc = page.locator('.app-hero:not(.public-page-hero) .hero-desc');
+      if (await desc.count()) await expect(desc.first()).toBeHidden();
+    }
+  });
+}
+
 for (const vp of VIEWPORTS) {
   test(`a11y + reflow @${vp.name}`, async ({ page }, info) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });

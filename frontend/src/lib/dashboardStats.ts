@@ -1,5 +1,5 @@
 import type { Card, Column, ProjectActivityLog, TeamMember } from '../types/kanban';
-import { doneNameMatcher, isDoneColumn, isDoneColumnName } from './projectIntelligence';
+import { columnRole, doneNameMatcher, isDoneColumn, isDoneColumnName } from './projectIntelligence';
 
 /**
  * Dashboard statistiky -- stejná filozofie jako projectIntelligence.ts:
@@ -30,6 +30,33 @@ export function computeCompletionStats(columns: Column[]): CompletionStats {
     });
   });
   return { total, done, rate: total > 0 ? Math.round((done / total) * 100) : 0 };
+}
+
+export interface BoardSummary {
+  total: number;
+  inProgress: number;
+  completed: number;
+  blocked: number;
+}
+
+/**
+ * FP-01: horní souhrn nástěnky. Sloupce se poznají podle sémantické role (`columnRole`), nikdy podle
+ * zobrazovaného názvu; sloupce se stejnou rolí se sečtou, archivované karty se nepočítají (stejně jako
+ * `computeCompletionStats`, takže nástěnka a dashboard dávají stejné "Dokončeno").
+ */
+export function computeBoardSummary(columns: Column[]): BoardSummary {
+  const s: BoardSummary = { total: 0, inProgress: 0, completed: 0, blocked: 0 };
+  for (const col of columns) {
+    const role = columnRole(col);
+    for (const card of col.cards) {
+      if (card.archived) continue;
+      s.total += 1;
+      if (role === 'doing') s.inProgress += 1;
+      if (role === 'done') s.completed += 1;
+      if (card.tag === 'Blokováno') s.blocked += 1;
+    }
+  }
+  return s;
 }
 
 export type WorkloadLevel = 'overloaded' | 'balanced' | 'light';

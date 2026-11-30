@@ -14,7 +14,7 @@ export default function PublicPage({ label, title, lead, wide = false, children 
           <Link href="/login">Přihlásit se</Link>
         </nav>
       </header>
-      <section className="app-hero">
+      <section className="app-hero public-page-hero">
         <div className="hero-content">
           <div className="hero-left">
             <span className="hero-team-label">{label}</span>

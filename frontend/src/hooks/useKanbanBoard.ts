@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Column, Card, Assignee, ChecklistItem, Comment, ActivityLog, TeamMember, ColumnRole, ProjectRole, ProjectRosterEntry } from '../types/kanban';
 import { kanbanService } from '../services/kanbanService';
 import { collaborationService } from '../services/collaborationService';
@@ -9,6 +9,8 @@ import { workspaceService, ownerMemberFromProfile } from '../services/workspaceS
 import { persistenceStatus } from '../services/persistence';
 import { toPrimaryAssignee, legacyAssigneeToMember, resolveBoardAssignees } from '../utils/assignees';
 import { INITIAL_COLUMNS } from '../data/dummyData';
+import { computeBoardSummary } from '../lib/dashboardStats';
+import { withTemplateRoles } from '../services/storage/seedBoard';
 import { useAuth } from './useAuth';
 import { useRealtimeBoard } from './useRealtimeBoard';
 import { hasSupabaseConfig } from '../lib/supabase';
@@ -36,12 +38,13 @@ export function useKanbanBoard(projectId?: string) {
     if (hasSupabaseConfig) return [];
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem(`kanban_board_${activeProjectId}`);
-      if (stored) return JSON.parse(stored);
+      if (stored) return withTemplateRoles(activeProjectId, JSON.parse(stored));
     }
     const isDefault = activeProjectId.startsWith('project-default');
     return INITIAL_COLUMNS.map((col) => ({
       id: isDefault ? col.id : `${activeProjectId}-${col.id}`,
       name: col.name,
+      role: col.role ?? null,
       cards: isDefault
         ? col.cards.map((card) => ({
             ...card,
@@ -688,19 +691,9 @@ export function useKanbanBoard(projectId?: string) {
     if (r !== 'ok') void reloadBoard({ silent: true });
   }, [activeProjectId, reloadBoard]);
 
-  // Statistiky
-  const totalTasks = columns.reduce((acc, col) => acc + col.cards.length, 0);
-
-  const inProgressCol = columns.find((c) => c.name === 'V průběhu' || c.id.endsWith('column-3'));
-  const inProgressCount = inProgressCol ? inProgressCol.cards.length : 0;
-
-  const completedCol = columns.find((c) => c.name === 'Hotovo' || c.id.endsWith('column-5'));
-  const completedCount = completedCol ? completedCol.cards.length : 0;
-
-  const blockedCount = columns.reduce(
-    (acc, col) => acc + col.cards.filter((card) => card.tag === 'Blokováno').length,
-    0
-  );
+  // Statistiky (FP-01): podle sémantické role sloupce, bez archivovaných karet -- stejně jako dashboard
+  const { total: totalTasks, inProgress: inProgressCount, completed: completedCount, blocked: blockedCount } =
+    useMemo(() => computeBoardSummary(columns), [columns]);
 
   // Filtrování a řazení
   const getProcessedColumns = useCallback((

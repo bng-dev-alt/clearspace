@@ -45,6 +45,7 @@ export const DEFAULT_MEMBERS: TeamMember[] = [
 export const INITIAL_COLUMNS: Column[] = [
   {
     id: 'column-1',
+    role: 'todo',
     name: 'Nápady',
     cards: [
       {
@@ -71,6 +72,7 @@ export const INITIAL_COLUMNS: Column[] = [
   },
   {
     id: 'column-2',
+    role: 'todo',
     name: 'Naplánováno',
     cards: [
       {
@@ -97,6 +99,7 @@ export const INITIAL_COLUMNS: Column[] = [
   },
   {
     id: 'column-3',
+    role: 'doing',
     name: 'V průběhu',
     cards: [
       {
@@ -113,6 +116,7 @@ export const INITIAL_COLUMNS: Column[] = [
   },
   {
     id: 'column-4',
+    role: 'review',
     name: 'K revizi',
     cards: [
       {
@@ -129,6 +133,7 @@ export const INITIAL_COLUMNS: Column[] = [
   },
   {
     id: 'column-5',
+    role: 'done',
     name: 'Hotovo',
     cards: [
       {

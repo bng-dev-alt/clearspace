@@ -290,6 +290,7 @@ export const kanbanService = {
         id: col.id,
         project_id: projectId,
         name: col.name,
+        role: col.role ?? null,
         position: index,
       }));
 
@@ -443,6 +444,7 @@ export const kanbanService = {
         id: col.id,
         project_id: projectId,
         name: col.name,
+        role: col.role ?? null, // FP-01: výchozí sloupce nesou roli ze šablony
         position: index,
       }))
     );

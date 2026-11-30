@@ -2658,7 +2658,8 @@ body {
   }
   .hero-title { font-size: 2.1rem; margin-top: 0; }
   .hero-team-label { font-size: 0.6rem; }
-  .hero-desc { display: none; }
+  /* FP-02: the public pages keep their lead (and the privacy "Verze z" line); only app screens give it up for the board */
+  .app-hero:not(.public-page-hero) .hero-desc { display: none; }
   .hero-info-card { padding: 0.85rem 1.1rem; width: 165px; }
   .info-card-huge { font-size: 1.75rem; }
   .app-toolbar { margin-bottom: 1rem; }

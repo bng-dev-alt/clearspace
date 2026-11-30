@@ -25,8 +25,23 @@ export function buildSeedBoard(projectId: string, withCards: boolean): Column[] 
   return INITIAL_COLUMNS.map((col) => ({
     id: scopedSeedId(projectId, col.id),
     name: col.name,
+    role: col.role ?? null,
     cards: withCards
       ? col.cards.map((card) => ({ ...card, id: scopedSeedId(projectId, card.id) }))
       : [],
   }));
+}
+
+/**
+ * FP-01: legacy boards (demo localStorage, DB rows before migration 2200) carry the template columns without a role.
+ * A column gets the template role ONLY when it is unambiguously the untouched template column: its id is the template id
+ * (bare or project-scoped) AND its name is still the template name AND it has no role key at all (legacy). Renamed or custom columns are
+ * left alone (no guessing from user-chosen names). Same rule as supabase/migrations/*_fp01_template_column_roles.sql.
+ */
+export function withTemplateRoles(projectId: string, columns: Column[]): Column[] {
+  return columns.map((col) => {
+    if (col.role !== undefined) return col; // null = explicit clear by a person (demo), keep it
+    const t = INITIAL_COLUMNS.find((tc) => (col.id === tc.id || col.id === scopedSeedId(projectId, tc.id)) && col.name === tc.name);
+    return t?.role ? { ...col, role: t.role } : col;
+  });
 }

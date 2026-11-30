@@ -1,5 +1,6 @@
 import { Column } from '../../types/kanban';
 import { INITIAL_COLUMNS, DEFAULT_MEMBERS } from '../../data/dummyData';
+import { withTemplateRoles } from './seedBoard';
 import type { Project } from '../kanbanService';
 
 /**
@@ -109,12 +110,13 @@ export const localStore = {
   getBoard(projectId: string): Column[] {
     if (typeof window === 'undefined') return INITIAL_COLUMNS;
     const stored = localStorage.getItem(boardKey(projectId));
-    if (stored) return JSON.parse(stored);
+    if (stored) return withTemplateRoles(projectId, JSON.parse(stored));
 
     const isDefault = isDefaultProject(projectId);
     const seededBoard = INITIAL_COLUMNS.map((col) => ({
       id: isDefault ? col.id : `${projectId}-${col.id}`,
       name: col.name,
+      role: col.role ?? null,
       cards: isDefault
         ? col.cards.map((card) => ({ ...card }))
         : [], // Nové boardy začínají prázdné

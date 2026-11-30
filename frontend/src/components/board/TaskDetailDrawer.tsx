@@ -14,7 +14,8 @@ import GmailLinksPanel from '../gmail/GmailLinksPanel';
 import CalendarLinksPanel from '../calendar/CalendarLinksPanel';
 import type { Card, Column, TeamMember } from '../../types/kanban';
 import { useAuth } from '../../hooks/useAuth';
-import { aiClient } from '../../services/ai/aiClient';
+import { useSavedAi } from '../../hooks/useSavedAi';
+import SavedAiStatus from '../ai/SavedAiStatus';
 import { aiHistoryService } from '../../services/ai/aiHistoryService';
 import TaskComments from '../collab/TaskComments';
 import type { Mentionable } from '../../lib/collab/mentions';
@@ -206,48 +207,26 @@ export default function TaskDetailDrawer({
     return () => { active = false; };
   }, [historyCardId, historyStamp, isActivityCollapsed]);
 
-  // AI Assistant states
-  const [isAiLoading, setIsAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [aiPreview, setAiPreview] = useState<{
-    details: string;
-    acceptanceCriteria: string;
-    risks: string;
-    missingInfo: string;
-    checklist: string[];
-  } | null>(null);
+  // AI Assistant (FP-06.07): the last suggestion for THIS task is saved for this person, so it survives closing the drawer, switching
+  // tasks or projects and a reload. It is marked as possibly outdated once the task itself changes; accepting or rejecting removes it.
+  type ImprovePreview = { details: string; acceptanceCriteria: string; risks: string; missingInfo: string; checklist: string[] };
+  const improve = useSavedAi<ImprovePreview>({
+    feature: 'improve', endpoint: '/api/ai/improve', label: 'Improve Task',
+    projectId, subject: card?.id ?? '', body: { card }, enabled: !!card,
+    pick: (r) => {
+      const p = r.parsed as Partial<ImprovePreview> | undefined;
+      if (!p) throw new Error('AI vrátila neplatnou strukturu.');
+      return { details: p.details || '', acceptanceCriteria: p.acceptanceCriteria || '', risks: p.risks || '', missingInfo: p.missingInfo || '', checklist: p.checklist || [] };
+    },
+  });
+  const aiPreview = improve.result;
+  const isAiLoading = improve.generating;
+  const aiError = improve.error;
+  const setAiPreview = (_: null) => { void improve.discard(); };
 
   const handleImproveTask = async () => {
     if (!card) return;
-    setIsAiLoading(true);
-    setAiError(null);
-    setAiPreview(null);
-
-    try {
-      const data = await aiClient.fetchAi('/api/ai/improve', 'Improve Task', {
-        card,
-      });
-
-      if (!data.parsed) {
-        throw new Error('AI vrátila neplatnou strukturu.');
-      }
-
-      setAiPreview({
-        details: data.parsed.details || '',
-        acceptanceCriteria: data.parsed.acceptanceCriteria || '',
-        risks: data.parsed.risks || '',
-        missingInfo: data.parsed.missingInfo || '',
-        checklist: data.parsed.checklist || [],
-      });
-      
-      onAddActivity(columnId, card.id, 'AI improved task');
-    } catch (err: unknown) {
-      const error = err as Error;
-      console.error(error);
-      setAiError(error.message || 'Při volání AI došlo k neočekávané chybě.');
-    } finally {
-      setIsAiLoading(false);
-    }
+    if (await improve.generate()) onAddActivity(columnId, card.id, 'AI improved task');
   };
 
   const handleAcceptAiSuggestion = () => {
@@ -948,11 +927,11 @@ export default function TaskDetailDrawer({
             {isAiLoading && (
               <div className="ai-loading-container" data-testid="ai-loading" style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', backgroundColor: 'var(--surface-2)', border: '1px dashed var(--border-color)', borderRadius: '6px' }}>
                 <div className="ai-spinner" />
-                <span className="ai-loading-text" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--purple-secondary)' }}>✨ AI právě analyzuje úkol...</span>
+                <span className="ai-loading-text" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--purple-secondary)' }}>{aiPreview ? 'AI připravuje nový návrh… předchozí zůstává.' : 'AI právě analyzuje úkol…'}</span>
               </div>
             )}
 
-            {aiError && !isAiLoading && (
+            {aiError && !isAiLoading && !aiPreview && (
               <div className="ai-error-container" data-testid="ai-error" style={{ marginTop: '0.75rem', padding: '0.75rem', backgroundColor: 'var(--danger-soft)', border: '1px solid var(--danger-soft)', borderRadius: '6px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 <span className="ai-error-text" style={{ fontSize: '0.75rem', color: 'var(--danger)', fontWeight: 500 }}>{aiError}</span>
                 <button
@@ -981,8 +960,10 @@ export default function TaskDetailDrawer({
               </div>
             )}
 
-            {!isAiLoading && aiPreview && (
+            {aiPreview && (
               <div className="ai-preview-panel" data-testid="ai-preview" style={{ marginTop: '0.75rem', padding: '0.85rem', backgroundColor: 'var(--surface-2)', border: '1px solid var(--border-color)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <SavedAiStatus meta={improve.meta} generating={isAiLoading} error={aiError} onRegenerate={handleImproveTask}
+                  actionLabel="Vygenerovat znovu" testId="improve-status" />
                 <div className="ai-preview-header" style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--dark-navy)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.35rem' }}>
                   Návrh AI vylepšení
                 </div>

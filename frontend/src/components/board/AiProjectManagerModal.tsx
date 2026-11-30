@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useSavedAi } from '../../hooks/useSavedAi';
+import SavedAiStatus from '../ai/SavedAiStatus';
 import StatusMessage from '../ui/StatusMessage';
 import { X, Sparkles, ShieldAlert, Check, RefreshCw, ArrowRight, FileDiff } from 'lucide-react';
 import { Card, Column } from '../../types/kanban';
-import { aiClient } from '../../services/ai/aiClient';
 
 export interface SuggestedChange {
   id: string;
@@ -48,43 +49,23 @@ export default function AiProjectManagerModal({
   onUpdateCard,
   onAddCard,
 }: AiProjectManagerModalProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ kind: 'success' | 'warning' | 'error'; text: string } | null>(null);
-  const [analysis, setAnalysis] = useState<AiProjectManagerAnalysis | null>(null);
+  // FP-06.07: the last analysis is saved for this person and project; reopening shows it without a model call.
+  const ai = useSavedAi<AiProjectManagerAnalysis>({
+    feature: 'project_manager', endpoint: '/api/ai/project-manager', label: 'AI Project Manager',
+    projectId: null, body: {}, enabled: isOpen, autoGenerate: true,
+  });
+  const analysis = ai.result;
+  const isLoading = (ai.generating || ai.phase === 'checking') && !analysis;
+  const error = analysis ? null : ai.error;
+  const runAnalysis = ai.generate;
+  // A new analysis preselects its changes; a possibly outdated saved one preselects nothing (the board may have changed since).
   const [selectedChangeIds, setSelectedChangeIds] = useState<Set<string>>(new Set());
-
-  const runAnalysis = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await aiClient.fetchAi('/api/ai/project-manager', 'AI Project Manager', {
-      });
-
-      if (response && response.parsed) {
-        const parsed = response.parsed as AiProjectManagerAnalysis;
-        setAnalysis(parsed);
-        setSelectedChangeIds(new Set((parsed.suggestedChanges || []).map((c) => c.id)));
-      } else {
-        throw new Error('Nepodařilo se získat strukturovaná data z AI.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Při volání AI Project Manager došlo k chybě.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Analýza se spustí jednou při otevření. Závislost je záměrně jen `isOpen`:
-  // doplnění `analysis`/`isLoading`/callbacku by efekt spouštělo dokola,
-  // protože je sám mění. Stráž uvnitř hlídá, že se nespustí dvakrát.
-  useEffect(() => {
-    if (isOpen && !analysis && !isLoading) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      runAnalysis();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  const [selectionFor, setSelectionFor] = useState<AiProjectManagerAnalysis | null>(null);
+  if (analysis !== selectionFor) {
+    setSelectionFor(analysis);
+    setSelectedChangeIds(new Set(ai.meta?.fresh === false ? [] : (analysis?.suggestedChanges || []).map((c) => c.id)));
+  }
 
   if (!isOpen) return null;
 
@@ -235,11 +216,15 @@ export default function AiProjectManagerModal({
 
         {/* Body content */}
         <div style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {analysis && (
+            <SavedAiStatus meta={ai.meta} generating={ai.generating} error={ai.error} onRegenerate={runAnalysis}
+              actionLabel="Obnovit analýzu" testId="pm-status" />
+          )}
           {isLoading ? (
             <div style={{ textAlign: 'center', padding: '3rem 1rem' }}>
               <div className="ai-spinner" style={{ margin: '0 auto 1rem' }} />
               <p style={{ fontWeight: 700, color: 'var(--purple-secondary)', fontSize: '0.9rem' }}>
-                ✨ AI Project Manager analyzuje stav nástěnky, priority a rizika...
+                AI Project Manager analyzuje stav nástěnky, priority a rizika…
               </p>
             </div>
           ) : error ? (
@@ -327,12 +312,12 @@ export default function AiProjectManagerModal({
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                     {analysis.risks.map((risk, idx) => (
                       <span key={idx} style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem', backgroundColor: 'rgba(236, 173, 10, 0.1)', color: '#ecad0a', borderRadius: '4px', fontWeight: 600 }}>
-                        ⚠️ {risk}
+                        <strong>Riziko:</strong> {risk}
                       </span>
                     ))}
                     {analysis.blockers.map((blocker, idx) => (
                       <span key={idx} style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem', backgroundColor: 'var(--danger-soft)', color: 'var(--danger)', borderRadius: '4px', fontWeight: 600 }}>
-                        🛑 {blocker}
+                        <strong>Blokátor:</strong> {blocker}
                       </span>
                     ))}
                   </div>

@@ -10,6 +10,9 @@ export const aiClient = {
   setActiveProject(projectId: string | null) {
     activeProjectId = projectId;
   },
+  getActiveProject(): string | null {
+    return activeProjectId;
+  },
 
   /**
    * Helper to perform fetch calls to `/api/ai/*` routes and automatically log usage.

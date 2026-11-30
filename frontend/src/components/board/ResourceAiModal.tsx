@@ -49,8 +49,9 @@ export default function ResourceAiModal({
     setIsLoading(true);
     setError(null);
     try {
-      // Mock / read text content preview from filename/mime if actual file fetch isn't local
-      const mockTextContent = `Dokument: ${resource.filename}\nVelikost: ${resource.size} B\nTyp: ${resource.mimeType}\nÚkol: ${cardTitle}\nObsah podkladu: Tento dokument obsahuje podrobné produktové specifikace, technické požadavky, akceptační kritéria a rozpad prací pro modul Kanban Board.`;
+      // FP-06.07 / truthfulness: the file content is NOT available in the browser here; the model gets only the metadata and is told so.
+      // (Earlier a made-up description of the file's content was sent as if it were the document.)
+      const mockTextContent = `Dokument: ${resource.filename}\nVelikost: ${resource.size} B\nTyp: ${resource.mimeType}\nÚkol: ${cardTitle}\nObsah souboru: NENÍ K DISPOZICI. Analyzuj jen podle názvu, typu a úkolu a výslovně uveď, že obsah souboru nebyl čten.`;
 
       const response = await aiClient.fetchAi('/api/ai/analyze-resource', 'Resource AI Analysis', {
         filename: resource.filename,
@@ -180,7 +181,7 @@ export default function ResourceAiModal({
             <div style={{ textAlign: 'center', padding: '3rem 1rem' }}>
               <div className="ai-spinner" style={{ margin: '0 auto 1rem' }} />
               <p style={{ fontWeight: 700, color: 'var(--purple-secondary)', fontSize: '0.9rem' }}>
-                ✨ AI čte soubor a extrahuje akceptační kritéria...
+                AI připravuje návrh podle názvu a typu podkladu…
               </p>
             </div>
           ) : error ? (
@@ -216,6 +217,10 @@ export default function ResourceAiModal({
               </button>
             </div>
           ) : analysis ? (
+            <>
+            <p className="resource-ai-scope-note" data-testid="resource-ai-scope-note" style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+              Obsah souboru se nečte: návrh vychází jen z názvu, typu podkladu a úkolu. Před použitím ho ověřte.
+            </p>
             <>
               {/* Summary */}
               <div
@@ -346,7 +351,7 @@ export default function ResourceAiModal({
                           fontWeight: 600,
                         }}
                       >
-                        ⚠️ {risk}
+                        <strong>Riziko:</strong> {risk}
                       </span>
                     ))}
                   </div>
@@ -412,6 +417,7 @@ export default function ResourceAiModal({
                   </button>
                 </form>
               </div>
+            </>
             </>
           ) : null}
         </div>

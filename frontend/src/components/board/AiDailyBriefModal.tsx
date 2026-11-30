@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useSavedAi } from '../../hooks/useSavedAi';
+import SavedAiStatus from '../ai/SavedAiStatus';
 import { X, Sun, CheckCircle, Target, AlertCircle, RefreshCw } from 'lucide-react';
 import { Column } from '../../types/kanban';
-import { aiClient } from '../../services/ai/aiClient';
 
 export interface DailyBriefData {
   greeting: string;
@@ -22,39 +23,16 @@ interface AiDailyBriefModalProps {
 }
 
 export default function AiDailyBriefModal({ isOpen, onClose, columns: _columns, projectName }: AiDailyBriefModalProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [brief, setBrief] = useState<DailyBriefData | null>(null);
-
-  const fetchDailyBrief = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await aiClient.fetchAi('/api/ai/daily-brief', 'AI Daily Brief', {
-      });
-
-      if (response && response.parsed) {
-        setBrief(response.parsed as DailyBriefData);
-      } else {
-        throw new Error('Nepodařilo se načíst strukturální data denního přehledu.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Chyba při generování denního přehledu.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Analýza se spustí jednou při otevření. Závislost je záměrně jen `isOpen`:
-  // doplnění `brief`/`isLoading`/callbacku by efekt spouštělo dokola,
-  // protože je sám mění. Stráž uvnitř hlídá, že se nespustí dvakrát.
-  useEffect(() => {
-    if (isOpen && !brief && !isLoading) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      fetchDailyBrief();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  // FP-06.07: the last brief is saved for this person and project; opening shows it (no model call). Only when nothing is saved yet
+  // does opening the brief generate one; "Aktualizovat brief" regenerates on request, the previous brief stays until the new one is valid.
+  const ai = useSavedAi<DailyBriefData>({
+    feature: 'daily_brief', endpoint: '/api/ai/daily-brief', label: 'AI Daily Brief',
+    projectId: null, body: {}, enabled: isOpen, autoGenerate: true,
+  });
+  const brief = ai.result;
+  const isLoading = ai.generating && !brief;
+  const error = brief ? null : ai.error;
+  const fetchDailyBrief = ai.generate;
 
   if (!isOpen) return null;
 
@@ -122,11 +100,15 @@ export default function AiDailyBriefModal({ isOpen, onClose, columns: _columns, 
 
         {/* Content */}
         <div style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {isLoading ? (
+          {(brief || ai.phase === 'ready') && (
+            <SavedAiStatus meta={ai.meta} generating={ai.generating} error={brief ? ai.error : null} onRegenerate={fetchDailyBrief}
+              actionLabel="Aktualizovat brief" dateSensitive testId="daily-brief-status" />
+          )}
+          {isLoading || (ai.phase === 'checking' && !brief) ? (
             <div style={{ textAlign: 'center', padding: '3rem 1rem' }}>
               <div className="ai-spinner" style={{ margin: '0 auto 1rem' }} />
               <p style={{ fontWeight: 700, color: 'var(--purple-secondary)', fontSize: '0.9rem' }}>
-                ✨ AI sestavuje ranní přehled projektu...
+                {ai.generating ? 'AI sestavuje ranní přehled projektu…' : 'Načítám uložený přehled…'}
               </p>
             </div>
           ) : error ? (
@@ -230,7 +212,7 @@ export default function AiDailyBriefModal({ isOpen, onClose, columns: _columns, 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                       {brief.capacityAlerts.map((alert, idx) => (
                         <span key={idx} style={{ fontSize: '0.75rem', padding: '0.35rem 0.6rem', backgroundColor: 'rgba(236, 173, 10, 0.1)', color: '#ecad0a', borderRadius: '4px', fontWeight: 600 }}>
-                          ⚠️ {alert}
+                          {alert}
                         </span>
                       ))}
                     </div>
@@ -247,7 +229,7 @@ export default function AiDailyBriefModal({ isOpen, onClose, columns: _columns, 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     {brief.recommendedActions.map((act, idx) => (
                       <div key={idx} style={{ padding: '0.45rem 0.75rem', backgroundColor: 'var(--surface-1)', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.8rem', color: 'var(--dark-navy)' }}>
-                        👉 {act}
+                        {act}
                       </div>
                     ))}
                   </div>

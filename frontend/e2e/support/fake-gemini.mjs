@@ -6,6 +6,7 @@ import http from 'node:http';
 const port = Number(process.argv[2] || 55590);
 let calls = 0;
 let last = { system: '', text: '' };
+let mode = 'ok'; // FP-06.07: switched by POST /__mode/<ok|fail|invalid|slow> (E2E only)
 
 function reply(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -113,11 +114,16 @@ http
   .createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/__stats') return reply(res, 200, { calls });
     if (req.method === 'GET' && req.url === '/__last') return reply(res, 200, last);
+    // FP-06.07 (E2E only): next answers fail / are invalid / are slow, to prove a failed regeneration keeps the saved result
+    const m = /^\/__mode\/(ok|fail|invalid|slow)$/.exec(req.url ?? '');
+    if (req.method === 'POST' && m) { mode = m[1]; return reply(res, 200, { mode }); }
     if (req.method !== 'POST' || !/:generateContent/.test(req.url ?? '')) return reply(res, 404, { error: { message: 'not found' } });
     let raw = '';
     req.on('data', (c) => (raw += c));
-    req.on('end', () => {
+    req.on('end', async () => {
       calls += 1;
+      if (mode === 'fail') return reply(res, 503, { error: { message: 'fake outage', status: 'UNAVAILABLE' } });
+      if (mode === 'slow') await new Promise((r) => setTimeout(r, 4000));
       let payload = {};
       try { payload = JSON.parse(raw); } catch { return reply(res, 400, { error: { message: 'bad json' } }); }
       const text = (payload.contents ?? []).flatMap((c) => c.parts ?? []).map((p) => p.text ?? '').join('\n');
@@ -127,7 +133,7 @@ http
       if (/analytik porad/.test(system)) out = meetingBrief(text);
       // R7: existující featury; PM záměrně vrací vlastní (halucinované) healthScore, které server musí přepsat vzorcem
       else if (/AI Project Manager/.test(system)) out = { summary: 'PM shrnutí', healthScore: 3, confidenceScore: 80, risks: [], blockers: [], suggestedChanges: [] };
-      else if (/Daily Executive Briefing/.test(system)) out = { greeting: 'Dobré ráno', executiveSummary: 'ok', completedYesterday: [], topPrioritiesToday: [], capacityAlerts: [], recommendedActions: [] };
+      else if (/Daily Executive Briefing/.test(system)) out = mode === 'invalid' ? { greeting: 'x' } : { greeting: 'Dobré ráno', executiveSummary: `ok (odpověď ${calls})`, completedYesterday: [], topPrioritiesToday: [], capacityAlerts: [], recommendedActions: [] };
       else if (/optimalizaci a vylepšování zadání/.test(system)) out = { details: 'Lepší popis', acceptanceCriteria: '1.', risks: '', missingInfo: '', checklist: [] };
       else if (/Project Brief/.test(system)) out = projectBrief(text);
       else out = null; // chat = prostý text

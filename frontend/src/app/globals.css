@@ -3892,3 +3892,24 @@ a.view-switch-btn { text-decoration: none; }
   .board-panel-header .panel-title { font-size: 0.95rem; margin: 0; }
   .app-toolbar .cs-btn.toolbar-new-task-btn { height: auto; min-height: 44px; }
 }
+
+/* ============================================================
+   FP-06.07 saved AI result status (both styles; text + shape, never colour alone)
+   ============================================================ */
+.saved-ai-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-sm); font-size: 0.78rem; color: var(--text-secondary); }
+.saved-ai-status__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; }
+.saved-ai-status__state { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; color: var(--text); }
+.saved-ai-status__state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+.saved-ai-status__state[data-state="is-stale"]::before { border-radius: 0; background: var(--warning); }
+.saved-ai-status__state[data-state="is-stale"] { color: var(--warning-text); }
+.saved-ai-status__state[data-state="is-unsaved"]::before, .saved-ai-status__state[data-state="is-generating"]::before { background: transparent; border: 1.5px solid currentColor; }
+.saved-ai-status__action { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0.3rem 0.75rem; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); border-radius: var(--radius-sm); font: inherit; font-weight: 600; cursor: pointer; }
+.saved-ai-status__action:hover:not(:disabled) { background: var(--surface-3); }
+.saved-ai-status__action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.saved-ai-status__action:disabled { opacity: 0.6; cursor: progress; }
+.saved-ai-status__error { flex-basis: 100%; margin: 0; color: var(--danger); font-weight: 600; }
+.saved-ai-status .spin { animation: saved-ai-spin 1s linear infinite; }
+@keyframes saved-ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .saved-ai-status .spin { animation: none; } }
+html[data-style="monograph"] .saved-ai-status { border-radius: 0; background: var(--mg-sunken); font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.02em; }
+html[data-style="monograph"] .saved-ai-status__action { border-radius: 0; border-color: var(--text); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; }

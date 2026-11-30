@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Sun, CheckCircle, Target, AlertCircle, RefreshCw, Sparkles } from 'lucide-react';
+import React from 'react';
+import { useSavedAi } from '../../hooks/useSavedAi';
+import SavedAiStatus from '../ai/SavedAiStatus';
+import { Sun, CheckCircle, Target, AlertCircle, Sparkles } from 'lucide-react';
 import { Column } from '../../types/kanban';
-import { aiClient } from '../../services/ai/aiClient';
 import { Button } from '../ui';
 
 export interface DailyBriefData {
@@ -21,34 +22,17 @@ interface ExecutiveSummaryCardProps {
 }
 
 /**
- * Stejná AI (denní přehled) jako AiDailyBriefModal, ale vykreslená přímo
- * na dashboardu, ne v modalu na kliknutí. Negeneruje se ale automaticky
- * při každém vstupu na dashboard -- to by byl AI request při každé
- * návštěvě stránky. Místo toho: první tlačítko "Vygenerovat", výsledek
- * zůstává v paměti komponenty, "Aktualizovat" pro nové shrnutí.
+ * The same saved daily brief as AiDailyBriefModal (FP-06.07: one saved result per person and project, shared by both views). It is
+ * never generated automatically on the dashboard: the saved brief is shown, "Vygenerovat" / "Aktualizovat brief" generate on request.
  */
 export default function ExecutiveSummaryCard({ columns: _columns, projectName: _projectName }: ExecutiveSummaryCardProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [brief, setBrief] = useState<DailyBriefData | null>(null);
-
-  const fetchBrief = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await aiClient.fetchAi('/api/ai/daily-brief', 'AI Daily Brief', {
-      });
-      if (response && response.parsed) {
-        setBrief(response.parsed as DailyBriefData);
-      } else {
-        throw new Error('Nepodařilo se načíst strukturální data denního přehledu.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Chyba při generování denního přehledu.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const ai = useSavedAi<DailyBriefData>({
+    feature: 'daily_brief', endpoint: '/api/ai/daily-brief', label: 'AI Daily Brief', projectId: null, body: {}, enabled: true,
+  });
+  const brief = ai.result;
+  const isLoading = ai.generating && !brief;
+  const error = brief ? null : ai.error;
+  const fetchBrief = ai.generate;
 
   return (
     <div className="cs-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }} data-testid="executive-summary-card">
@@ -57,15 +41,13 @@ export default function ExecutiveSummaryCard({ columns: _columns, projectName: _
           <Sparkles size={16} style={{ color: 'var(--accent)' }} />
           <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text)' }}>AI Executive Summary</span>
         </div>
-        {brief && (
-          <Button type="button" variant="secondary" size="sm" onClick={fetchBrief} disabled={isLoading} data-testid="refresh-executive-summary-btn">
-            <RefreshCw size={12} />
-            Aktualizovat
-          </Button>
-        )}
       </div>
+      {brief && (
+        <SavedAiStatus meta={ai.meta} generating={ai.generating} error={ai.error} onRegenerate={fetchBrief}
+          actionLabel="Aktualizovat brief" dateSensitive testId="executive-summary-status" />
+      )}
 
-      {!brief && !isLoading && !error && (
+      {!brief && !isLoading && !error && ai.phase !== 'checking' && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem', padding: '1rem 0' }}>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
             Nechte AI shrnout stav projektu do pár vět -- priority, kapacita, doporučené kroky.

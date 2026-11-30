@@ -70,6 +70,22 @@ function feature<I>(f: AiFeature<I>): AiFeature<I> {
   return f;
 }
 
+// FP-06.07: minimal shape checks of the JSON the UI renders. A result that fails is not shown as success and never replaces a saved one.
+const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const strs = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const arr = (v: unknown) => Array.isArray(v);
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+const text = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+
+export const outputValidators = {
+  dailyBrief: (p: unknown) => obj(p) && text(p.executiveSummary) && strs(p.completedYesterday) && strs(p.topPrioritiesToday)
+    && strs(p.capacityAlerts) && strs(p.recommendedActions),
+  projectManager: (p: unknown) => obj(p) && text(p.summary) && num(p.healthScore) && strs(p.risks) && strs(p.blockers) && arr(p.suggestedChanges),
+  capacityPlanning: (p: unknown) => obj(p) && num(p.totalCapacityHours) && num(p.allocatedHours) && arr(p.workloadByMember) && arr(p.rebalanceSuggestions),
+  riskAnalysis: (p: unknown) => obj(p) && text(p.executiveSummary) && num(p.overallRiskScore) && arr(p.biggestRisks),
+  improve: (p: unknown) => obj(p) && typeof p.details === 'string' && (p.checklist === undefined || strs(p.checklist)),
+};
+
 export const aiFeatures = {
   chat: feature<{ messages: AiMessage[] }>({
     name: 'chat',
@@ -109,6 +125,15 @@ export const aiFeatures = {
     maxOutputTokens: 4000,
     parse: (b) => ({ card: sanitizeCard(b.card) }),
     contextFocus: (input) => ({ cardId: input.card.id }),
+    // task-level: saved per card; stale when the task itself changes (not on every change elsewhere in the project)
+    persist: {
+      validate: outputValidators.improve,
+      schemaVersion: 1,
+      subject: (input) => input.card.id,
+      contextInFingerprint: false,
+      fingerprintInput: ({ card }) => [card.title, card.details, card.tag, card.priority, card.dueDate,
+        card.checklist?.map((i) => [i.text, i.completed]), card.comments?.map((c) => c.content)],
+    },
     run: ({ input, board, project, context }) =>
       aiService.executeTaskImprove(input.card, { project: project ?? undefined, columns: board, renderedContext: context?.rendered }),
   }),
@@ -208,6 +233,7 @@ export const aiFeatures = {
     contextPurpose: 'risk',
     maxOutputTokens: 4000,
     parse: () => ({}),
+    persist: { validate: outputValidators.riskAnalysis, schemaVersion: 1 },
     run: ({ board, project, context }) => {
       noEmptyBoard(board);
       return aiService.executeRiskAnalysis(project?.name ?? '', board, { project: project ?? undefined, columns: board, renderedContext: context?.rendered });
@@ -221,6 +247,7 @@ export const aiFeatures = {
     contextPurpose: 'pm',
     maxOutputTokens: 4000,
     parse: () => ({}),
+    persist: { validate: outputValidators.projectManager, schemaVersion: 1 },
     // Bez aktivních úkolů není co analyzovat: deterministická odpověď, žádný poplatek za model.
     precompute: ({ board, context }) => {
       noEmptyBoard(board);
@@ -253,6 +280,8 @@ export const aiFeatures = {
     maxOutputTokens: 3000,
     // `activityLogsText` se přijímá kvůli kompatibilitě, ale s kontextem z engine se nepoužije (aktivitu čte server z DB).
     parse: (b) => ({ activityLogsText: typeof b.activityLogsText === 'string' ? str(b.activityLogsText, 'activityLogsText', 8000) : '' }),
+    // the server context includes today's date, so a brief from yesterday is never "fresh"
+    persist: { validate: outputValidators.dailyBrief, schemaVersion: 1 },
     precompute: ({ board, context }) => {
       noEmptyBoard(board);
       // RUN 12B (r6-quality:102): the system's own structure events (project created, columns, membership) are not work to brief on --
@@ -281,6 +310,11 @@ export const aiFeatures = {
     contextPurpose: 'capacity',
     maxOutputTokens: 4000,
     parse: (b) => ({ members: list(b.members, 'members', 50).map(sanitizeMember) }),
+    persist: {
+      validate: outputValidators.capacityPlanning,
+      schemaVersion: 1,
+      fingerprintInput: (input) => input.members.map((m) => [m.id, m.fullName]).sort(),
+    },
     // Bez členů týmu není mezi kým přerozdělovat: prázdný plán bez volání modelu.
     precompute: ({ input, board }) => {
       noEmptyBoard(board);

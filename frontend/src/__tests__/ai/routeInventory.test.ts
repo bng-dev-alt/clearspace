@@ -10,6 +10,8 @@ const GATED = /\b(runAi|runStt|runSttDelete)\b/;
 // RUN 10: the live-transcription route gates itself: owner/demo tier via authenticate(req) (gate ON), then the meeting pilot list,
 // then the tier's STT permission -- all before any provider call. Checked explicitly below.
 const SELF_GATED = new Set(['intelligence/meetings/live/route.ts']);
+// FP-06.07: reads the caller's saved AI result -- loadSavedAi() authenticates with the gate ON, never reserves quota or calls a provider.
+const SAVED_ROUTE = 'intelligence/saved/route.ts';
 const REEXPORT = /export \{ POST \} from '(\.\.\/)+ai\/[a-z-]+\/route'/;
 const ALLOWED_OTHER = new Set(['intelligence/access/route.ts']); // authenticate(req,{gate:false}); answers {aiOwner, stt, live, schedule, ai (caller's own limits)}
 
@@ -28,9 +30,19 @@ describe('AI/STT route inventory', () => {
   });
 
   it.each(files)('%s is owner-gated', (f) => {
-    if (ALLOWED_OTHER.has(f) || SELF_GATED.has(f)) return;
+    if (ALLOWED_OTHER.has(f) || SELF_GATED.has(f) || f === SAVED_ROUTE) return;
     const src = readFileSync(join(API, f), 'utf8');
     expect(GATED.test(src) || REEXPORT.test(src)).toBe(true);
+  });
+
+  it('saved-results route: only loadSavedAi (gate ON inside) or a gated 401/400, no provider, no quota', () => {
+    const src = readFileSync(join(API, SAVED_ROUTE), 'utf8');
+    expect(src).toMatch(/loadSavedAi\(req, /);
+    expect(src).not.toMatch(/runAi|runStt|fetch\(|gate: false/);
+    const gw = readFileSync(join(__dirname, '../../lib/ai/gateway.ts'), 'utf8');
+    const body = gw.slice(gw.indexOf('export async function loadSavedAi'));
+    expect(body).toContain('await authenticate(req);');
+    expect(body).not.toMatch(/reserve\(|feature\.run\(|ai_reserve/);
   });
 
   it('access route uses authenticate with the gate off and nothing else', () => {

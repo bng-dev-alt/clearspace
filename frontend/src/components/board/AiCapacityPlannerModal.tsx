@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useSavedAi } from '../../hooks/useSavedAi';
+import SavedAiStatus from '../ai/SavedAiStatus';
 import StatusMessage from '../ui/StatusMessage';
 import { X, Users, Scale, Check, ArrowRight, RefreshCw } from 'lucide-react';
 import { Card, Column, TeamMember } from '../../types/kanban';
-import { aiClient } from '../../services/ai/aiClient';
 
 export interface WorkloadMember {
   memberId: string;
@@ -48,44 +49,22 @@ export default function AiCapacityPlannerModal({
   projectName: _projectName,
   onUpdateCard,
 }: AiCapacityPlannerModalProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ kind: 'success' | 'warning' | 'error'; text: string } | null>(null);
-  const [data, setData] = useState<CapacityPlanningData | null>(null);
+  // FP-06.07: saved per person and project; the team is part of the freshness check (a changed team = possibly outdated).
+  const ai = useSavedAi<CapacityPlanningData>({
+    feature: 'capacity_planning', endpoint: '/api/ai/capacity-planning', label: 'AI Capacity Planning',
+    projectId: null, body: { members }, enabled: isOpen, autoGenerate: true,
+  });
+  const data = ai.result;
+  const isLoading = (ai.generating || ai.phase === 'checking') && !data;
+  const error = data ? null : ai.error;
+  const runCapacityAnalysis = ai.generate;
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Set<string>>(new Set());
-
-  const runCapacityAnalysis = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await aiClient.fetchAi('/api/ai/capacity-planning', 'AI Capacity Planning', {
-        members,
-      });
-
-      if (response && response.parsed) {
-        const parsed = response.parsed as CapacityPlanningData;
-        setData(parsed);
-        setSelectedSuggestionIds(new Set((parsed.rebalanceSuggestions || []).map((s) => s.cardId)));
-      } else {
-        throw new Error('Nepodařilo se získat strukturovaná kapacitní data z AI.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Chyba při kapacitním plánování.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Analýza se spustí jednou při otevření. Závislost je záměrně jen `isOpen`:
-  // doplnění `data`/`isLoading`/callbacku by efekt spouštělo dokola,
-  // protože je sám mění. Stráž uvnitř hlídá, že se nespustí dvakrát.
-  useEffect(() => {
-    if (isOpen && !data && !isLoading) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      runCapacityAnalysis();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  const [selectionFor, setSelectionFor] = useState<CapacityPlanningData | null>(null);
+  if (data !== selectionFor) {
+    setSelectionFor(data);
+    setSelectedSuggestionIds(new Set(ai.meta?.fresh === false ? [] : (data?.rebalanceSuggestions || []).map((x) => x.cardId)));
+  }
 
   if (!isOpen) return null;
 
@@ -210,11 +189,15 @@ export default function AiCapacityPlannerModal({
 
         {/* Content */}
         <div style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {data && (
+            <SavedAiStatus meta={ai.meta} generating={ai.generating} error={ai.error} onRegenerate={runCapacityAnalysis}
+              actionLabel="Obnovit analýzu" testId="capacity-status" />
+          )}
           {isLoading ? (
             <div style={{ textAlign: 'center', padding: '3rem 1rem' }}>
               <div className="ai-spinner" style={{ margin: '0 auto 1rem' }} />
               <p style={{ fontWeight: 700, color: 'var(--purple-secondary)', fontSize: '0.9rem' }}>
-                ✨ AI počítá kapacity a analyzuje vytížení členů týmu...
+                AI počítá kapacity a analyzuje vytížení členů týmu…
               </p>
             </div>
           ) : error ? (

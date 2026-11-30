@@ -20,6 +20,10 @@ const h = vi.hoisted(() => ({
   columns: [{ id: 'col-1', name: 'Todo', position: 0 }] as Array<{ id: string; name: string; position: number }>,
   /** cards the fake DB returns (column_id decides the column) */
   cards: [{ id: 'card-1', column_id: 'col-1', title: 'DB CARD TITLE', archived: false }] as Array<{ id: string; column_id: string; title: string; archived: boolean }>,
+  /** FP-06.07: the caller's saved ai_outputs row (RLS-filtered by the fake), and the persist RPC result */
+  saved: null as null | Record<string, unknown>,
+  savedFilters: [] as Array<[string, string]>,
+  persist: { data: '2026-11-30T10:00:00Z' as unknown, error: null as unknown },
 }));
 
 vi.mock('@google/genai', () => {
@@ -50,6 +54,7 @@ vi.mock('@supabase/supabase-js', () => ({
         if (table === 'columns') {
           return { data: h.columns, error: null };
         }
+        if (table === 'ai_outputs') return { data: h.saved, error: null };
         return {
           data: h.cards.map((c) => ({
             details: '', tag: null, priority: null,
@@ -63,7 +68,7 @@ vi.mock('@supabase/supabase-js', () => ({
       };
       const b: Record<string, unknown> = {};
       b.select = () => b;
-      b.eq = (_c: string, v: string) => { state.id = v; return b; };
+      b.eq = (c: string, v: string) => { state.id = v; if (table === 'ai_outputs') h.savedFilters.push([c, v]); return b; };
       b.in = () => b;
       b.order = () => b;
       b.limit = () => Promise.resolve(result());
@@ -82,6 +87,7 @@ vi.mock('@supabase/supabase-js', () => ({
         h.order.push(name);
         h.rpcCalls.push({ name, args });
         if (name === 'ai_reserve') return h.reserve;
+        if (name === 'persist_ai_output') return h.persist;
         return { data: null, error: null };
       },
       from: builder,
@@ -89,7 +95,7 @@ vi.mock('@supabase/supabase-js', () => ({
   },
 }));
 
-import { runAi } from '../lib/ai/gateway';
+import { runAi, loadSavedAi, persistFingerprint } from '../lib/ai/gateway';
 import { aiFeatures } from '../lib/ai/features';
 
 const TOKEN_A = 'a'.repeat(40);
@@ -121,6 +127,8 @@ describe('AI gateway', () => {
     h.visible = { pA: ['user-a'] };
     h.columns = [{ id: 'col-1', name: 'Todo', position: 0 }];
     h.cards = [{ id: 'card-1', column_id: 'col-1', title: 'DB CARD TITLE', archived: false }];
+    h.saved = null; h.savedFilters = [];
+    h.persist = { data: '2026-11-30T10:00:00Z', error: null };
     process.env = {
       ...env,
       NEXT_PUBLIC_SUPABASE_URL: 'http://supabase.test',
@@ -447,11 +455,13 @@ describe('AI gateway', () => {
     });
 
     test('risk analysis analyses the server board; an empty project is a 400, not a model call', async () => {
-      h.geminiImpl = async () => ({ text: '{"overallRiskScore":10}', usageMetadata: {} });
+      // FP-06.07: a schema-complete result (an incomplete one is now rejected as bad_model_output and never saved)
+      const risk = { executiveSummary: 'S', overallRiskScore: 10, biggestRisks: [], bottlenecks: [], missingFeatures: [], technicalDebt: [], securityRisks: [], performanceRisks: [], mvpRecommendations: [], topAiRecommendations: [] };
+      h.geminiImpl = async () => ({ text: JSON.stringify(risk), usageMetadata: {} });
       const ok = await run(aiFeatures.riskAnalysis, {});
       expect(ok.status).toBe(200);
       expect(prompt()).toContain('DB CARD TITLE');
-      expect((await ok.json()).parsed).toEqual({ overallRiskScore: 10 });
+      expect((await ok.json()).parsed).toEqual(risk);
       h.geminiCalls.length = 0;
       h.columns = [];
       h.cards = [];
@@ -460,7 +470,7 @@ describe('AI gateway', () => {
     });
 
     test('member e-mails are never sent to the model', async () => {
-      h.geminiImpl = async () => ({ text: '{"members":[]}', usageMetadata: {} });
+      h.geminiImpl = async () => ({ text: '{"totalCapacityHours":0,"allocatedHours":0,"workloadByMember":[],"rebalanceSuggestions":[]}', usageMetadata: {} });
       const r = await run(aiFeatures.capacityPlanning, { members: [{ id: 'm1', fullName: 'Jan', initials: 'J', avatarColor: '#fff', createdAt: '', email: 'jan.secret@example.com' }] });
       expect(r.status).toBe(200);
       expect(prompt()).not.toContain('jan.secret@example.com');
@@ -525,5 +535,90 @@ describe('AI gateway', () => {
       await call(improveBody);
       expect(h.geminiCalls[0].model).toBe('gemini-3.6-flash');
     });
+  });
+});
+
+describe('FP-06.07 saved AI outputs (gateway)', () => {
+  const env = { ...process.env };
+  beforeEach(() => {
+    h.geminiCalls.length = 0; h.rpcCalls.length = 0; h.order.length = 0; h.geminiImpl = null;
+    h.reserve = { data: [{ allowed: true, request_id: 'req-1', reason: null }], error: null };
+    h.users = { [TOKEN_A]: { id: 'user-a' }, [TOKEN_B]: { id: 'user-b' } };
+    h.visible = { pA: ['user-a'] };
+    h.saved = null; h.savedFilters = [];
+    h.persist = { data: '2026-11-30T10:00:00Z', error: null };
+    process.env = { ...env, NEXT_PUBLIC_SUPABASE_URL: 'http://supabase.test', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon', GEMINI_API_KEY: 'test-key', GEMINI_MODEL: 'gemini-server-model' };
+    delete process.env.NEXT_PUBLIC_FORCE_DEMO;
+  });
+  afterEach(() => { process.env = env; });
+
+  test('a valid result is saved AFTER the ledger is completed, for the card as subject, with its request as provenance', async () => {
+    const r = await call(improveBody);
+    expect(r.status).toBe(200);
+    expect((await r.json()).saved).toEqual({ generatedAt: '2026-11-30T10:00:00Z' });
+    expect(h.order.indexOf('persist_ai_output')).toBeGreaterThan(h.order.indexOf('ai_complete'));
+    const p = h.rpcCalls.find((c) => c.name === 'persist_ai_output')!.args;
+    expect(p).toMatchObject({ p_project_id: 'pA', p_feature: 'improve', p_subject: 'c', p_request_id: 'req-1', p_schema_version: 1, p_output: { details: 'ok' } });
+    expect(p.p_input_fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(p.p_server_secret).toBe(process.env.AI_SERVER_SECRET);
+  });
+
+  test('an invalid model result fails the request and is NOT saved (the previous saved result stays)', async () => {
+    h.geminiImpl = async () => ({ text: '{"something":"else"}', usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 } });
+    const r = await call(improveBody);
+    expect(r.status).toBeGreaterThanOrEqual(500);
+    expect((await r.json()).code).toBe('bad_model_output');
+    expect(h.rpcCalls.some((c) => c.name === 'persist_ai_output')).toBe(false);
+    expect(h.rpcCalls.find((c) => c.name === 'ai_complete')!.args.p_status).toBe('failed');
+  });
+
+  test('a failed save never fails the (already paid) response', async () => {
+    h.persist = { data: null, error: { code: '42501' } };
+    const r = await call(improveBody);
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(j.saved).toBeNull();
+    expect(j.parsed).toEqual({ details: 'ok' });
+  });
+
+  test('task fingerprint: changes with the task, not with the rest of the project', () => {
+    const f = aiFeatures.improve;
+    const card = { id: 'c', title: 'T', details: 'd', checklist: [], comments: [], assignees: [] } as never;
+    const ctx1 = { fingerprint: 'x' } as never;
+    const ctx2 = { fingerprint: 'y' } as never;
+    expect(persistFingerprint(f, { card }, ctx1)).toBe(persistFingerprint(f, { card }, ctx2));
+    expect(persistFingerprint(f, { card: { ...(card as object), details: 'changed' } as never }, ctx1)).not.toBe(persistFingerprint(f, { card }, ctx1));
+  });
+
+  test('project fingerprint: changes with the server context (incl. date), and capacity also with the team', () => {
+    const d = aiFeatures.dailyBrief;
+    expect(persistFingerprint(d, { activityLogsText: 'a' }, { fingerprint: 'x' } as never)).toBe(persistFingerprint(d, { activityLogsText: 'ignored' }, { fingerprint: 'x' } as never));
+    expect(persistFingerprint(d, { activityLogsText: '' }, { fingerprint: 'x' } as never)).not.toBe(persistFingerprint(d, { activityLogsText: '' }, { fingerprint: 'y' } as never));
+    const c = aiFeatures.capacityPlanning;
+    const m = (id: string) => ({ id, fullName: id, initials: 'X', avatarColor: '#000', createdAt: '' });
+    expect(persistFingerprint(c, { members: [m('1'), m('2')] }, { fingerprint: 'x' } as never)).toBe(persistFingerprint(c, { members: [m('2'), m('1')] }, { fingerprint: 'x' } as never));
+    expect(persistFingerprint(c, { members: [m('1')] }, { fingerprint: 'x' } as never)).not.toBe(persistFingerprint(c, { members: [m('1'), m('2')] }, { fingerprint: 'x' } as never));
+  });
+
+  test('loading a saved result reserves nothing and calls no model; fresh = same inputs', async () => {
+    const card = improveBody.card;
+    const fp = persistFingerprint(aiFeatures.improve, aiFeatures.improve.parse(improveBody as never), null);
+    h.saved = { output: { details: 'saved' }, generated_at: '2026-11-29T08:00:00Z', model: 'm', input_fingerprint: fp, schema_version: 1 };
+    const r = await loadSavedAi(req(improveBody), aiFeatures.improve);
+    expect(r.status).toBe(200);
+    expect((await r.json()).saved).toMatchObject({ output: { details: 'saved' }, fresh: true, generatedAt: '2026-11-29T08:00:00Z' });
+    expect(h.savedFilters).toEqual(expect.arrayContaining([['project_id', 'pA'], ['feature', 'improve'], ['subject', card.id]]));
+    expect(h.rpcCalls).toHaveLength(0);
+    expect(h.geminiCalls).toHaveLength(0);
+    const changed = await loadSavedAi(req({ ...improveBody, card: { ...card, details: 'edited' } }), aiFeatures.improve);
+    expect((await changed.json()).saved.fresh).toBe(false);
+  });
+
+  test('a saved result of an older schema or an invalid shape is ignored; anonymous callers get 401', async () => {
+    h.saved = { output: { details: 'x' }, generated_at: 'z', model: null, input_fingerprint: 'f', schema_version: 0 };
+    expect((await (await loadSavedAi(req(improveBody), aiFeatures.improve)).json()).saved).toBeNull();
+    h.saved = { output: { nope: 1 }, generated_at: 'z', model: null, input_fingerprint: 'f', schema_version: 1 };
+    expect((await (await loadSavedAi(req(improveBody), aiFeatures.improve)).json()).saved).toBeNull();
+    expect((await loadSavedAi(req(improveBody, { token: null }), aiFeatures.improve)).status).toBe(401);
   });
 });

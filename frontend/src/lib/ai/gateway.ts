@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
 import { AiResponse } from '../../services/ai/types';
@@ -84,6 +85,32 @@ export interface AiFeature<I> {
    * a vrací pole, která se přidají do odpovědi. Chyba zde už nevrací zpět peníze, ale ledger zůstává přesný.
    */
   finalize?(ctx: AiFinalizeContext<I>): Promise<Record<string, unknown>>;
+  /**
+   * FP-06.07: durable analysis -- the latest successful, VALIDATED result is saved for the person who generated it (ai_outputs) and is
+   * loaded again without a model call (`loadSavedAi`). A result that fails `validate` is rejected BEFORE anything is saved, so the
+   * previously saved result stays. Deterministic shortcuts (`precompute`) are not saved (they cost nothing to recompute).
+   */
+  persist?: AiPersist<I>;
+}
+
+export interface AiPersist<I> {
+  /** Shape check of the (post-processed) model JSON the UI relies on. */
+  validate(parsed: unknown): boolean;
+  /** Task-level output: the subject (card id). Omitted = the whole project. */
+  subject?(input: I): string;
+  /** The part of the client input that changes the result (e.g. team members). */
+  fingerprintInput?(input: I): unknown;
+  /** false = the server context is NOT part of the freshness fingerprint (task-level output depends on the task itself). Default true. */
+  contextInFingerprint?: boolean;
+  schemaVersion: number;
+}
+
+/** Freshness fingerprint of a saved result: same inputs as the model saw (server context + relevant client input), never the output. */
+export function persistFingerprint<I>(feature: AiFeature<I>, input: I, context: ProjectContext | null): string {
+  const p = feature.persist!;
+  return createHash('sha256')
+    .update(JSON.stringify([feature.name, p.schemaVersion, p.contextInFingerprint === false ? '' : context?.fingerprint ?? '', p.fingerprintInput?.(input) ?? null]))
+    .digest('hex');
 }
 
 const DEFAULT_MAX_BODY = 256 * 1024;
@@ -348,6 +375,10 @@ export async function runAi<I>(req: NextRequest, feature: AiFeature<I>): Promise
       parsed = feature.postprocess({ input, parsed, context });
       response = { ...response, content: JSON.stringify(parsed) };
     }
+    // FP-06.07: an invalid result is a failed request -- nothing is saved, the previously saved result stays.
+    if (feature.persist && !feature.persist.validate(parsed)) {
+      throw new AiGatewayError('bad_model_output', 'AI vrátila neúplný výsledek. Předchozí uložený výsledek zůstává.');
+    }
 
     const finishedId = requestId;
     await complete(auth.db, requestId, 'succeeded', {
@@ -362,11 +393,15 @@ export async function runAi<I>(req: NextRequest, feature: AiFeature<I>): Promise
       ? await feature.finalize({ input, board, project, context, db: auth.db, prepared, response, parsed, requestId: finishedId })
       : {};
 
+    const saved = feature.persist && projectId
+      ? await persistOutput(auth.db, feature, input, context, projectId, parsed, response.model, finishedId)
+      : undefined;
+
     // Featury s `finalize` vracejí jen ověřený výsledek (ne surový výstup modelu).
     const body_ = feature.finalize
       ? { model: response.model, usage: response.usage, ...extra }
       : feature.structured
-        ? { ...response, parsed }
+        ? { ...response, parsed, ...(saved !== undefined ? { saved } : {}) }
         : { ...response };
     return NextResponse.json(body_, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
@@ -378,6 +413,83 @@ export async function runAi<I>(req: NextRequest, feature: AiFeature<I>): Promise
     if (auth && requestId) {
       await complete(auth.db, requestId, 'failed', { errorCode: gw.code, startedAt });
     }
+    return errorResponse(gw);
+  }
+}
+
+// ---------------- FP-06.07: saved AI outputs ----------------
+
+export interface SavedAiOutput {
+  output: unknown;
+  generatedAt: string;
+  model: string | null;
+  /** true = the inputs the model saw are unchanged (same fingerprint). */
+  fresh: boolean;
+}
+
+/** Saves the validated result. Never fails the response: the result is already paid for and shown; `null` = not saved. */
+async function persistOutput<I>(
+  db: SupabaseClient, feature: AiFeature<I>, input: I, context: ProjectContext | null, projectId: string,
+  parsed: unknown, model: string | undefined, requestId: string
+): Promise<{ generatedAt: string | null } | null> {
+  const { data, error } = await db.rpc('persist_ai_output', {
+    p_server_secret: aiServerSecret(),
+    p_project_id: projectId,
+    p_feature: feature.name,
+    p_subject: feature.persist!.subject?.(input) ?? '',
+    p_output: parsed,
+    p_input_fingerprint: persistFingerprint(feature, input, context),
+    p_schema_version: feature.persist!.schemaVersion,
+    p_model: model ?? null,
+    p_request_id: requestId,
+  });
+  if (error) {
+    console.error('[ai-gateway] persist_ai_output failed', error.code);
+    return null;
+  }
+  return { generatedAt: (data as string | null) ?? null }; // null generatedAt = a newer result was saved meanwhile
+}
+
+/**
+ * Loads the caller's saved result of `feature` and says whether it is still fresh. Same authentication, input validation and
+ * server-side context (RLS) as a generation -- but NO quota reservation and NO model call. A result of an older schema is ignored.
+ */
+export async function loadSavedAi<I>(req: NextRequest, feature: AiFeature<I>): Promise<NextResponse> {
+  try {
+    if (!feature.persist) throw new AiGatewayError('bad_request', 'Tato funkce neukládá výsledky.');
+    const body = await readJsonBody(req, feature.maxBodyBytes ?? DEFAULT_MAX_BODY);
+    const auth = await authenticate(req);
+    const input = feature.parse(body);
+    const projectId = requireProjectId(body);
+    const { data, error } = await auth.db
+      .from('ai_outputs')
+      .select('output, generated_at, model, input_fingerprint, schema_version')
+      .eq('project_id', projectId)
+      .eq('feature', feature.name)
+      .eq('subject', feature.persist.subject?.(input) ?? '')
+      .maybeSingle();
+    if (error) {
+      console.error('[ai-gateway] ai_outputs read failed', error.code);
+      throw new AiGatewayError('ai_unavailable', 'Uložený výsledek se nepodařilo načíst.');
+    }
+    const row = data as { output: unknown; generated_at: string; model: string | null; input_fingerprint: string; schema_version: number } | null;
+    if (!row || row.schema_version !== feature.persist.schemaVersion || !feature.persist.validate(row.output)) {
+      return NextResponse.json({ saved: null }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    // The context is needed only for the freshness check; building it under the caller's identity also re-checks membership.
+    const context = feature.contextPurpose && feature.persist.contextInFingerprint !== false
+      ? await buildProjectContext(auth.db, projectId, { purpose: feature.contextPurpose, focus: feature.contextFocus?.(input) })
+      : null;
+    const saved: SavedAiOutput = {
+      output: row.output,
+      generatedAt: row.generated_at,
+      model: row.model,
+      fresh: row.input_fingerprint === persistFingerprint(feature, input, context),
+    };
+    return NextResponse.json({ saved }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (err) {
+    const gw = err instanceof AiGatewayError ? err : new AiGatewayError('ai_failed', 'Uložený výsledek se nepodařilo načíst.');
+    if (!(err instanceof AiGatewayError)) console.error('[ai-gateway] loadSavedAi unexpected', (err as Error)?.name);
     return errorResponse(gw);
   }
 }

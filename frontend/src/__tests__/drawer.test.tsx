@@ -10,6 +10,7 @@ import { Card } from '../types/kanban';
 vi.mock('../services/ai/aiClient', () => ({
   aiClient: {
     setActiveProject: () => {},
+    getActiveProject: () => null,
     fetchAi: async (endpoint: string, _feature: string, body: Record<string, unknown>) => {
       const res = await fetch(endpoint, { method: 'POST', body: JSON.stringify(body) });
       const data = await res.json();
@@ -320,7 +321,7 @@ describe('TaskDetailDrawer Component Unit Tests', () => {
     fireEvent.click(improveBtn);
 
     expect(screen.getByTestId('ai-loading')).toBeInTheDocument();
-    expect(screen.getByTestId('ai-loading')).toHaveTextContent('AI právě analyzuje úkol...');
+    expect(screen.getByTestId('ai-loading')).toHaveTextContent('AI právě analyzuje úkol');
 
     const previewPanel = await screen.findByTestId('ai-preview');
     expect(previewPanel).toBeInTheDocument();

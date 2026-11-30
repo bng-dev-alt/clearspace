@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useSavedAi } from '../../hooks/useSavedAi';
+import SavedAiStatus from '../ai/SavedAiStatus';
 import { DialogFocus } from '../ui/useDialogFocus';
 import { X, ShieldAlert, AlertTriangle, AlertCircle, Info, Check, ShieldCheck, HelpCircle, Activity } from 'lucide-react';
 import { Column } from '../../types/kanban';
-import { aiClient } from '../../services/ai/aiClient';
 
 interface RiskAnalysisModalProps {
   isOpen: boolean;
@@ -33,36 +34,16 @@ interface RiskAnalysisData {
 
 // `columns` zůstává v props kvůli stávajícím volajícím; analýzu dělá server nad načteným boardem.
 export default function RiskAnalysisModal({ isOpen, onClose, projectName }: RiskAnalysisModalProps) {
-  const [step, setStep] = useState<'loading' | 'error' | 'preview'>('loading');
-  const [data, setData] = useState<RiskAnalysisData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const runAnalysis = async () => {
-    setStep('loading');
-    setError(null);
-    try {
-      // Přes aiClient: přihlášení (Bearer), projekt a logování spotřeby řeší jedno místo.
-      const result = await aiClient.fetchAi('/api/ai/risk-analysis', 'AI Risk Analysis', {});
-      if (!result || !result.parsed) {
-        throw new Error('AI vrátila neplatnou strukturu odpovědi.');
-      }
-
-      setData(result.parsed);
-      setStep('preview');
-    } catch (err: unknown) {
-      console.error('Failed to run AI risk analysis:', err);
-      const errMsg = err as Error;
-      setError(errMsg.message || 'Došlo k neočekávané chybě.');
-      setStep('error');
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      runAnalysis();
-    }
-  }, [isOpen]);
+  // FP-06.07: the last risk analysis is saved for this person and project. It used to run (and cost) on EVERY open; now reopening shows
+  // the saved one and "Obnovit analýzu" regenerates on request.
+  const ai = useSavedAi<RiskAnalysisData>({
+    feature: 'risk_analysis', endpoint: '/api/ai/risk-analysis', label: 'AI Risk Analysis',
+    projectId: null, body: {}, enabled: isOpen, autoGenerate: true,
+  });
+  const data = ai.result;
+  const error = data ? null : ai.error;
+  const step: 'loading' | 'error' | 'preview' = data ? 'preview' : error ? 'error' : 'loading';
+  const runAnalysis = ai.generate;
 
   if (!isOpen) return null;
 
@@ -182,6 +163,10 @@ export default function RiskAnalysisModal({ isOpen, onClose, projectName }: Risk
             </div>
           )}
 
+          {data && (
+            <SavedAiStatus meta={ai.meta} generating={ai.generating} error={ai.error} onRegenerate={runAnalysis}
+              actionLabel="Obnovit analýzu" testId="risk-status" />
+          )}
           {step === 'preview' && data && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
               
@@ -468,7 +453,6 @@ export default function RiskAnalysisModal({ isOpen, onClose, projectName }: Risk
             type="button"
             className="btn btn-cancel"
             onClick={onClose}
-            disabled={step === 'loading'}
           >
             Zavřít
           </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { SectionSummary } from '../settings/ConnectedAccountsOverview';
+import type { SectionSummary, ServiceState } from '../settings/ConnectedAccountsOverview';
 import { CalendarDays, HardDrive, Mail, Link2 } from 'lucide-react';
 import Link from 'next/link';
 import { driveService, serviceActive, DriveError, type GoogleServiceName, type GoogleStatus } from '../../services/driveService';
@@ -120,15 +120,24 @@ export default function GoogleConnectionCard({ returnOutcome, onSummary }: { ret
     if (!onSummary || status === null) return;
     if (!status.configured) { onSummary(null); return; }
     const on = [driveOn && 'Disk', gmailOn && 'Gmail', calendarOn && 'Kalendář', meetingsOn && 'plánování porad'].filter(Boolean).join(' · ');
-    onSummary(!c ? { state: 'disconnected', detail: 'Účet Google nepřipojen' }
-      : !active ? { state: 'attention', detail: `${c.email} – přístup zrušen, připojte znovu` }
-      : { state: 'connected', detail: `${c.email}${on ? ` · ${on}` : ''}` });
+    // FP-06.05: per-service state for the Integration Center tile (a granted service of a revoked account needs authorisation again)
+    const svc = (on: boolean, available = true): ServiceState => (!available ? 'unavailable' : on ? (active ? 'active' : 'attention') : 'off');
+    const services = [
+      { label: 'Google Disk', state: svc(driveOn) },
+      { label: 'Gmail', state: svc(gmailOn, status.gmailAvailable) },
+      { label: 'Google Kalendář', state: svc(calendarOn, status.calendarAvailable) },
+      ...(status.meetingsAvailable ? [{ label: 'Plánování porad', state: svc(meetingsOn) }] : []),
+    ];
+    const pilot = !!status.pilot;
+    onSummary(!c ? { state: 'disconnected', detail: 'Účet Google nepřipojen', services, pilot }
+      : !active ? { state: 'attention', detail: `${c.email} – přístup zrušen, připojte znovu`, services, pilot }
+      : { state: on ? 'connected' : 'partial', detail: on ? c.email : `${c.email} – žádná služba není povolená`, services, pilot });
   }, [status, c, active, driveOn, gmailOn, calendarOn, meetingsOn, onSummary]);
   return (
     <section className="settings-card" id="google" data-testid="google-connection-card" aria-labelledby="google-card-title">
       {confirmDialog}
       <h2 id="google-card-title">
-        <Link2 size={18} aria-hidden="true" /> Google
+        <Link2 size={18} aria-hidden="true" /> Google Workspace
         {status?.simulated && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Google">simulace</span>}
       </h2>
       <p className="settings-lead">Soubory, e-maily a události, které sami připojíte k projektům. Připojení je oddělené od přihlášení do ClearSpace; jednotlivé služby povolujete zvlášť.</p>

@@ -98,11 +98,11 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
     await shot(a.page, 'settings-not-connected');
     await card.getByTestId('google-connect').click();
     await consent(a.page, ANNA, { allow: false });
-    await expect(a.page).toHaveURL(/\/settings$/);
+    await expect(a.page).toHaveURL(/\/settings(\?sekce=[a-z]+)?$/);
     await expect(a.page.getByTestId('google-connection-message')).toContainText('nepovolili');
     await a.page.getByTestId('google-connect').click();
     await consent(a.page, ANNA);
-    await expect(a.page).toHaveURL(/\/settings$/);
+    await expect(a.page).toHaveURL(/\/settings(\?sekce=[a-z]+)?$/);
     await expect(a.page.getByTestId('google-account-email')).toHaveText('anna.mock@example.test');
     await expect(a.page.getByTestId('google-connection-message')).toHaveText('Účet Google je připojený.');
     await expect(a.page.getByTestId('google-connection-state')).toContainText('Aktivní');

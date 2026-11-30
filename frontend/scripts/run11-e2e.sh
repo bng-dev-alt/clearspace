@@ -37,7 +37,7 @@ case "$MODE" in
     app 0
     env "${E2E_ENV[@]}" npx playwright test ${SPECS:-e2e/meetings.spec.ts e2e/project-intelligence.spec.ts e2e/meeting-audio.spec.ts \
         e2e/calendar.spec.ts e2e/google-drive.spec.ts e2e/gmail.spec.ts e2e/task-resources.spec.ts e2e/collaboration.spec.ts \
-        e2e/collaboration-01b.spec.ts e2e/r6-quality.spec.ts e2e/supabase-runtime.spec.ts} --workers=1 --retries=0 --reporter=list ${PW_ARGS:-} || RC=1
+        e2e/collaboration-01b.spec.ts e2e/r6-quality.spec.ts e2e/supabase-runtime.spec.ts e2e/ai-persistence.spec.ts} --workers=1 --retries=0 --reporter=list ${PW_ARGS:-} || RC=1
     kill -- "-$APP" 2>/dev/null; for i in $(seq 1 20); do curl -s -o /dev/null --max-time 1 http://127.0.0.1:3481/ || break; sleep 1; done
     app 1
     env "${E2E_ENV[@]}" npx playwright test e2e/meeting-live.spec.ts --workers=1 --retries=0 --reporter=list ${PW_ARGS:-} || RC=1;;

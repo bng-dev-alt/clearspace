@@ -91,7 +91,7 @@ test(`Notifications outside the app (${STYLE}): Telegram link + confirm, Slack O
   const a = await login(browser, A, { width: 375, height: 812 }, 'dark');         // phone, dark
 
   await test.step('Telegram: deep link -> "Start" in Telegram (simulated) -> found chat confirmed in ClearSpace', async () => {
-    await b.page.goto('/settings');
+    await b.page.goto('/settings?sekce=oznameni');
     const card = b.page.getByTestId('notify-card');
     await expect(card.getByRole('heading', { name: /Osobní oznámení/ })).toBeVisible();   // RUN 11: personal vs project sections
     await expect(card.getByTestId('telegram-service-state')).toHaveText('Nepřipojeno.');
@@ -111,13 +111,13 @@ test(`Notifications outside the app (${STYLE}): Telegram link + confirm, Slack O
   });
 
   await test.step('Slack (phone, dark): OAuth with the simulated Slack consent, back to Settings', async () => {
-    await a.page.goto('/settings');
+    await a.page.goto('/settings?sekce=oznameni');
     const card = a.page.getByTestId('notify-card');
     await card.getByTestId('slack-connect').click();
     await expect(a.page).toHaveURL(/\/slack\/oauth\/v2\/authorize\?/);
     await a.page.getByTestId('slack-mock-who').selectOption('T0MOCK01|U0MOCKANNA');
     await a.page.getByTestId('slack-mock-allow').click();
-    await expect(a.page).toHaveURL(/\/settings$/);
+    await expect(a.page).toHaveURL(/\/settings(\?sekce=[a-z]+)?$/);
     await expect(a.page.getByTestId('notify-message')).toContainText('Slack je připojený');
     await expect(a.page.getByTestId('slack-service-state')).toContainText('Corvane (simulace)');
     await noOverflow(a.page);
@@ -156,7 +156,7 @@ test(`Notifications outside the app (${STYLE}): Telegram link + confirm, Slack O
   });
 
   await test.step('test message, pause, disconnect (keyboard reachable, Czech texts)', async () => {
-    await b.page.goto('/settings');
+    await b.page.goto('/settings?sekce=oznameni');
     const card = b.page.getByTestId('notify-card');
     await card.getByTestId('telegram-test').focus();
     await b.page.keyboard.press('Enter');

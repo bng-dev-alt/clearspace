@@ -9,7 +9,7 @@ import { HttpError } from '../../../../../lib/collab/invitationServer';
 const HELP = [
   'ClearSpace – příkazy:',
   '• /clearspace propojit KÓD – propojí tento kanál s projektem (kód vytvoří správce v ClearSpace → Projekt → Integrace; aplikaci nejdřív pozvěte do kanálu)',
-  '• /clearspace ucet KÓD – propojí váš Slack účet s ClearSpace (kód si vytvoříte v ClearSpace → Nastavení → Slack a Telegram pro projekty)',
+  '• /clearspace ucet KÓD – propojí váš Slack účet s ClearSpace (kód si vytvoříte v ClearSpace → Propojené účty → Projektová komunikace)',
   '• /clearspace stav – stav propojení tohoto kanálu',
   'Úkol ze zprávy: u zprávy … → Další akce → Vytvořit úkol.',
 ].join('\n');
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     if (/^(ucet|účet|account)$/i.test(verb)) {
       // the code was created by the SIGNED-IN ClearSpace user; sending it from this Slack account proves both sides (RUN 07B)
       const code = normCode(rest.join(''));
-      if (!/^[A-Z0-9]{10}$/.test(code)) return reply('Kód si vytvořte v ClearSpace → Nastavení → Slack a Telegram pro projekty → Propojit Slack, pak napište: /clearspace ucet KÓD');
+      if (!/^[A-Z0-9]{10}$/.test(code)) return reply('Kód si vytvořte v ClearSpace → Propojené účty → Projektová komunikace → Propojit Slack, pak napište: /clearspace ucet KÓD');
       const r = await svc<{ ok: boolean; name?: string; reason?: string }>(db, cfg, 'hub_svc_identity_complete', { p_code_hash: sha256hex(code), p_provider: 'slack', p_ext_user: k.slackUser(team, user),
         p_label: `Slack: ${clean(f.get('user_name'), 60) || 'účet'} (${clean(f.get('team_domain'), 60) || 'workspace'})` });
       hubLog('slack_identity', { ok: r.ok });

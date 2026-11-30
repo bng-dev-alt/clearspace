@@ -167,15 +167,15 @@ export const LINK_REASON: Record<string, string> = {
   issuer_not_manager: 'Kód vydal někdo, kdo už projekt nespravuje. Vytvořte nový kód.',
   already_linked_here: 'Tento kanál / skupina už je s projektem propojená.',
   linked_elsewhere: 'Tento kanál / skupina už je propojená s jiným projektem. Jeden kanál může patřit jen jednomu projektu.',
-  identity_required: 'Kanál může propojit jen ten, kdo kód vytvořil, a to ze svého propojeného Slack účtu. Nejdřív propojte účet (ClearSpace → Nastavení → Slack a Telegram pro projekty), pak zadejte kód znovu.',
+  identity_required: 'Kanál může propojit jen ten, kdo kód vytvořil, a to ze svého propojeného Slack účtu. Nejdřív propojte účet (ClearSpace → Propojené účty → Projektová komunikace), pak zadejte kód znovu.',
   not_code_owner: 'Kód vytvořil někdo jiný a byl zneplatněn. Kanál propojí jen ten, kdo kód vytvořil (ze svého propojeného Slack účtu).',
 };
 /** RUN 12B: why an identity code was refused (an already linked chat account is never silently moved to another ClearSpace account). */
 export const identityRefusal = (reason: string | undefined) => reason === 'identity_linked_elsewhere'
-  ? 'Tento účet je už propojený s jiným účtem ClearSpace. Nejdřív ho tam odpojte (ClearSpace → Nastavení → Slack a Telegram pro projekty), pak kód pošlete znovu.'
-  : 'Kód je neplatný nebo vypršel. Vytvořte nový v ClearSpace → Nastavení → Slack a Telegram pro projekty.';
+  ? 'Tento účet je už propojený s jiným účtem ClearSpace. Nejdřív ho tam odpojte (ClearSpace → Propojené účty → Projektová komunikace), pak kód pošlete znovu.'
+  : 'Kód je neplatný nebo vypršel. Vytvořte nový v ClearSpace → Propojené účty → Projektová komunikace.';
 export const TASK_REASON: Record<string, string> = {
-  identity_unlinked: 'Nejdřív propojte svůj účet: v ClearSpace → Nastavení → Slack a Telegram pro projekty si vytvořte kód a pošlete ho odsud (Slack: /clearspace ucet KÓD, Telegram: odkaz z Nastavení).',
+  identity_unlinked: 'Nejdřív propojte svůj účet: v ClearSpace → Propojené účty → Projektová komunikace si vytvořte kód a pošlete ho odsud (Slack: /clearspace ucet KÓD, Telegram: odkaz z Nastavení).',
   card_moved: 'Úkol z této zprávy už existuje, ale byl přesunut do jiného projektu.',
   no_edit_right: 'V tomto projektu nemáte právo vytvářet úkoly.',
   destination_inactive: 'Kanál není s projektem aktivně propojený (čeká na potvrzení, nebo byl odpojen).',

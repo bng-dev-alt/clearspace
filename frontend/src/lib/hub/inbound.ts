@@ -29,10 +29,10 @@ const HELP_GROUP = (bot: string) => [
   `• /link@${bot} KÓD – propojí skupinu s projektem (jen zakladatel/správce skupiny; kód vytvoří správce projektu v ClearSpace → Projekt → Integrace)`,
   `• /task@${bot} název – vytvoří úkol; jako odpověď na zprávu připojí i ji, pokud ji Telegram botovi předá (účet musíte mít propojený)`,
   '• Odpovědi na potvrzení úkolu od bota se propisují jako komentáře k úkolu.',
-  '• Propojení účtu: v ClearSpace → Nastavení → Slack a Telegram pro projekty → Propojit Telegram.',
+  '• Propojení účtu: v ClearSpace → Propojené účty → Projektová komunikace → Propojit Telegram.',
   'Bot vidí jen příkazy pro sebe a odpovědi na své zprávy (režim soukromí Telegramu je zapnutý).',
 ].join('\n');
-const HELP_PRIVATE = 'ClearSpace – projektový bot.\nÚčet propojíte v ClearSpace → Nastavení → Slack a Telegram pro projekty → Propojit Telegram (odkaz otevře tento chat s kódem).\nSoukromé zprávy se nikam neukládají.';
+const HELP_PRIVATE = 'ClearSpace – projektový bot.\nÚčet propojíte v ClearSpace → Propojené účty → Projektová komunikace → Propojit Telegram (odkaz otevře tento chat s kódem).\nSoukromé zprávy se nikam neukládají.';
 
 // ------------------------------------------------------------------ processing
 export async function receive(ctx: Ctx, provider: 'slack' | 'telegram', eventKey: string, payload: InboundPayload): Promise<{ id: string; process: boolean }> {
@@ -239,7 +239,7 @@ async function handleTelegram({ cfg, db }: Ctx, tg: HubTelegram, u: Msg): Promis
         });
       return replies;
     }
-    if (cmd.cmd === 'ucet') { say('Účet propojíte v ClearSpace → Nastavení → Slack a Telegram pro projekty → Propojit Telegram.', m.message_id); return replies; }
+    if (cmd.cmd === 'ucet') { say('Účet propojíte v ClearSpace → Propojené účty → Projektová komunikace → Propojit Telegram.', m.message_id); return replies; }
     if (cmd.cmd === 'stav') {
       const d = await resolve(chat);
       say(d ? `Projekt „${clean(d.projectName, 120)}" – ${d.status === 'active' ? 'aktivní' : d.status === 'pending' ? 'čeká na potvrzení' : d.status}. Oznámení: ${d.notify ? 'ano' : 'ne'}, úkoly z chatu: ${d.interactive ? 'ano' : 'ne'}, Project Intelligence: ${d.intelligence ? (d.fullIngest ? 'ano – celá skupina (PI bot)' : 'ano – jen zprávy pro bota') : 'ne'}.`

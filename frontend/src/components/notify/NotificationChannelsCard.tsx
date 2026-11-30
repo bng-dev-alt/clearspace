@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { SectionSummary } from '../settings/ConnectedAccountsOverview';
+import type { SectionSummary, ServiceState } from '../settings/ConnectedAccountsOverview';
 import { useConfirm } from '../ui/useConfirm';
 import Link from 'next/link';
 import { BellRing, MessageSquare, Send } from 'lucide-react';
@@ -163,7 +163,17 @@ export default function NotificationChannelsCard({ returnOutcome, onSummary }: {
     const active = status.channels.filter((c) => c.status === 'active');
     const broken = status.channels.some((c) => c.status === 'reconnect' || c.status === 'blocked' || c.status === 'confirm');
     const names = active.map((c) => `${PROVIDER_NAME[c.provider]}${c.enabled ? '' : ' (pozastaveno)'}`);
-    onSummary({ state: broken ? 'attention' : active.length ? 'connected' : 'disconnected', detail: names.length ? names.join(' · ') : 'Slack ani Telegram nepřipojen' });
+    // FP-06.05: per-channel state for the Integration Center tile
+    const svc = (p: NotifyProvider, available: boolean): ServiceState => {
+      const c = status.channels.find((x) => x.provider === p);
+      if (!available) return 'unavailable';
+      if (!c) return 'off';
+      if (c.status === 'reconnect' || c.status === 'blocked' || c.status === 'confirm') return 'attention';
+      if (c.status === 'active') return c.enabled ? 'active' : 'paused';
+      return 'off';
+    };
+    onSummary({ state: broken ? 'attention' : active.length ? 'connected' : 'disconnected', detail: names.length ? names.join(' · ') : 'Slack ani Telegram nepřipojen',
+      services: [{ label: 'Slack', state: svc('slack', status.slack.available) }, { label: 'Telegram', state: svc('telegram', status.telegram.available) }] });
   }, [status, onSummary]);
 
   if (status === undefined || status === null) {
@@ -210,7 +220,7 @@ export default function NotificationChannelsCard({ returnOutcome, onSummary }: {
         <BellRing size={18} aria-hidden="true" /> Osobní oznámení
         {(status.slack.simulated || status.telegram.simulated) && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Slack / Telegram">simulace</span>}
       </h2>
-      <p className="settings-lead">Jen vám, soukromou zprávou do Slacku nebo Telegramu – nikdy do kanálů ani skupin týmu (ty jsou níže v části Slack a Telegram pro projekty). Oznámení v aplikaci (zvonek) fungují dál beze změny.</p>
+      <p className="settings-lead">Jen vám, soukromou zprávou do Slacku nebo Telegramu – nikdy do kanálů ani skupin týmu (ty spravujete v části Projektová komunikace). Oznámení v aplikaci (zvonek) fungují dál beze změny.</p>
       {message && <p role={message.kind === 'error' ? 'alert' : 'status'} className={`drive-message${message.kind === 'error' ? ' is-error' : ''}`} data-testid="notify-message">{message.text}</p>}
 
       <ul className="settings-services">

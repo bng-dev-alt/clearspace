@@ -100,18 +100,18 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
   const modal = () => a.page.getByTestId('hub-integrations-modal');
 
   await test.step('Settings: install the project Slack app (simulated consent) -> installed', async () => {
-    await a.page.goto('/settings');
+    await a.page.goto('/settings?sekce=projekty');
     const card = a.page.getByTestId('hub-settings');
-    await expect(card.getByRole('heading', { name: /Slack a Telegram pro projekty/ })).toBeVisible();
+    await expect(card.getByRole('heading', { name: /Projektová komunikace/ })).toBeVisible();
     await card.getByTestId('hub-slack-install').click();
     await expect(a.page).toHaveURL(/\/slack\/oauth\/v2\/authorize\?/);
     await a.page.getByTestId('slack-hub-mock-allow').click();
-    await expect(a.page).toHaveURL(/\/settings$/);
+    await expect(a.page).toHaveURL(/\/settings(\?sekce=[a-z]+)?$/);
     await expect(a.page.getByTestId('hub-settings-message')).toContainText('je ve Slacku nainstalovaná');
   });
 
   await test.step('RUN 12B (D3): the owner links her own Slack identity first (a channel is linked only from that verified account)', async () => {
-    await a.page.goto('/settings');
+    await a.page.goto('/settings?sekce=projekty');
     await a.page.getByTestId('hub-identity-slack').click();
     const cmd = (await a.page.getByTestId('hub-identity-code-box-command').textContent())!.trim();
     expect(cmd).toMatch(/^\/clearspace ucet [A-Z2-9]{10}$/);
@@ -202,7 +202,7 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
 
   await test.step('identity (RUN 07B): code started in Settings -> sent from the Telegram account via the deep link -> linked', async () => {
     await ctl(request, 'telegram-chat', { chatId: TG_USER, type: 'private' });
-    await a.page.goto('/settings');
+    await a.page.goto('/settings?sekce=projekty');
     await a.page.getByTestId('hub-identity-telegram').click();
     const href = await a.page.getByTestId('hub-identity-code-box-open').getAttribute('href');
     expect(href).toMatch(new RegExp(`^https://t\\.me/${BOT}\\?start=[A-Z2-9]{10}$`));

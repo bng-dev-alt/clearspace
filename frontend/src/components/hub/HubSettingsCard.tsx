@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import type { SectionSummary } from '../settings/ConnectedAccountsOverview';
+import type { SectionSummary, ServiceState } from '../settings/ConnectedAccountsOverview';
 import ChatModesExplainer from '../settings/ChatModesExplainer';
 import { notifyService } from '../../services/notifyService';
 import Link from 'next/link';
@@ -24,7 +24,7 @@ const RETURN_TEXT: Record<string, { kind: 'info' | 'error'; text: string }> = {
 /** The install completion consumes a single-use state: once per page load (React dev runs effects twice). */
 let completion: Promise<{ outcome: string }> | null = null;
 
-/** Settings → "Slack a Telegram pro projekty": workspace install of the project app + my linked chat accounts. */
+/** Settings → "Projektová komunikace": workspace install of the project app + my linked chat accounts. */
 export default function HubSettingsCard({ returnOutcome, onSummary }: { returnOutcome?: string | null; onSummary?: (s: SectionSummary | null) => void }) {
   const [ids, setIds] = useState<HubIdentity[] | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -64,8 +64,14 @@ export default function HubSettingsCard({ returnOutcome, onSummary }: { returnOu
     const active = (slackWs ?? []).filter((w) => w.status === 'active');
     const parts = [active.length ? `Slack aplikace: ${active.map((w) => w.label).join(', ')}` : null, ids.length ? `chat účty: ${ids.length}` : null].filter(Boolean);
     const revoked = (slackWs ?? []).some((w) => w.status === 'revoked') && active.length === 0;
+    // FP-06.05: per-piece state for the Integration Center tile (the install state is shown only to whom the server shows it)
+    const services: Array<{ label: string; state: ServiceState }> = [
+      ...(slackWs === null || slackWs === undefined ? [] : [{ label: 'Slack aplikace', state: (active.length ? 'active' : revoked ? 'attention' : 'off') as ServiceState }]),
+      { label: 'Slack účet', state: ids.some((i) => i.provider === 'slack') ? 'active' : 'off' },
+      { label: 'Telegram účet', state: ids.some((i) => i.provider === 'telegram') ? 'active' : 'off' },
+    ];
     onSummary({ state: revoked ? 'attention' : active.length && ids.length ? 'connected' : active.length || ids.length ? 'partial' : 'disconnected',
-      detail: parts.length ? parts.join(' · ') : 'Nic nepropojeno' });
+      detail: parts.length ? parts.join(' · ') : 'Nic nepropojeno', services });
   }, [ids, slackWs, onSummary]);
   const run = async (fn: () => Promise<unknown>, fallback: string) => {
     setBusy(true);
@@ -95,10 +101,13 @@ export default function HubSettingsCard({ returnOutcome, onSummary }: { returnOu
   return (
     <section className="settings-card" id="projekty" data-testid="hub-settings" aria-labelledby="hub-settings-title">
       <span id="hub" aria-hidden="true" />
-      <h2 id="hub-settings-title"><Plug size={18} aria-hidden="true" /> Slack a Telegram pro projekty</h2>
+      <h2 id="hub-settings-title"><Plug size={18} aria-hidden="true" /> Projektová komunikace</h2>
       <p className="settings-lead">Sdílené kanály a skupiny týmu: oznámení projektu a úkoly z chatu. Kanál nebo skupinu propojíte v projektu → Integrace; tady je instalace Slack aplikace a vaše chat účty.</p>
       <ChatModesExplainer />
       {message && <p role={message.kind === 'error' ? 'alert' : 'status'} className={`drive-message${message.kind === 'error' ? ' is-error' : ''}`} data-testid="hub-settings-message">{message.text}</p>}
+      <div className="ic-cols">
+      <div className="ic-col">
+      <h3 className="hub-subtitle">Slack aplikace pro projekty</h3>
       <ul className="settings-services">
         <li className="settings-service">
           <div>
@@ -119,6 +128,8 @@ export default function HubSettingsCard({ returnOutcome, onSummary }: { returnOu
           })()}
         </li>
       </ul>
+      </div>
+      <div className="ic-col">
       <h3 className="hub-subtitle">Moje propojené chat účty</h3>
       <p>Úkoly z chatu a odpovědi ve vláknech se ukládají pod vaším jménem jen z účtů, které tu máte propojené. Propojení začíná tady: vytvořte kód a pošlete ho ze svého chat účtu (prokážete tím obě strany).</p>
       <div className="hub-actions">
@@ -140,6 +151,8 @@ export default function HubSettingsCard({ returnOutcome, onSummary }: { returnOu
           </li>
         ))}
       </ul>
+      </div>
+      </div>
       <p>Podrobnosti: <Link href="/privacy#komunikace">Ochrana osobních údajů – komunikace projektu</Link>.</p>
     </section>
   );

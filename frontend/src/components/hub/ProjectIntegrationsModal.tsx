@@ -126,7 +126,7 @@ export default function ProjectIntegrationsModal({ projectId, onClose }: Props) 
           </div>
         )}
         {status?.canManage && status.providers.slack && !status.slackWorkspaces.some((w) => w.status === 'active') && (
-          <p className="hub-muted" data-testid="hub-slack-install-hint">Slack: nejdřív nainstalujte aplikaci <strong>ClearSpace Projekty</strong> do svého workspace v <Link href="/settings#projekty">Nastavení → Slack a Telegram pro projekty</Link>.</p>
+          <p className="hub-muted" data-testid="hub-slack-install-hint">Slack: nejdřív nainstalujte aplikaci <strong>ClearSpace Projekty</strong> do svého workspace v <Link href="/settings?sekce=projekty">Propojené účty → Projektová komunikace</Link>.</p>
         )}
         {code && (
           <PairingBox testId="hub-code-box" onTick={watch} onRenew={() => void issue(code.provider)} onClose={() => setCode(null)}

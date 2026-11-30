@@ -4072,3 +4072,62 @@ html[data-style="monograph"] .navbar-search-btn, html[data-style="monograph"] .n
 html[data-style="monograph"] .navbar-search-hint { font-family: var(--font-mono); border: 1px solid var(--border-strong); }
 html[data-style="monograph"] .navbar-bell { border-radius: 0; background: transparent; border-color: var(--text); }
 @media (min-width: 768px) { html[data-style="monograph"] .navbar-bell { width: 32px; height: 32px; } }
+
+/* ============================================================
+   FP-06.05 Integration Center: three categories side by side, the selected one managed below (wide desktop, stacked on phones)
+   ============================================================ */
+.settings-page--center { max-width: calc(1200px + 6rem); }
+.ic-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ic-tile { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 0.95rem 1.05rem 0.85rem; text-align: left; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; min-width: 0; }
+.ic-tile:hover { border-color: var(--border-strong); }
+.ic-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ic-tile.is-selected { border-color: var(--text); box-shadow: inset 0 3px 0 var(--accent); }
+.ic-tile.needs-attention { border-left: 3px solid var(--warning); }
+.ic-tile__head { display: flex; align-items: center; gap: 0.5rem; }
+.ic-tile__title { font-size: 0.95rem; font-weight: 700; }
+.ic-tile__scope { margin-left: auto; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.ic-tile__purpose, .ic-tile__detail { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.45; overflow-wrap: anywhere; }
+.ic-tile__detail { color: var(--text); }
+.ic-tile__state { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.ic-chip::before { display: none; }
+.ic-chip.is-connected { border-color: var(--success); color: var(--success-text); }
+.ic-chip.is-attention { border-color: var(--warning); color: var(--warning-text); background: var(--warning-soft); }
+.ic-chip.is-partial { border-color: var(--accent); color: var(--accent-text); }
+.ic-chip.is-pilot { border-style: dashed; color: var(--text-secondary); }
+.ic-tile__services { display: flex; flex-direction: column; gap: 0.2rem; padding-top: 0.45rem; border-top: 1px solid var(--border); }
+.ic-svc { display: flex; align-items: center; gap: 0.4rem; font-size: 0.74rem; color: var(--text); }
+.ic-svc__state { margin-left: auto; font-size: 0.7rem; color: var(--text-secondary); }
+.ic-svc.is-active svg { color: var(--success); }
+.ic-svc.is-attention svg, .ic-svc.is-attention .ic-svc__state { color: var(--warning-text); }
+.ic-svc.is-paused svg { color: var(--accent-yellow); }
+.ic-svc.is-off svg, .ic-svc.is-unavailable svg { color: var(--text-muted); }
+.ic-tile__cta { display: inline-flex; align-items: center; gap: 0.2rem; margin-top: auto; padding-top: 0.25rem; font-size: 0.72rem; font-weight: 700; color: var(--accent-text); }
+.ic-tile.is-selected .ic-tile__cta { color: var(--text-muted); }
+.ic-panel[hidden] { display: none; }
+.ic-panel > .settings-card { padding: 1.25rem 1.5rem; }
+.ic-panel .settings-services { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); }
+.ic-panel .settings-service { align-items: flex-start; }
+.ic-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2rem; }
+.ic-col { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.ic-col .settings-services { grid-template-columns: minmax(0, 1fr); }
+.ic-col .hub-subtitle { margin: 0; }
+@media (min-width: 1100px) {
+  /* personal notifications: channels left, what to send right */
+  .ic-panel > #oznameni { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2rem; row-gap: 0.75rem; align-items: start; }
+  .ic-panel > #oznameni > * { grid-column: 1 / -1; }
+  .ic-panel > #oznameni > .settings-services { grid-column: 1; grid-template-columns: minmax(0, 1fr); }
+  .ic-panel > #oznameni > .notify-prefs { grid-column: 2; }
+}
+@media (max-width: 900px) {
+  .ic-overview { grid-template-columns: minmax(0, 1fr); }
+  .ic-cols { grid-template-columns: minmax(0, 1fr); }
+  .ic-tile__services { display: none; }                  /* phones: state + detail in the tile, the services in the panel below */
+  .ic-tile.is-selected .ic-tile__services { display: flex; }
+}
+html[data-style="monograph"] .ic-tile { border-radius: 0; border-top: 2px solid var(--mg-rule); background: var(--surface); }
+html[data-style="monograph"] .ic-tile.is-selected { background: var(--bg-page); border-color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+html[data-style="monograph"] .ic-tile__title { font: 600 1.15rem/1.1 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+html[data-style="monograph"] .ic-tile__scope, html[data-style="monograph"] .ic-svc__state, html[data-style="monograph"] .ic-tile__cta { font-family: var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+html[data-style="monograph"] .ic-chip { border-radius: 0; font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.03em; }
+html[data-style="monograph"] .ic-panel > .settings-card { border-top: 2px solid var(--mg-rule); }

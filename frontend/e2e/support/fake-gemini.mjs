@@ -132,8 +132,9 @@ http
       let out;
       if (/analytik porad/.test(system)) out = meetingBrief(text);
       // R7: existující featury; PM záměrně vrací vlastní (halucinované) healthScore, které server musí přepsat vzorcem
-      else if (/AI Project Manager/.test(system)) out = { summary: 'PM shrnutí', healthScore: 3, confidenceScore: 80, risks: [], blockers: [], suggestedChanges: [] };
+      // FP-06.07: the daily-brief prompt also says "AI Project Manager" -> match it first (it used to get the PM shape)
       else if (/Daily Executive Briefing/.test(system)) out = mode === 'invalid' ? { greeting: 'x' } : { greeting: 'Dobré ráno', executiveSummary: `ok (odpověď ${calls})`, completedYesterday: [], topPrioritiesToday: [], capacityAlerts: [], recommendedActions: [] };
+      else if (/AI Project Manager/.test(system)) out = { summary: 'PM shrnutí', healthScore: 3, confidenceScore: 80, risks: [], blockers: [], suggestedChanges: [] };
       else if (/optimalizaci a vylepšování zadání/.test(system)) out = { details: 'Lepší popis', acceptanceCriteria: '1.', risks: '', missingInfo: '', checklist: [] };
       else if (/Project Brief/.test(system)) out = projectBrief(text);
       else out = null; // chat = prostý text

@@ -1,0 +1,33 @@
+# FINAL POLISH FP-04 (2026-11-30, gitleaks 8.30.1): findings reviewed and classified as NOT secrets -- synthetic test fixtures used
+# only against local fakes/mocks (fake Soniox, mock Slack/Google), Buffer-generated test keys, a synthetic E2E password and a
+# WebSocket handshake nonce. Classification without printing values: FINAL_POLISH report (private). New findings still fail a scan.
+1d333a7eeaeeb79f09340164a4c86910c759c037:frontend/src/__tests__/gmail/googlePilot.test.ts:generic-api-key:9
+2b35737e67e15386959b48accef1ebe91486c513:frontend/src/__tests__/drive/driveApi.test.ts:generic-api-key:9
+2b35737e67e15386959b48accef1ebe91486c513:frontend/src/__tests__/drive/googleServer.test.ts:generic-api-key:11
+2b35737e67e15386959b48accef1ebe91486c513:frontend/src/__tests__/drive/tokenLifecycle.test.ts:generic-api-key:10
+41d4c7ebdb582208b3afefe55770dc361d1693f5:frontend/src/__tests__/stt/liveRoute.test.ts:generic-api-key:26
+5f00a463b6f38064bbde634dd55308912c88a131:frontend/src/__tests__/notify/notify.test.ts:generic-api-key:112
+5f00a463b6f38064bbde634dd55308912c88a131:frontend/src/__tests__/notify/notify.test.ts:generic-api-key:12
+6cd628b869dda62ec68c2262ae6bab7ebb5c2dcd:frontend/src/__tests__/stt/routes.test.ts:generic-api-key:43
+7c8d01ed39a32c82837dc2c235e45c2d7712eced:frontend/src/__tests__/gmail/gmailLib.test.ts:generic-api-key:8
+7c8d01ed39a32c82837dc2c235e45c2d7712eced:frontend/src/__tests__/gmail/googleServices.test.ts:generic-api-key:11
+9929861dcd0086b33a3cb2618df08402ce7534b1:frontend/src/__tests__/hub/hub.test.ts:generic-api-key:18
+9929861dcd0086b33a3cb2618df08402ce7534b1:frontend/src/__tests__/hub/hub.test.ts:generic-api-key:18
+9929861dcd0086b33a3cb2618df08402ce7534b1:frontend/src/__tests__/hub/hub.test.ts:generic-api-key:43
+c03f724360d4d9d17b13993ef5f87576b851d676:frontend/supabase/tests/hub_live_gate.mjs:generic-api-key:41
+ffc623c0b571dd3502f67cb772ec00e4ada15032:frontend/e2e/notify.spec.ts:generic-api-key:23
+# same reviewed fixtures, path-based fingerprints for `gitleaks dir`
+frontend/e2e/notify.spec.ts:generic-api-key:24
+frontend/src/__tests__/drive/driveApi.test.ts:generic-api-key:9
+frontend/src/__tests__/drive/googleServer.test.ts:generic-api-key:11
+frontend/src/__tests__/drive/tokenLifecycle.test.ts:generic-api-key:10
+frontend/src/__tests__/gmail/gmailLib.test.ts:generic-api-key:8
+frontend/src/__tests__/gmail/googlePilot.test.ts:generic-api-key:10
+frontend/src/__tests__/gmail/googleServices.test.ts:generic-api-key:11
+frontend/src/__tests__/hub/hub.test.ts:generic-api-key:18
+frontend/src/__tests__/hub/hub.test.ts:generic-api-key:72
+frontend/src/__tests__/notify/notify.test.ts:generic-api-key:113
+frontend/src/__tests__/notify/notify.test.ts:generic-api-key:13
+frontend/src/__tests__/stt/liveRoute.test.ts:generic-api-key:26
+frontend/src/__tests__/stt/routes.test.ts:generic-api-key:45
+frontend/supabase/tests/hub_live_gate.mjs:generic-api-key:41

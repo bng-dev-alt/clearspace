@@ -31,7 +31,7 @@ test('edit: remove, add from the catalog, resize and keyboard move persist acros
   await page.getByTestId('dash-catalog-toggle').click();
   await expect(page.getByTestId('dash-catalog')).toBeVisible();
   await page.getByTestId('dash-catalog-metric-overdue').click();
-  await expect(page.getByTestId('dash-catalog-metric-overdue')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('dash-catalog-metric-overdue')).toHaveText('Odebrat');
   // keyboard: the grip moves the widget with the arrow keys
   await page.getByTestId('dash-edit-metric-in-progress').getByRole('button', { name: /Přesunout V průběhu/ }).focus();
   await page.keyboard.press('ArrowLeft');

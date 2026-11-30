@@ -102,7 +102,7 @@ export function DeadlinesWidget({ items, onOpen, max = 5 }: { items: DeadlineIte
   );
 }
 
-export function MeetingsWidget({ meetings, projectId, now }: { meetings: Meeting[] | null | 'demo'; projectId: string; now: Date }) {
+export function MeetingsWidget({ meetings, projectId, now, max = 4 }: { meetings: Meeting[] | null | 'demo'; projectId: string; now: Date; max?: number }) {
   if (meetings === 'demo') return <Unavailable text="Porady jsou dostupné po přihlášení k účtu, v ukázkovém režimu nejsou." />;
   if (meetings === null) return <p className="dash-note">Načítám porady…</p>;
   const upcoming = meetings
@@ -119,7 +119,7 @@ export function MeetingsWidget({ meetings, projectId, now }: { meetings: Meeting
   return (
     <>
       <ul className="dash-list" data-testid="dash-meetings">
-        {upcoming.slice(0, 5).map((m) => (
+        {upcoming.slice(0, max).map((m) => (
           <li key={m.id}>
             <span className="dash-list__date">{m.live.state === 'live' ? 'Probíhá' : DAY_TIME.format(new Date(m.occurredAt))}</span>
             <Link href={`/projects/${projectId}/meetings/${m.id}`} className="dash-list__link">{m.title}</Link>

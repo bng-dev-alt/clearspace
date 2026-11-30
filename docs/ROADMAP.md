@@ -1,4 +1,4 @@
-# ClearSpace V1 – roadmapa (stav k 2026-11-29, aktualizováno v RUN 13)
+# ClearSpace V1 – roadmapa (stav k 2026-11-30, aktualizováno ve Final Product Polish)
 
 | RUN | Téma | Stav | Odkaz |
 |---|---|---|---|
@@ -29,6 +29,7 @@
 | **12A / 12B / 12C** | Final Security & Architecture Audit (Fable) + konsolidované opravy | **12B v produkci 2026-11-28** (`dpl_FsT79nhE…`, kód `09fca2b`, migrace 1900, registrace dočasně vypnutá); **12C nezávislá verifikace hotová 2026-11-29**; **RUN 12 FINAL 2026-11-29**: migrace 2000 + 2100 (atomická kvóta úložiště) v produkci, TD-3 opraven, aplikace beze změny; registrace dál vypnutá; push a tagy čekají na závěrečné schválení vlastníka | `docs/run12/README.md` |
 | **13** | **Final Acceptance & Release Readiness** (víceuživatelská akceptace, Safari/WebKit, přístupnost, UX #23, kvóty) | **v produkci 2026-11-29** (`dpl_4Z3KnsjE…`, kód `0f5a105`, bez migrací), tag `run13-complete`; ruční akceptace hotová včetně VoiceOver, čeká fyzické potvrzení opravy záložek na iPadu, mikrofon na iPadu neověřen; podmínky před finálním vydáním v `docs/run13/README.md` | `docs/run13/README.md` |
 | **Portfolio MINI** | Veřejná případová studie `/portfolio` (úrovně ověření, 8 snímků a video ze syntetického stacku), README, ARCHITECTURE, STORY, `/about` bez výzvy k registraci | **hotovo 2026-11-29** (bez migrací, bez změny konfigurace) | `docs/portfolio/README.md` |
+| **Final Product Polish** | Role sloupců v souhrnech (FP-01), perex veřejných stránek (FP-02), gitleaks (FP-04), bez emoji (FP-06.01), hlavička s menu účtu (FP-06.02), jen Monograph (FP-06.03), Dashboard 2.0 (FP-06.04), Integration Center (FP-06.05), projektová vrstva navigace (FP-06.06), ukládání výstupů AI (FP-06.07); FP-03 odloženo, FP-05 uzavřeno bez změny | viz `docs/final-polish/README.md` (stav nasazení v soukromém reportu) | `docs/final-polish/README.md` |
 | další | **Product Training Hub BASIC** → **Final Release** (portfoliové vydání; omezený pilot, ne veřejný SaaS) | připraveno k zahájení | soukromý handoff RUN 13 |
 | později (LATER z RUN 07) | Plnohodnotní klienti chatu, kontakty, soukromé konverzace, celoworkspace indexace, historický import, hovory, zrcadlení souborů, autonomní AI odpovědi, další poskytovatelé (Teams, Discord, e-mail), volitelný ingest bot pro Telegram, přehled kanálů pro výběr (`channels:read`) | návrh | `docs/run07/DECISIONS.md` |
 

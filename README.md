@@ -22,7 +22,8 @@ je uzavřená a integrace i placené služby má jen pilotní účet.
 - **Oznámení a komunikační hub:** osobní oznámení do Slacku a Telegramu (přiřazení, termíny, zmínky); projekt propojený s kanálem nebo skupinou
   (úkol ze zprávy, vlákno ↔ komentáře). Odchozí zprávy jdou přes frontu v databázi s plánovačem, opakováním a ochranou proti duplicitám.
 - **Project Intelligence:** přehled stavu projektu spočítaný z dat nástěnky a dotazy nad projektem s odkazy na zdroje.
-- **Vzhled:** design Monograph (výchozí) i původní Classic, světlý a tmavý režim, od telefonu po desktop.
+- **Přehled projektu:** přizpůsobitelný dashboard (widgety, rozložení na osobu a projekt), uložené výsledky AI bez opakovaného placeného volání.
+- **Vzhled:** design Monograph, světlý, tmavý nebo podle systému (v menu účtu), od telefonu po desktop.
 
 ## Stav ověření (zkráceně)
 | Oblast | Stav |
@@ -40,7 +41,7 @@ Podrobná matice s daty je v případové studii a v [docs/run13/README.md](docs
 ## Technologie
 | Vrstva | Volba |
 |---|---|
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, CSS tokeny (Monograph / Classic), lucide-react |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, CSS tokeny (Monograph), lucide-react |
 | Data | Supabase: PostgreSQL s Row Level Security, Auth, Realtime (privátní kanály), Storage, pg_cron + pg_net |
 | Hosting | Vercel (staged build, promote, firewall) |
 | Integrace | Google Drive, Gmail a Calendar API · Slack API · Telegram Bot API · Soniox (přepis) · Google Gemini (AI) · Resend (e-mail) |

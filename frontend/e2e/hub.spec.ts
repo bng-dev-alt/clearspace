@@ -16,7 +16,9 @@ const SIGNING = process.env.SLACK_HUB_SIGNING_SECRET ?? '';
 const TG_SECRET = process.env.TELEGRAM_HUB_WEBHOOK_SECRET ?? '';
 const BOT = process.env.TELEGRAM_HUB_BOT_USERNAME ?? '';
 const SHOTS = process.env.E2E_SHOTS_DIR;
-const STYLE = process.env.E2E_STYLE === 'monograph' ? 'monograph' : 'existing';
+// FP-06.03: Monograph is the only user-facing design. The init script still stores the old value (Classic by default), which proves the migration.
+const STYLE = 'monograph';
+const STORED_STYLE = process.env.E2E_STYLE === 'monograph' ? 'monograph' : 'existing';
 // E2E_SCHEME=dark: the owner on a dark desktop and the member on a light phone (default: light desktop, dark phone)
 const OWNER_SCHEME: 'light' | 'dark' = process.env.E2E_SCHEME === 'dark' ? 'dark' : 'light';
 const MEMBER_SCHEME: 'light' | 'dark' = OWNER_SCHEME === 'dark' ? 'light' : 'dark';
@@ -69,7 +71,7 @@ async function signUp(request: APIRequestContext, tag: string, name: string): Pr
 async function login(browser: Browser, u: U, viewport = { width: 1280, height: 800 }, colorScheme: 'light' | 'dark' = 'light'): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ viewport, colorScheme });
   const page = await ctx.newPage();
-  await page.addInitScript((v) => localStorage.setItem('clearspace-style', v), STYLE);
+  await page.addInitScript((v) => localStorage.setItem('clearspace-style', v), STORED_STYLE);
   await page.goto('/login?login=manual');
   await page.getByPlaceholder('jmeno@firma.cz').fill(u.email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);

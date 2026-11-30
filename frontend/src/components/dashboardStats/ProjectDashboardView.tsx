@@ -143,12 +143,12 @@ export default function ProjectDashboardView({ projectId, projectName, columns, 
       case 'velocity': return { node: <VelocityChart points={velocity} bare />, subtitle: `Dokončené úkoly za týden (posledních ${velocity.length} týdnů)` };
       case 'burndown': return { node: <BurndownChart points={burndown} bare />, subtitle: `Otevřené úkoly za posledních ${burndown.length} dní` };
       case 'deadlines': return { node: <DeadlinesWidget items={deadlines} onOpen={onOpenCard} max={(sizeOf('deadlines')?.h ?? 2) * 3 - 1} />, subtitle: 'Příštích 14 dní a po termínu' };
-      case 'meetings': return { node: <MeetingsWidget meetings={meetings} projectId={projectId} now={now} /> };
+      case 'meetings': return { node: <MeetingsWidget meetings={meetings} projectId={projectId} now={now} max={(sizeOf('meetings')?.h ?? 2) * 2} /> };
       case 'meeting-intel': return { node: <MeetingIntelWidget briefs={meetingBriefs} pending={pending} meetings={meetings} projectId={projectId} />, subtitle: 'AI shrnutí uložená u porad' };
       case 'workload': return { node: <TeamWorkloadWidget entries={workload} bare />, subtitle: 'Otevřené úkoly na osobu (mimo Hotovo)' };
       case 'daily-brief': return { node: <ExecutiveSummaryCard columns={columns} projectName={projectName} bare />, subtitle: 'Váš uložený přehled, generuje se jen na požádání' };
       case 'pi-brief': return { node: <PiBriefWidget brief={piBrief} onOpen={onOpenIntelligence} /> };
-      case 'activity': return { node: <ActivityWidget logs={activityLogs} now={now} max={(sizeOf('activity')?.h ?? 2) * 3} /> };
+      case 'activity': return { node: <ActivityWidget logs={activityLogs} now={now} max={(sizeOf('activity')?.h ?? 2) * 2} /> };
     }
   };
 

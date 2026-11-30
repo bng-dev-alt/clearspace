@@ -16,7 +16,11 @@ const MOCK = process.env.NOTIFY_MOCK_URL;
 const SECRET = process.env.NOTIFY_SERVER_SECRET ?? '';
 const DBC = process.env.NOTIFY_DB_CONTAINER || 'supabase_db_cs-notify-sb';
 const SHOTS = process.env.E2E_SHOTS_DIR;
-const STYLE = process.env.E2E_STYLE === 'monograph' ? 'monograph' : 'existing';   // 'existing' = Classic
+// FP-06.03: Monograph is the only user-facing design. The init script still stores the old value (Classic by default), which proves the migration.
+const STYLE = 'monograph';
+// a due date far enough ahead that the day-before reminder (09:00 Prague) never precedes the assignment message (was a fixed 2026-12-01)
+const FAR_DUE = new Date(Date.now() + 45 * 86_400_000).toISOString().slice(0, 10);
+const STORED_STYLE = process.env.E2E_STYLE === 'monograph' ? 'monograph' : 'existing';
 test.skip(!SB || !MOCK || !SERVICE || !SECRET || !process.env.PLAYWRIGHT_TEST_BASE_URL, 'needs the local notify stack + Slack/Telegram mock (scripts/notify-stack.sh)');
 test.describe.configure({ mode: 'serial' });
 
@@ -51,7 +55,7 @@ async function signUp(request: APIRequestContext, tag: string, name: string): Pr
 async function login(browser: Browser, u: U, viewport = { width: 1280, height: 800 }, colorScheme: 'light' | 'dark' = 'light'): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ viewport, colorScheme });
   const page = await ctx.newPage();
-  await page.addInitScript((v) => localStorage.setItem('clearspace-style', v), STYLE);
+  await page.addInitScript((v) => localStorage.setItem('clearspace-style', v), STORED_STYLE);
   await page.goto('/login?login=manual');
   await page.getByPlaceholder('jmeno@firma.cz').fill(u.email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
@@ -78,7 +82,7 @@ test(`Notifications outside the app (${STYLE}): Telegram link + confirm, Slack O
     ['/rest/v1/projects', { id: P, name: 'Stěhování kanceláře Corvane' }],
     ['/rest/v1/columns', [{ id: `${P}-a`, project_id: P, name: 'K řešení', position: 0 }, { id: `${P}-d`, project_id: P, name: 'Hotovo', position: 1 }]],
     ['/rest/v1/project_members', { project_id: P, member_id: `member-owner-${A.id}` }],
-    ['/rest/v1/cards', { id: CARD, column_id: `${P}-a`, title: 'Objednat stěhovací firmu', due_date: '2026-12-01' }],
+    ['/rest/v1/cards', { id: CARD, column_id: `${P}-a`, title: 'Objednat stěhovací firmu', due_date: FAR_DUE }],
   ] as const) {
     const r = await rest(request, path, { method: 'POST', token: A.token, data, minimal: true });
     expect(r.status, JSON.stringify(r.json)).toBe(201);
@@ -168,7 +172,9 @@ test(`Notifications outside the app (${STYLE}): Telegram link + confirm, Slack O
     await answerConfirm(b.page, { contains: 'přestane posílat vaše osobní oznámení' });
     await expect(card.getByTestId('notify-message')).toContainText('Telegram je odpojený');
     await expect(card.getByTestId('telegram-service-state')).toHaveText('Nepřipojeno.');
-    await expect(b.page.getByTestId('google-connection-card')).toBeVisible();   // the Google card is untouched
+    // the Google card is untouched (FP-06.05: mounted in its own Integration Center panel; its tile is still listed)
+    await expect(b.page.getByTestId('google-connection-card')).toBeAttached();
+    await expect(b.page.getByTestId('overview-google')).toBeVisible();
   });
 
   await a.ctx.close(); await b.ctx.close();

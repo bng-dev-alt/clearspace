@@ -277,9 +277,22 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
 * **Pozorování (LATER): klepnutí na „Board“ v bočním pruhu / dolní liště** na stránce projektu v zobrazení Kalendář nebo Dashboard přepne pouze trasu (stejná adresa),
   ne zobrazení zpět na Board; k tomu slouží přepínač zobrazení v projektu.
 
-## Portfolio MINI – nálezy (2026-11-29, neřešeno – mimo rozsah, LATER)
-* **TD-6: souhrn „V průběhu“ na nástěnce počítá sloupec podle názvu**, ne podle role sloupce (`src/hooks/useKanbanBoard.ts:694`: `c.name === 'V průběhu' ||
+## Portfolio MINI – nálezy (2026-11-29; vyřešeno ve Final Product Polish 2026-11-30)
+* **TD-6 – VYŘEŠENO (Final Polish FP-01): souhrn „V průběhu“ na nástěnce počítal sloupec podle názvu**, ne podle role sloupce (`src/hooks/useKanbanBoard.ts:694`: `c.name === 'V průběhu' ||
   c.id.endsWith('column-3')`). Projekt se sloupcem pojmenovaným jinak (např. „Probíhá“) ukáže „V průběhu 0“, i když má role `doing` karty. Dopad jen na
   zobrazení souhrnu; data správně. Návrh: brát `columns.role` (už existuje, migrace s rolí sloupců), název jen jako záložní pravidlo; jednotkový test.
-* **Pozorování: perex v hero (`.hero-desc`) je skrytý pro výšku okna ≤ 900 px** (`globals.css`, úprava hero pro notebooky). Týká se i veřejných stránek
+* **Pozorování – VYŘEŠENO (FP-02): perex v hero (`.hero-desc`) byl skrytý pro výšku okna ≤ 900 px** (`globals.css`, úprava hero pro notebooky). Týká se i veřejných stránek
   (`/about`, `/privacy`), kde perex na noteboocích chybí. `/portfolio` má úvod ve vlastním obsahu. Návrh: pravidlo omezit na stránky projektu.
+
+## Final Product Polish – nový a zbývající dluh (2026-11-30)
+* **TD-7: Classic zůstává interně** jako základní vrstva stylů, kterou `monograph.css` přepisuje, a jako build `NEXT_PUBLIC_ENABLE_MONOGRAPH=0`
+  (vnitřní návrat). Uživatel ho vybrat nemůže. Odstranění kódu Classic = samostatný úklid (LATER).
+* **TD-8: obnova boardu ze zálohy (`restore_project_board`) a uložení celého boardu neobnovují `role_source`**; obnovené sloupce mají roli jen,
+  pokud ji nesla záloha nebo board. Dopad: souhrn podle role u sloupců bez role (vlastní názvy). Návrh: nést `role` v záloze boardu.
+* **TD-9: analýza podkladu (Resource AI) nečte obsah souboru** – nyní to poctivě říká (dřív posílala vymyšlený popis obsahu). Skutečné
+  čtení obsahu = nová funkce (soukromí, náklady), LATER.
+* **TD-10: uložené výsledky AI odebraného člena** zůstávají v `ai_outputs`, dokud nezanikne projekt nebo účet (RLS je skryje hned). Návrh:
+  trigger na `project_members` pro úklid, pokud to bude potřeba pro retenci.
+* **Dashboard – LATER widgety:** události z Google Kalendáře (osobní data), stav komunikačního hubu, připojené dokumenty, milníky (bez datového
+  modelu). Přetažení widgetu myší nefunguje na dotykových zařízeních (HTML5 DnD); tam slouží tlačítka v režimu úprav.
+

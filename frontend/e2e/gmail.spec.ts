@@ -13,7 +13,9 @@ const ANON = process.env.E2E_SUPABASE_ANON_KEY ?? '';
 const SERVICE = process.env.E2E_SUPABASE_SERVICE_KEY ?? '';
 const MOCK = process.env.GOOGLE_MOCK_URL;
 const SHOTS = process.env.E2E_SHOTS_DIR;
-const STYLE = process.env.E2E_STYLE === 'monograph' ? 'monograph' : 'existing';   // 'existing' = Classic
+// FP-06.03: Monograph is the only user-facing design. The init script still stores the old value (Classic by default), which proves the migration.
+const STYLE = 'monograph';
+const STORED_STYLE = process.env.E2E_STYLE === 'monograph' ? 'monograph' : 'existing';
 test.skip(!SB || !MOCK || !SERVICE || !process.env.PLAYWRIGHT_TEST_BASE_URL, 'needs the local gmail stack + Google mock (scripts/gmail-stack.sh)');
 test.describe.configure({ mode: 'serial' });
 
@@ -42,7 +44,7 @@ async function signUp(request: APIRequestContext, tag: string, name: string): Pr
 async function login(browser: Browser, u: U, viewport = { width: 1280, height: 800 }, colorScheme: 'light' | 'dark' = 'light'): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ viewport, colorScheme });
   const page = await ctx.newPage();
-  await page.addInitScript((v) => localStorage.setItem('clearspace-style', v), STYLE);
+  await page.addInitScript((v) => localStorage.setItem('clearspace-style', v), STORED_STYLE);
   await page.goto('/login?login=manual');
   await page.getByPlaceholder('jmeno@firma.cz').fill(u.email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);

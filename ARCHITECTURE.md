@@ -1,11 +1,11 @@
-# ClearSpace – architektura (stav k 29. 11. 2026)
+# ClearSpace – architektura (stav k 30. 11. 2026, Final Product Polish)
 
 Stručný technický přehled současné V1. Rozhodnutí a jejich důvody jsou v `docs/runXX/DECISIONS.md` (a `README.md` jednotlivých etap),
 historie prototypu v `NN_*_review.md`. Provozní a bezpečnostní detaily (identifikátory, nálezy auditu) jsou vědomě mimo veřejný repozitář.
 
 ## Celkový tvar
 ```
-Prohlížeč ─ Next.js 16 (App Router, React 19, TypeScript), vzhled Monograph / Classic
+Prohlížeč ─ Next.js 16 (App Router, React 19, TypeScript), vzhled Monograph (světlý / tmavý / podle systému)
    │   ├─ Supabase JS: dotazy pod Row Level Security, realtime na privátních kanálech
    │   └─ živý přepis: WebSocket přímo k Soniox s jednorázovým klíčem
    ▼
@@ -25,7 +25,7 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
 | `components/` | UI podle oblastí (nástěnka, detail úkolu, porady, Google, hub, layout Monograph) |
 | `services/` | klientská vrstva nad daty: `kanbanService`, `collaborationService`, `driveService`, `gmailService`, `calendarService`, `meetingService`, `notifyService`, `hubService`, `intelligenceService` … |
 | `lib/` | serverová logika integrací (`google/`, `hub/`, `notify/`, `meetings/`, `stt/`, `ai/`, `intelligence/`), pilotní přepínače (`pilot.ts`), DEV login jen pro lokální vývoj |
-| `frontend/supabase/` | `migrations/` (dopředné, 20 v produkci), `rollback/` (skripty návratu), `tests/` (SQL harness a HTTP sady), `ops/` (provozní SQL) |
+| `frontend/supabase/` | `migrations/` (dopředné; 22 po Final Polish), `rollback/` (skripty návratu), `tests/` (SQL harness a HTTP sady), `ops/` (provozní SQL) |
 | `frontend/scripts/` | lokální stacky a mocky, kontroly nasazení, staged nasazení, nácvik migrací na replice produkce |
 
 ## Data a oprávnění
@@ -35,6 +35,9 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
   `SECURITY DEFINER` mají pevně nastavený `search_path`; anonymní role nemá na tabulkách žádná práva.
 - **Událostní log projektu** zapisují triggery v databázi, ne klient. **Souběžné úpravy karty** hlídá číslo verze se slučováním změn.
 - **Realtime** slouží jen jako signál ke změně; zdrojem pravdy zůstává databáze. Kanály jsou privátní, takže odebraný člen nedostane data ani s otevřeným spojením.
+- **Role sloupců** (`todo/doing/review/done`) určují všechny souhrny (nástěnka, dashboard, Project Intelligence); názvy sloupců nikdy.
+- **Osobní stav uživatele:** rozložení dashboardu (`dashboard_layouts`, na osobu × projekt + osobní výchozí) a uložené výsledky AI
+  (`ai_outputs`, poslední ověřený výsledek na osobu × projekt × funkci × úkol); obojí vidí jen jeho vlastník, a to jen dokud je členem projektu.
 - **Kvóty úložiště** (počet nahrání za den, 1 GiB na účet, limity zvuku porad) vynucuje trigger na `storage.objects` atomicky pro každý zápis.
 
 ## Integrace
@@ -49,7 +52,8 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
   ukončí stream a pokračování otevře nový segment. Každý segment se vyúčtuje do ledgeru. Nahrané záznamy se přepisují asynchronně.
 - **AI (Google Gemini):** jen přes serverovou bránu. Ta kontroluje přihlášení, členství a pilotní allowlist, hlídá limity za minutu a denní
   rozpočet tokenů a model volí server. Výstupy analýzy porad se validují proti přepisu (citace musí existovat). Úkoly vznikají až po schválení
-  člověkem.
+  člověkem. Trvalé analýzy (Daily Brief, AI Project Manager, kapacity, rizika, vylepšení úkolu) se po kontrole tvaru uloží a znovu se
+  zobrazí bez volání modelu; čerstvost určuje otisk serverového kontextu. Podrobnosti: `docs/final-polish/README.md`.
 
 ## Bezpečnost a provoz
 - Placené služby (AI, přepis) a integrace jsou za **pilotními allowlisty, které při chybě nastavení odmítnou přístup** (fail closed). Veřejná registrace je vypnutá.
@@ -71,7 +75,6 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
 Simulace a emulace se nevydávají za živé ověření; úrovně ověření jsou uvedené v `docs/run13/README.md` a na `/portfolio`.
 
 ## Známá omezení
-- Ukazatel „V průběhu“ v souhrnu nástěnky hledá sloupec podle názvu („V průběhu“), ne podle role sloupce.
 - Smazání projektu zatím neodstraní soubory příloh z úložiště (TD-4, podmínka před otevřením registrace).
 - Další evidované položky: `docs/TECH_DEBT.md`.
 

@@ -4019,8 +4019,8 @@ html[data-style="monograph"] .saved-ai-status__action { border-radius: 0; border
   .dash-wrap { padding: 0 1rem 2rem; }
   .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
   .dash-widget, .dash-widget[data-size] { grid-column: span 2; grid-row: auto; }
-  .dash-widget[data-size="s"] { grid-column: span 1; }
-  .dash--editing .dash-widget[data-size="s"] { grid-column: span 2; }   /* room for the edit controls */
+  .dash-widget[data-kind="metric"] { grid-column: span 1; }           /* only the small number tiles pair up on a phone */
+  .dash--editing .dash-widget[data-kind="metric"] { grid-column: span 2; }   /* room for the edit controls */
   .dash-widget__resize { display: none; }                               /* buttons instead of a corner drag on touch screens */
 }
 @media (prefers-reduced-motion: reduce) { .dash-widget { transition: none; } }
@@ -4131,3 +4131,5 @@ html[data-style="monograph"] .ic-tile__title { font: 600 1.15rem/1.1 var(--font-
 html[data-style="monograph"] .ic-tile__scope, html[data-style="monograph"] .ic-svc__state, html[data-style="monograph"] .ic-tile__cta { font-family: var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 html[data-style="monograph"] .ic-chip { border-radius: 0; font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.03em; }
 html[data-style="monograph"] .ic-panel > .settings-card { border-top: 2px solid var(--mg-rule); }
+.dash-catalog__on { font-style: normal; font-weight: 500; font-size: 0.68rem; color: var(--success-text); }
+html[data-style="monograph"] .dash-catalog__on { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }

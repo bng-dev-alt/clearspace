@@ -122,10 +122,10 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
                     const on = !!layout.find((p) => p.key === w.key)?.on;
                     return (
                       <li key={w.key}>
-                        <span className="dash-catalog__text"><strong>{w.title}</strong><span>{w.description}</span></span>
-                        <button type="button" className={`cs-btn cs-btn--sm ${on ? 'cs-btn--secondary' : 'cs-btn--primary'}`} aria-pressed={on}
-                          aria-label={`${w.title}: ${on ? 'odebrat z dashboardu' : 'přidat na dashboard'}`} onClick={() => toggle(w.key, !on)} data-testid={`dash-catalog-${w.key}`}>
-                          {on ? 'Na dashboardu' : 'Přidat'}
+                        <span className="dash-catalog__text"><strong>{w.title}{on && <em className="dash-catalog__on"> · na dashboardu</em>}</strong><span>{w.description}</span></span>
+                        <button type="button" className={`cs-btn cs-btn--sm ${on ? 'cs-btn--secondary' : 'cs-btn--primary'}`}
+                          aria-label={`${on ? 'Odebrat z dashboardu' : 'Přidat na dashboard'}: ${w.title}`} onClick={() => toggle(w.key, !on)} data-on={on} data-testid={`dash-catalog-${w.key}`}>
+                          {on ? 'Odebrat' : 'Přidat'}
                         </button>
                       </li>
                     );
@@ -153,6 +153,7 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
                 className={`dash-widget ${bare ? 'dash-widget--bare' : 'cs-card'} ${dragKey === p.key ? 'is-dragging' : ''} ${overKey === p.key && dragKey !== p.key ? 'is-over' : ''}`}
                 style={{ '--w': p.w, '--h': p.h } as React.CSSProperties}
                 data-size={p.w <= 3 ? 's' : p.w <= 6 ? 'm' : 'l'}
+                data-kind={p.key.startsWith('metric-') ? 'metric' : 'panel'}
                 data-widget={p.key}
                 data-testid={`dash-widget-${p.key}`}
                 aria-labelledby={titleId}

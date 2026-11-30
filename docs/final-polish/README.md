@@ -89,6 +89,11 @@ an extra request, so it could lead nowhere). Phones keep the numbered bottom bar
   One generation per subject at a time (also across a closed and reopened panel); failures keep the previous result.
 * Resource analysis no longer sends a made-up description of the file as if it were its content; it says the content was not read.
 
+## Deployment
+Production since 2026-11-30: application commit `3889b0e`; database migrations 2200 + 2300 applied after an encrypted backup and a rehearsal
+on a replica of production (both rollbacks verified). Black-box deployment checks 148/148. Live AI generation was not exercised in
+production (no paid calls); the AI persistence was verified locally against a fake model.
+
 ## Verification
 Unit tests, the SQL harness (incl. `89_fp01_column_roles`, `90_final_polish_user_state`), Playwright in demo mode (`dashboard.spec.ts`,
 `header-nav.spec.ts`, FP-02 in `a11y.spec.ts`) and on the local stack with fake Gemini (`ai-persistence.spec.ts`). Results of this run:

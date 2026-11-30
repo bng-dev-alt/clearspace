@@ -21,3 +21,12 @@ export const MONOGRAPH_ENABLED = process.env.NEXT_PUBLIC_ENABLE_MONOGRAPH !== '0
 export function resolveDesignStyle(_stored?: string | null, enabled: boolean = MONOGRAPH_ENABLED): DesignStyle {
   return enabled ? 'monograph' : 'existing';
 }
+
+/**
+ * FINAL POLISH 1.1: colour palette of Monograph, independent of Light / Dark / System. 'original' (default) = no attribute;
+ * 'flow' = <html data-palette="flow"> (tokens in monograph.css, mapped from Flowcraft). Stored like the theme (localStorage, per browser,
+ * survives reload, sign-out and sign-in). Anything else stored -> 'original'.
+ */
+export type Palette = 'original' | 'flow';
+export const PALETTE_STORAGE_KEY = 'clearspace-palette';
+export const resolvePalette = (stored: string | null | undefined): Palette => (stored === 'flow' ? 'flow' : 'original');

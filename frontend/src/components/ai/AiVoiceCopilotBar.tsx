@@ -320,7 +320,7 @@ export default function AiVoiceCopilotBar({
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              transition: 'all 0.2s ease',
+              transition: 'var(--transition-base)',
             }}
             title={isRecording ? 'Zastavit nahrávání' : 'Spustit nahrávání hlasu (cs-CZ)'}
             data-testid="toggle-voice-record-btn"

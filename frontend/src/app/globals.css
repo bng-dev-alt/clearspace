@@ -4133,3 +4133,36 @@ html[data-style="monograph"] .ic-chip { border-radius: 0; font-family: var(--fon
 html[data-style="monograph"] .ic-panel > .settings-card { border-top: 2px solid var(--mg-rule); }
 .dash-catalog__on { font-style: normal; font-weight: 500; font-size: 0.68rem; color: var(--success-text); }
 html[data-style="monograph"] .dash-catalog__on { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ============================================================
+   FINAL POLISH 1.1: palette swatch (account menu, mobile menu). Fixed sample colours of each palette in the current theme:
+   page · surface · ink · accent mark. The values are the palettes' own tokens (monograph.css).
+   ============================================================ */
+.palette-swatch { display: inline-grid; grid-template-columns: repeat(4, 9px); height: 14px; border: 1px solid var(--border-strong); flex: none; }
+.palette-swatch > span { display: block; }
+.palette-swatch[data-swatch="original"] > span:nth-child(1) { background: #f3f0e8; }
+.palette-swatch[data-swatch="original"] > span:nth-child(2) { background: #f9f7f1; }
+.palette-swatch[data-swatch="original"] > span:nth-child(3) { background: #171715; }
+.palette-swatch[data-swatch="original"] > span:nth-child(4) { background: #737650; }
+.palette-swatch[data-swatch="flow"] > span:nth-child(1) { background: #f4f4f3; }
+.palette-swatch[data-swatch="flow"] > span:nth-child(2) { background: #ffffff; }
+.palette-swatch[data-swatch="flow"] > span:nth-child(3) { background: #111111; }
+.palette-swatch[data-swatch="flow"] > span:nth-child(4) { background: #2a4fc4; }
+[data-theme="dark"] .palette-swatch[data-swatch="original"] > span:nth-child(1) { background: #151512; }
+[data-theme="dark"] .palette-swatch[data-swatch="original"] > span:nth-child(2) { background: #1c1c18; }
+[data-theme="dark"] .palette-swatch[data-swatch="original"] > span:nth-child(3) { background: #ece8dc; }
+[data-theme="dark"] .palette-swatch[data-swatch="original"] > span:nth-child(4) { background: #a9ae78; }
+[data-theme="dark"] .palette-swatch[data-swatch="flow"] > span:nth-child(1) { background: #080808; }
+[data-theme="dark"] .palette-swatch[data-swatch="flow"] > span:nth-child(2) { background: #121212; }
+[data-theme="dark"] .palette-swatch[data-swatch="flow"] > span:nth-child(3) { background: #f5f5f5; }
+[data-theme="dark"] .palette-swatch[data-swatch="flow"] > span:nth-child(4) { background: #8eaaff; }
+.palette-toggle { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.palette-toggle__btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.palette-toggle__btn.active { border-color: var(--text); font-weight: 700; }
+.palette-toggle__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* FINAL POLISH 1.1: keyframes of the Monograph motion layer (used only by rules under html[data-style="monograph"] in monograph.css) */
+@keyframes mg-menu-in { from { opacity: 0; transform: translateY(-6px) scaleY(0.98); } }
+@keyframes mg-view-in { from { transform: translateY(6px); } }
+@keyframes mg-fade-in { from { opacity: 0; } }
+@keyframes mg-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } }

@@ -10,7 +10,7 @@ import { useClickOutside } from '../../hooks/useClickOutside';
 import { useTheme, ThemeChoice } from '../../contexts/ThemeContext';
 import { deriveInitials } from '../../services/workspaceService';
 import { LogOut, Sun, Moon, Monitor, Menu, X, Sparkles, Plus, LayoutGrid, CalendarDays, LayoutDashboard, Search, Link2, Bell, Check } from 'lucide-react';
-import { MONOGRAPH_ENABLED } from '../../lib/designStyle';
+import { MONOGRAPH_ENABLED, type Palette } from '../../lib/designStyle';
 import { MonographRail, MonographBottomNav, MonographSubNav, type NavEntry, type SubNavItem } from './MonographNav';
 
 // ThemeToggle component...
@@ -51,7 +51,7 @@ function ThemeToggle() {
  * close (Escape returns focus to the button); a click outside closes. Nothing here duplicates the bar.
  */
 function ProfileMenu({ displayName, displayEmail, onLogout }: { displayName: string; displayEmail: string; onLogout: () => void }) {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, palette, setPalette } = useTheme();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -122,6 +122,18 @@ function ProfileMenu({ displayName, displayEmail, onLogout }: { displayName: str
               </button>
             ); })}
           </div>
+          {MONOGRAPH_ENABLED && (
+            <div className="profile-menu__group" role="group" aria-labelledby="profile-menu-palette">
+              <span id="profile-menu-palette" className="profile-menu__label">Barevná paleta</span>
+              {PALETTES.map((p) => (
+                <button key={p.value} type="button" role="menuitemradio" aria-checked={palette === p.value} tabIndex={-1}
+                  className="profile-menu__item" onClick={() => setPalette(p.value)} data-testid={`menu-palette-${p.value}`}>
+                  <PaletteSwatch value={p.value} /> {p.label}
+                  {palette === p.value && <Check size={14} aria-hidden="true" className="profile-menu__check" />}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="profile-menu__group">
             <button type="button" role="menuitem" tabIndex={-1} className="profile-menu__item is-danger" onClick={() => { setOpen(false); onLogout(); }} data-testid="logout-btn">
               <LogOut size={15} aria-hidden="true" /> Odhlásit se
@@ -135,6 +147,34 @@ function ProfileMenu({ displayName, displayEmail, onLogout }: { displayName: str
 
 const MENU_THEME_LABEL: Record<ThemeChoice, string> = { light: 'Světlý', dark: 'Tmavý', system: 'Podle systému' };
 const MENU_THEME_ORDER: ThemeChoice[] = ['light', 'dark', 'system'];
+
+/** FINAL POLISH 1.1: the two Monograph palettes (Original = default). */
+const PALETTES: { value: Palette; label: string }[] = [
+  { value: 'original', label: 'Monograph Original' },
+  { value: 'flow', label: 'Monograph Flow' },
+];
+/** A small sample of a palette (paper, surface, ink, accent mark), drawn from the palette's own tokens: data-swatch sets them. */
+function PaletteSwatch({ value }: { value: Palette }) {
+  return (
+    <span className="palette-swatch" data-swatch={value} aria-hidden="true">
+      <span /><span /><span /><span />
+    </span>
+  );
+}
+
+function MobilePalettePicker() {
+  const { palette, setPalette } = useTheme();
+  return (
+    <div className="palette-toggle" role="radiogroup" aria-label="Barevná paleta">
+      {PALETTES.map((p) => (
+        <button key={p.value} type="button" role="radio" aria-checked={palette === p.value} className={`palette-toggle__btn${palette === p.value ? ' active' : ''}`}
+          onClick={() => setPalette(p.value)} data-testid={`mobile-palette-${p.value}`}>
+          <PaletteSwatch value={p.value} /> {p.label.replace('Monograph ', '')}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Kontext boardu pro mobilní menu. Volitelný -- ostatní stránky renderují
@@ -455,6 +495,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
             <div className="mobile-menu-section">
               <span className="mobile-menu-label">Vzhled</span>
               <ThemeToggle />
+              {MONOGRAPH_ENABLED && <MobilePalettePicker />}
             </div>
 
             <div className="mobile-menu-section mobile-menu-profile">

@@ -29,12 +29,11 @@ export default function UserDetailModal({ isOpen, onClose, member, columns = [] 
   });
 
   return (
-    <div
+    <div data-legacy-modal
       style={{
         position: 'fixed',
         inset: 0,
         backgroundColor: 'rgba(3, 33, 71, 0.65)',
-        backdropFilter: 'blur(4px)',
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',

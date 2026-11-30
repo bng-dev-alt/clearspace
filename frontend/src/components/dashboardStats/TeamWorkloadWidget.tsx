@@ -68,9 +68,12 @@ export default function TeamWorkloadWidget({ entries, bare = false }: TeamWorklo
                 <div
                   style={{
                     height: '100%',
-                    width: `${(entry.assignedCount / maxCount) * 100}%`,
+                    width: '100%',
+                    // FINAL POLISH 1.1: scaleX instead of width -- the bar changes without layout work
+                    transform: `scaleX(${entry.assignedCount / maxCount})`,
+                    transformOrigin: 'left center',
                     backgroundColor: LEVEL_COLOR[entry.level],
-                    transition: 'width 0.3s ease',
+                    transition: 'transform var(--dur-base, 200ms) var(--ease-out, ease)',
                   }}
                 />
               </div>

@@ -142,3 +142,27 @@ for (const vp of VIEWPORTS) {
     console.log(`== axe ${info.project.name} @${vp.name}\n${report.join('\n')}`);   // non-blocking (moderate/minor) findings as evidence
   });
 }
+
+// FINAL POLISH 1.1: the Monograph Flow palette passes the same axe WCAG 2.1 A/AA check (light and dark) on the main screens
+for (const theme of ['light', 'dark'] as const) {
+  test(`a11y Monograph Flow @${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript((t) => { localStorage.setItem('clearspace-palette', 'flow'); localStorage.setItem('clearspace-theme', t); }, theme);
+    await seedAuth(page);
+    for (const path of ['/projects/project-default', '/', '/team', '/about']) {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const vs = await axe(page);
+      expect(blocking(vs), `${path}\n${fmt(blocking(vs))}`).toEqual([]);
+    }
+    await page.evaluate(() => localStorage.setItem('board_view_mode', 'dashboard'));
+    await page.goto('/projects/project-default');
+    await expect(page.getByTestId('project-dashboard-grid')).toBeVisible();
+    const dash = await axe(page);
+    expect(blocking(dash), fmt(blocking(dash))).toEqual([]);
+    await page.getByTestId('navbar-avatar-btn').click();
+    const menu = await axe(page);
+    expect(blocking(menu), fmt(blocking(menu))).toEqual([]);
+  });
+}

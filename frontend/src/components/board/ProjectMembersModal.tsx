@@ -206,7 +206,7 @@ export default function ProjectMembersModal({
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
-                        transition: 'all 0.15s ease',
+                        transition: 'var(--transition-base)',
                       }}
                     >
                       {isIn && <Check size={14} style={{ color: '#ffffff' }} />}

@@ -132,7 +132,7 @@ export default function AiCharts({ logs, featureBreakdown }: AiChartsProps) {
                     height={barHeight}
                     rx="4"
                     fill={day.requests > 0 ? 'var(--accent)' : 'var(--surface-3)'}
-                    style={{ transition: 'all 0.3s ease' }}
+                    style={{ transition: 'fill var(--dur-base, 200ms) var(--ease-out, ease)' }}
                   />
                   {/* Cost Indicator Dot */}
                   {day.cost > 0 && (

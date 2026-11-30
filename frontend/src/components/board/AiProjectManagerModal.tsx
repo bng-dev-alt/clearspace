@@ -153,12 +153,11 @@ export default function AiProjectManagerModal({
   };
 
   return (
-    <div
+    <div data-legacy-modal
       style={{
         position: 'fixed',
         inset: 0,
         backgroundColor: 'rgba(3, 33, 71, 0.65)',
-        backdropFilter: 'blur(4px)',
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',
@@ -365,7 +364,7 @@ export default function AiProjectManagerModal({
                             backgroundColor: isSelected ? 'rgba(117, 57, 145, 0.04)' : 'var(--surface-1)',
                             border: `1px solid ${isSelected ? 'var(--purple-secondary)' : 'var(--border-color)'}`,
                             borderRadius: '8px',
-                            transition: 'all 0.15s ease',
+                            transition: 'var(--transition-base)',
                           }}
                           onClick={() => toggleSelectChange(change.id)}
                         >

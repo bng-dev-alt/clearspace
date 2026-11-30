@@ -88,3 +88,59 @@ test('phone: bar fits, menu reachable, no horizontal overflow', async ({ page })
   await page.getByTestId('navbar-burger').click();
   await expect(page.getByTestId('mobile-menu-notify-prefs')).toBeVisible();
 });
+
+test('palette (FINAL POLISH 1.1): Original by default, Flow chosen in the account menu with a swatch, independent of the theme, survives reload and sign-out / sign-in', async ({ page }) => {
+  await seed(page);
+  await page.goto('/projects/project-default');
+  await expect(page.locator('html')).not.toHaveAttribute('data-palette', /.+/);
+  await page.getByTestId('navbar-avatar-btn').click();
+  await expect(page.getByRole('menuitemradio', { name: 'Monograph Original' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('menu-palette-flow').locator('.palette-swatch')).toBeVisible();
+  await page.getByRole('menuitemradio', { name: 'Monograph Flow' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe('rgb(244, 244, 243)');                                         // Flowcraft --bg (light)
+  await page.keyboard.press('Escape');
+  await page.getByPlaceholder('Hledat karty...').focus();
+  expect(await page.getByPlaceholder('Hledat karty...').evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(42, 79, 196)');   // focus = Flowcraft --wire
+  await page.getByTestId('navbar-avatar-btn').click();
+  await page.getByRole('menuitemradio', { name: 'Tmavý' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(8, 8, 8)');   // Flowcraft --bg (dark)
+  // reload: no frame with the wrong palette -- the palette is applied by an inline script in <head>, before <body> is parsed
+  const htmlText = await (await page.request.get('/projects/project-default')).text();
+  const at = htmlText.indexOf("getItem('clearspace-palette')");
+  expect(at).toBeGreaterThan(-1);
+  expect(at).toBeLessThan(htmlText.indexOf('<body'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  // sign out and in again
+  await page.getByTestId('navbar-avatar-btn').click();
+  await page.getByRole('menuitem', { name: 'Odhlásit se' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.evaluate(() => localStorage.setItem('kanban_mock_session', JSON.stringify({ user: { id: 'e2e-user', email: 'e2e@clearspace.test', user_metadata: { display_name: 'E2E Tester' } }, access_token: 'mock-jwt-token-e2e-user' })));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // back to Original
+  await page.getByTestId('navbar-avatar-btn').click();
+  await page.getByRole('menuitemradio', { name: 'Monograph Original' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-palette', /.+/);
+});
+
+test('motion (FINAL POLISH 1.1): menus and panels use transform/opacity only; reduced motion turns everything off', async ({ page }) => {
+  await seed(page);
+  await page.goto('/projects/project-default');
+  await page.getByTestId('navbar-avatar-btn').click();
+  const anim = await page.getByTestId('navbar-dropdown').evaluate((el) => { const s = getComputedStyle(el); return `${s.animationName} ${s.animationDuration}`; });
+  expect(anim).toBe('mg-menu-in 0.16s');
+  // the shared transition token no longer animates "all" (layout properties)
+  const tb = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--transition-base'));
+  expect(tb).not.toMatch(/\ball\b/);
+  expect(tb).toContain('transform');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.keyboard.press('Escape');
+  await page.getByTestId('navbar-avatar-btn').click();
+  expect(await page.getByTestId('navbar-dropdown').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+});

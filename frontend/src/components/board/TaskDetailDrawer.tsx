@@ -435,7 +435,7 @@ export default function TaskDetailDrawer({
                 alignItems: 'center',
                 gap: '0.3rem',
                 boxShadow: mode === 'left' ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none',
-                transition: 'all 0.2s ease',
+                transition: 'var(--transition-base)',
               }}
               data-testid="mode-btn-left"
               aria-pressed={mode === 'left'}
@@ -461,7 +461,7 @@ export default function TaskDetailDrawer({
                 alignItems: 'center',
                 gap: '0.3rem',
                 boxShadow: mode === 'focused' ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none',
-                transition: 'all 0.2s ease',
+                transition: 'var(--transition-base)',
               }}
               data-testid="mode-btn-focused"
               aria-pressed={mode === 'focused'}
@@ -487,7 +487,7 @@ export default function TaskDetailDrawer({
                 alignItems: 'center',
                 gap: '0.3rem',
                 boxShadow: mode === 'right' ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none',
-                transition: 'all 0.2s ease',
+                transition: 'var(--transition-base)',
               }}
               data-testid="mode-btn-right"
               aria-pressed={mode === 'right'}
@@ -952,7 +952,7 @@ export default function TaskDetailDrawer({
                   className="ai-improve-btn"
                   onClick={handleImproveTask}
                   data-testid="ai-improve-btn"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', border: 'none', background: 'var(--purple-secondary)', color: '#ffffff', fontSize: '0.75rem', fontWeight: 700, padding: '0.45rem 0.95rem', borderRadius: '6px', cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', border: 'none', background: 'var(--purple-secondary)', color: '#ffffff', fontSize: '0.75rem', fontWeight: 700, padding: '0.45rem 0.95rem', borderRadius: '6px', cursor: 'pointer', transition: 'var(--transition-base)' }}
                 >
                   <Sparkles size={14} />
                   Vylepšit úkol

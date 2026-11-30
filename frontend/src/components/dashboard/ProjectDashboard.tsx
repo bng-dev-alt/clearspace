@@ -213,7 +213,7 @@ export default function ProjectDashboard() {
               display: 'flex',
               alignItems: 'center',
               gap: '1.5rem',
-              transition: 'all 0.2s ease-in-out',
+              transition: 'var(--transition-base)',
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.borderColor = 'var(--blue-primary)';
@@ -246,7 +246,7 @@ export default function ProjectDashboard() {
               display: 'flex',
               alignItems: 'center',
               gap: '1.5rem',
-              transition: 'all 0.2s ease-in-out',
+              transition: 'var(--transition-base)',
               position: 'relative',
               overflow: 'hidden'
             }}

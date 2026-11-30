@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, FoldHorizontal, UnfoldHorizontal, FoldVertical, UnfoldVertical, GripVertical, Plus, RotateCcw, Check, X, Pencil, Bookmark } from 'lucide-react';
 import {
   GRID_COLUMNS, MAX_ROWS, WIDGETS, clampH, clampW, moveTo, nudge, resize, setVisible, widgetSpec,
@@ -38,6 +38,36 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
   const resizing = useRef<{ key: WidgetKey; x: number; y: number; w: number; h: number } | null>(null);
   const catalogId = useId();
   const visible = layout.filter((p) => p.on);
+
+  // FINAL POLISH 1.1 (MicroCRM pattern): when the ORDER changes, every moved widget glides from its old place (FLIP, transform
+  // only, measured once per change -- no per-frame layout reads). Skipped while resizing (the span change is the feedback), for
+  // the widget being dragged, and under reduced motion.
+  const rects = useRef(new Map<string, { x: number; y: number }>());
+  const prevOrder = useRef('');
+  const orderKey = visible.map((p) => p.key).join(',');
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const els = Array.from(grid.querySelectorAll<HTMLElement>('[data-widget]'));
+    // grid-relative positions (not viewport): a scroll between two changes must not read as movement
+    const next = new Map<string, { x: number; y: number }>();
+    for (const el of els) next.set(el.dataset.widget!, { x: el.offsetLeft, y: el.offsetTop });
+    const reordered = prevOrder.current !== '' && prevOrder.current !== orderKey;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reordered && !reduce && !resizing.current && typeof Element.prototype.animate === 'function') {
+      for (const el of els) {
+        const k = el.dataset.widget!;
+        const a = rects.current.get(k), b = next.get(k)!;
+        if (!a || k === dragKey) continue;
+        const dx = a.x - b.x, dy = a.y - b.y;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      }
+    }
+    rects.current = next;
+    prevOrder.current = orderKey;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure on every layout change, animate only a new order
+  }, [layout]);
 
   const say = (msg: string) => setAnnounce(msg);
   const pos = (l: Placement[], key: WidgetKey) => l.filter((p) => p.on).findIndex((p) => p.key === key) + 1;

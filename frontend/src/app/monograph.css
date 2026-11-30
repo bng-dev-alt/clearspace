@@ -33,6 +33,8 @@ html[data-style="monograph"] {
   --font-serif: var(--font-display);
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --mg-rail-w: 64px;
+  /* FINAL POLISH 1.1: keyboard focus colour; Original = the accent (unchanged), Flow = Flowcraft's information blue */
+  --mg-focus: var(--accent);
 
   /* tvary: 0 / 2 / 4 px, bez kapslí */
   --radius-sm: 2px; --radius: 2px; --radius-md: 2px; --radius-button: 2px;
@@ -50,10 +52,17 @@ html[data-style="monograph"] {
   /* typografická škála: 11px mono štítky, 14px text */
   --text-xs: 0.6875rem; --text-sm: 0.75rem; --text-base: 0.875rem; --text-md: 0.875rem;
   --text-lg: 1.25rem; --text-xl: 1.5rem; --text-2xl: 2.25rem; --text-display: 3.25rem;
+  /* FINAL POLISH 1.1 motion (after Flowcraft Experiment B): standard curve for state changes, an entrance curve that settles
+     without overshoot, a short press step. The shared transition tokens list the PAINT/COMPOSITE properties only -- the old
+     `all 120ms` also animated width, padding and max-height on every hover (layout work each frame, a snappy jump). */
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --spring-transition: all 120ms cubic-bezier(0.2, 0, 0, 1);
-  --transition-base: all 120ms cubic-bezier(0.2, 0, 0, 1);
-  --dur-fast: 120ms; --dur-base: 200ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 90ms; --dur-fast: 150ms; --dur-base: 200ms; --dur-enter: 220ms; --dur-exit: 140ms;
+  --transition-base: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out),
+    fill var(--dur-fast) var(--ease-out), stroke var(--dur-fast) var(--ease-out);
+  --spring-transition: var(--transition-base);
 }
 
 /* ── Tokeny: světlý -- teplý papír, uhlový inkoust, oliva ── */
@@ -94,7 +103,7 @@ html[data-style="monograph"][data-theme="dark"] {
 /* ── Základ ───────────────────────────────────────── */
 html[data-style="monograph"] body { font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.5; background: var(--bg-page); color: var(--text); }
 html[data-style="monograph"] ::selection { background: var(--mg-olive); color: var(--bg-page); }
-html[data-style="monograph"] :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 0; }
+html[data-style="monograph"] :focus-visible { outline: 2px solid var(--mg-focus); outline-offset: 2px; border-radius: 0; }
 html[data-style="monograph"] :is(h1, h2, h3, .hero-title, .info-card-huge, .cs-empty-title, .cs-modal-title, .modal-title) {
   font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; font-weight: 600;
 }
@@ -215,7 +224,7 @@ html[data-style="monograph"][data-theme="dark"] button[style*="color: rgb(255, 2
 /* pole formulářů: jediné !important -- inline border z komponent by jinak nechal ohraničení pod 3:1 (WCAG 1.4.11) */
 html[data-style="monograph"] :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea) { border-color: var(--mg-input) !important; background-color: var(--surface); box-shadow: none; }
 html[data-style="monograph"] :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea):hover { border-color: var(--text-muted) !important; }
-html[data-style="monograph"] :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea):focus { border-color: var(--text) !important; box-shadow: none; outline: 2px solid var(--accent); outline-offset: 1px; }
+html[data-style="monograph"] :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea):focus { border-color: var(--text) !important; box-shadow: none; outline: 2px solid var(--mg-focus); outline-offset: 1px; }
 html[data-style="monograph"] :is(input[type='checkbox'], input[type='radio'], input[type='range']) { accent-color: var(--accent); }
 html[data-style="monograph"] :is(.form-input, .form-textarea, .cs-input, .toolbar-select, .toolbar-search-input, .form-select) { font-size: 0.875rem; }
 /* Phones: 16px on every field, same list as globals.css R10 (below 16px iOS Safari zooms the page on focus and never zooms back). */
@@ -237,7 +246,7 @@ html[data-style="monograph"] .column-card-count { background: transparent; color
 html[data-style="monograph"] .column-header-plus { color: var(--text); }
 html[data-style="monograph"] .card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 0; box-shadow: none; }
 html[data-style="monograph"] .card:hover { transform: none; box-shadow: none; border-color: var(--text-muted); border-left-color: var(--accent); }
-html[data-style="monograph"] .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html[data-style="monograph"] .card:focus-visible { outline: 2px solid var(--mg-focus); outline-offset: 2px; }
 html[data-style="monograph"] .card-title { font-weight: 600; letter-spacing: 0; }
 html[data-style="monograph"] .card-meta-tag { color: var(--accent); }
 html[data-style="monograph"] :is(.card-assignee-initials, .card-assignee-avatar, .member-avatar, .selected-assignee-badge .assignee-avatar) { background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--text) !important; border-radius: 0 !important; font-family: var(--font-mono); font-weight: 500; }
@@ -359,9 +368,9 @@ html[data-style="monograph"] .mi-page input[type='file']::file-selector-button:h
 }
 
 /* Viditelný fokus 2px oliva všude, i tam, kde komponenta má inline outline:none (avatar účtu, datum v dialogu). Odsazení řeší pravidla výš. */
-html[data-style="monograph"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-style: solid !important; outline-width: 2px !important; outline-color: var(--accent) !important; }
+html[data-style="monograph"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-style: solid !important; outline-width: 2px !important; outline-color: var(--mg-focus) !important; }
 /* pole data/času: fokus sedí na vnitřním segmentu (:focus-visible na <input> neplatí), prstenec proto z :focus-within */
-html[data-style="monograph"] input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']):focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+html[data-style="monograph"] input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']):focus-within { outline: 2px solid var(--mg-focus); outline-offset: 1px; }
 
 /* inline zaoblení z komponent (čipy, pilulky, panely) -> čtvercový tvar Monograph; 4px a 50% (tečky) zůstávají */
 html[data-style="monograph"] :is([style*='border-radius: 6px'], [style*='border-radius: 8px'], [style*='border-radius: 10px'], [style*='border-radius: 12px'], [style*='border-radius: 14px'], [style*='border-radius: 16px'], [style*='border-radius: 18px'], [style*='border-radius: 20px'], [style*='border-radius: 24px'], [style*='border-radius: 999px'], [style*='border-radius: 9999px']) { border-radius: 2px !important; }
@@ -382,4 +391,93 @@ html[data-style="monograph"] .mg-subtab { display: flex; flex-direction: column;
 html[data-style="monograph"] .mg-subtab .t { writing-mode: vertical-rl; transform: rotate(180deg); font: 500 10.5px var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; }
 @media (hover: hover) { html[data-style="monograph"] .mg-subtab:hover { background: var(--surface); color: var(--text); } }
 html[data-style="monograph"] .mg-subtab[aria-current='page'] { background: var(--bg-page); color: var(--text); box-shadow: inset 3px 0 0 var(--mg-olive); }
-html[data-style="monograph"] .mg-subtab:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+html[data-style="monograph"] .mg-subtab:focus-visible { outline: 2px solid var(--mg-focus); outline-offset: -3px; }
+
+/* ============================================================
+   FINAL POLISH 1.1 — palette "Monograph Flow" (opt-in: <html data-palette="flow">; Original = no attribute, the default).
+   Colour TOKENS ONLY, mapped from Flowcraft src/styles/tokens.css (Experiment B, c90fbad) -- same components, fonts, type,
+   layout and icons. Flowcraft roles: --ink = primary action and selection (monochrome), --wire = information and focus (blue),
+   --pass / --fail / --warn = semantic and small. Mapping (Flowcraft -> ClearSpace):
+     --bg -> --bg-page · --pane -> --surface(-1) · --inset -> --surface-2 · --chrome -> --mg-sunken (rail, sunken bars)
+     --line -> --border · --input -> --border-strong, --mg-input · --ink/-2/-3 -> --text / --text-secondary / --text-muted
+     --ink -> --accent (primary fill), --mg-rule · --wire -> --mg-olive (selection marks), --accent-text (links), focus ring
+     --wire-soft -> --accent-soft · --pass(-soft) -> --success(-soft) · --warn(-soft) -> --warning(-soft), --accent-yellow
+     --fail(-soft) -> --danger(-soft) · --scrim -> --overlay · --shadow-overlay -> --shadow-lg
+   Derived (no Flowcraft token exists): --surface-3 (hover step, one notch from --inset), --accent-hover.
+   ============================================================ */
+html[data-style="monograph"][data-palette="flow"][data-theme="light"] {
+  --bg-page: #f4f4f3; --surface: #ffffff; --surface-1: #ffffff; --surface-2: #efefee; --surface-3: #e6e6e5;
+  --surface-glass: #ffffff; --glass-bg: #ffffff; --glass-bg-2: #efefee; --hero-veil: #f4f4f3; --hero-card-glass: #ffffff;
+  --overlay: rgba(10, 10, 10, 0.42);
+  --border: #dedede; --border-strong: #858585;
+  --text: #111111; --text-secondary: #3a3a3a; --text-muted: #5c5c5c;
+  --accent: #111111; --accent-hover: #3a3a3a; --accent-soft: #e9eefb; --accent-ring: rgba(42, 79, 196, 0.35);
+  --accent-yellow: #8a5300; --text-on-accent: #ffffff;
+  --success: #1c6b37; --success-soft: #e7f2ea; --success-text: #1c6b37;
+  --warning: #8a5300; --warning-soft: #f8eedc; --warning-text: #8a5300;
+  --danger: #b3261e; --danger-soft: #fbebe9;
+  --accent-text: #2a4fc4;
+  --accent-rgb: 17, 17, 17; --accent-yellow-rgb: 138, 83, 0; --text-rgb: 17, 17, 17; --cream-rgb: 244, 244, 243;
+  --shadow-lg: 0 24px 48px -24px rgba(0, 0, 0, 0.32);
+  --mg-rule: #111111; --mg-olive: #2a4fc4; --mg-sunken: #ececeb; --mg-input: #858585; --mg-focus: #2a4fc4;
+  color-scheme: light;
+}
+html[data-style="monograph"][data-palette="flow"][data-theme="dark"] {
+  --bg-page: #080808; --surface: #121212; --surface-1: #121212; --surface-2: #1c1c1c; --surface-3: #242424;
+  --surface-glass: #121212; --glass-bg: #121212; --glass-bg-2: #1c1c1c; --hero-veil: #080808; --hero-card-glass: #121212;
+  --overlay: rgba(0, 0, 0, 0.66);
+  --border: #2c2c2c; --border-strong: #6b6b6b;
+  --text: #f5f5f5; --text-secondary: #cfcfcf; --text-muted: #a3a3a3;
+  --accent: #f5f5f5; --accent-hover: #cfcfcf; --accent-soft: #151d36; --accent-ring: rgba(142, 170, 255, 0.4);
+  --accent-yellow: #f2b44d; --text-on-accent: #080808;
+  --success: #5cc480; --success-soft: #0f2417; --success-text: #5cc480;
+  --warning: #f2b44d; --warning-soft: #2b1f0a; --warning-text: #f2b44d;
+  --danger: #ff8272; --danger-soft: #2d1411;
+  --accent-text: #8eaaff;
+  --accent-rgb: 245, 245, 245; --accent-yellow-rgb: 242, 180, 77; --text-rgb: 245, 245, 245; --cream-rgb: 245, 245, 245;
+  --shadow-lg: 0 24px 48px -20px rgba(0, 0, 0, 0.8);
+  --mg-rule: #f5f5f5; --mg-olive: #8eaaff; --mg-sunken: #0d0d0d; --mg-input: #6b6b6b; --mg-focus: #8eaaff;
+  color-scheme: dark;
+}
+
+/* ============================================================
+   FINAL POLISH 1.1 — motion refinement (Flowcraft Experiment B rules): transform + opacity only, 90-240 ms, ease-out or the
+   entrance curve, nothing tied to scroll. Text-bearing panels arrive by transform only (full contrast from the first frame);
+   opacity only for overlays, menus and scrims. Reduced motion: the existing rule above turns every animation and transition off.
+   ============================================================ */
+/* keyframes mg-menu-in / mg-view-in / mg-fade-in / mg-dialog-in live in globals.css (monograph.css holds no global at-rules) */
+/* menus and popovers open from their trigger */
+html[data-style="monograph"] :is(.profile-menu__panel, .notifications-panel, .multi-select-dropdown) { animation: mg-menu-in 160ms var(--ease-enter); transform-origin: top right; }
+/* dialogs: the scrim fades, the panel rises; no backdrop blur (no glass in Monograph, and a blurred full-screen layer repaints every frame) */
+html[data-style="monograph"] .cs-modal-overlay, html[data-style="monograph"] [data-legacy-modal] { backdrop-filter: none; -webkit-backdrop-filter: none; animation: mg-fade-in 180ms var(--ease-out); }
+html[data-style="monograph"] .cs-modal, html[data-style="monograph"] [data-legacy-modal] > div { animation: mg-dialog-in var(--dur-enter) var(--ease-enter); }
+html[data-style="monograph"] .modal-content { animation-duration: var(--dur-enter); animation-timing-function: var(--ease-enter); }
+/* switching a panel / view: the new content settles 6 px (Integration Center category, dashboard view, expandable sections) */
+html[data-style="monograph"] .ic-panel:not([hidden]) { animation: mg-view-in var(--dur-enter) var(--ease-enter); }
+html[data-style="monograph"] .dash-wrap, html[data-style="monograph"] .dash-catalog { animation: mg-view-in var(--dur-enter) var(--ease-enter); }
+html[data-style="monograph"] :is(.settings-details, .settings-explainer, .cs-details)[open] > :not(summary) { animation: mg-view-in 180ms var(--ease-enter); }
+html[data-style="monograph"] :is(.settings-details, .settings-explainer) > summary::before { transition: transform var(--dur-base) var(--ease-out); }
+/* side drawer (task detail): enters on the entrance curve, leaves a little faster than it came */
+html[data-style="monograph"] .drawer-content:not(.closing) { animation-duration: 260ms; animation-timing-function: var(--ease-enter); }
+html[data-style="monograph"] .drawer-content.closing, html[data-style="monograph"] .drawer-overlay.closing { animation-duration: 180ms; }
+/* buttons: hover steps 1 px up only with a fine pointer (no sticky hover on touch); press sinks quickly */
+html[data-style="monograph"] .cs-btn--primary:hover:not(:disabled) { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  html[data-style="monograph"] :is(.cs-btn--primary, .cs-btn--secondary):hover:not(:disabled) { transform: translateY(-1px); }
+}
+html[data-style="monograph"] .cs-btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); transition-duration: var(--dur-press); }
+/* menu rows and list rows: colour only */
+html[data-style="monograph"] .profile-menu__item { transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+/* dashboard edit mode: the dashed frames and the edit strip arrive, dragging fades the source, the drop target is outlined smoothly */
+html[data-style="monograph"] .dash-widget { transition: opacity var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
+html[data-style="monograph"] .dash-edit { animation: mg-menu-in 160ms var(--ease-enter); transform-origin: top; }
+html[data-style="monograph"] .dash-edit button { transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+html[data-style="monograph"] .dash-edit button:active:not(:disabled) { transform: scale(0.94); }
+/* kanban card details on hover: one calm curve instead of three mismatched timings */
+html[data-style="monograph"] .card-details { transition: max-height var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out) 40ms, margin var(--dur-base) var(--ease-out); }
+/* saved AI status: the error arrives instead of popping in */
+html[data-style="monograph"] .saved-ai-status__error { animation: mg-view-in 180ms var(--ease-enter); }
+/* the last `transition: all` rules of the base layer, and the hero collapse (a deliberate height animation on toggle only):
+   paint properties only, and a shorter collapse on the entrance curve so the board below is not pushed around for 420 ms */
+html[data-style="monograph"] :is(.checklist-delete-btn, .selected-assignee-badge) { transition: var(--transition-base); }
+html[data-style="monograph"] .app-hero { transition: grid-template-rows 260ms var(--ease-enter), padding 260ms var(--ease-enter), opacity var(--dur-base) var(--ease-out); }

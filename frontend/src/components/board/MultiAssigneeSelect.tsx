@@ -186,7 +186,7 @@ export default function MultiAssigneeSelect({
             borderRadius: '6px',
             cursor: 'pointer',
             color: 'var(--gray-text)',
-            transition: 'all 0.2s ease',
+            transition: 'var(--transition-base)',
           }}
           data-testid="multi-assignee-trigger"
         >
@@ -306,7 +306,7 @@ export default function MultiAssigneeSelect({
                         : 'transparent',
                       textAlign: 'left',
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
+                      transition: 'var(--transition-base)',
                     }}
                     data-testid={`dropdown-item-${member.id}`}
                   >

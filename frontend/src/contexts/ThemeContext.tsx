@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useCallback, useEffect, useState } from 'react';
-import { MONOGRAPH_ENABLED, STYLE_STORAGE_KEY, resolveDesignStyle, type DesignStyle } from '../lib/designStyle';
+import { MONOGRAPH_ENABLED, PALETTE_STORAGE_KEY, STYLE_STORAGE_KEY, resolveDesignStyle, resolvePalette, type DesignStyle, type Palette } from '../lib/designStyle';
 
 export type ThemeChoice = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -18,6 +18,9 @@ interface ThemeContextType {
   /** Designový styl (výchozí Monograph, viz lib/designStyle.ts). Jen s NEXT_PUBLIC_ENABLE_MONOGRAPH=0 vždy 'existing'. */
   designStyle: DesignStyle;
   setDesignStyle: (style: DesignStyle) => void;
+  /** FINAL POLISH 1.1: Monograph colour palette, independent of the theme. */
+  palette: Palette;
+  setPalette: (palette: Palette) => void;
 }
 
 // Bezpečná výchozí hodnota -> useTheme funguje i bez provideru (např. v testech,
@@ -28,6 +31,8 @@ const ThemeContext = createContext<ThemeContextType>({
   setTheme: () => {},
   designStyle: resolveDesignStyle(),
   setDesignStyle: () => {},
+  palette: 'original',
+  setPalette: () => {},
 });
 
 function systemPrefersDark(): boolean {
@@ -51,6 +56,14 @@ function apply(resolved: ResolvedTheme): void {
   });
 }
 
+function applyPalette(palette: Palette): void {
+  if (typeof document === 'undefined') return;
+  const el = document.documentElement;
+  // the palette exists only on top of Monograph (rollback build =0 has no palette)
+  if (MONOGRAPH_ENABLED && palette === 'flow') el.setAttribute('data-palette', 'flow');
+  else el.removeAttribute('data-palette');
+}
+
 function applyStyle(style: DesignStyle): void {
   if (typeof document === 'undefined') return;
   const el = document.documentElement;
@@ -65,6 +78,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
   // FP-06.03: a build-time constant (same on the server and the client) -> no hydration mismatch, no Classic frame before the effect
   const [designStyle, setDesignStyleState] = useState<DesignStyle>(() => resolveDesignStyle());
+  const [palette, setPaletteState] = useState<Palette>('original');
 
   // Načíst uloženou preferenci při startu
   useEffect(() => {
@@ -83,6 +97,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const style = resolveDesignStyle();
       setDesignStyleState(style);
       applyStyle(style);
+      const pal = resolvePalette(localStorage.getItem(PALETTE_STORAGE_KEY));
+      setPaletteState(pal);
+      applyPalette(pal);
     }
   }, []);
 
@@ -114,8 +131,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyStyle(style);
   }, []);
 
+  const setPalette = useCallback((next: Palette) => {
+    const pal = resolvePalette(next);
+    setPaletteState(pal);
+    try { localStorage.setItem(PALETTE_STORAGE_KEY, pal); } catch { /* storage unavailable: this visit only */ }
+    // switch without cross-fading every colour transition (same as a theme switch)
+    const el = document.documentElement;
+    el.classList.add('theme-switching');
+    applyPalette(pal);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => el.classList.remove('theme-switching')));
+  }, []);
+
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, designStyle, setDesignStyle }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, designStyle, setDesignStyle, palette, setPalette }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -130,5 +158,5 @@ export function useTheme() {
  * S NEXT_PUBLIC_ENABLE_MONOGRAPH=0 je skript znak po znaku stejný jako před Monographem.
  */
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='light'&&t!=='dark'&&t!=='system')t='${DEFAULT_THEME}';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
-const STYLE_SCRIPT = `(function(){document.documentElement.setAttribute('data-style','monograph');try{localStorage.removeItem('${STYLE_STORAGE_KEY}');}catch(e){}})();`;
+const STYLE_SCRIPT = `(function(){document.documentElement.setAttribute('data-style','monograph');try{localStorage.removeItem('${STYLE_STORAGE_KEY}');if(localStorage.getItem('${PALETTE_STORAGE_KEY}')==='flow')document.documentElement.setAttribute('data-palette','flow');}catch(e){}})();`;
 export const themeNoFlashScript = MONOGRAPH_ENABLED ? THEME_SCRIPT + STYLE_SCRIPT : THEME_SCRIPT;

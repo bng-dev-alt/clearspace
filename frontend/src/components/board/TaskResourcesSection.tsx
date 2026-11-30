@@ -167,7 +167,7 @@ export default function TaskResourcesSection({
           borderRadius: '8px',
           padding: '0.75rem',
           textAlign: 'center',
-          transition: 'all 0.2s ease',
+          transition: 'var(--transition-base)',
           cursor: 'pointer',
         }}
         onClick={() => fileInputRef.current?.click()}
@@ -306,12 +306,11 @@ export default function TaskResourcesSection({
 
       {/* Preview Modal */}
       {previewResource && (
-        <div
+        <div data-legacy-modal
           style={{
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(3, 33, 71, 0.65)',
-            backdropFilter: 'blur(4px)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',

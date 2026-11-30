@@ -473,7 +473,7 @@ export default function GenerateProjectModal({
                           fontSize: '0.8rem',
                           fontWeight: 700,
                           color: isSelected ? 'var(--purple-secondary)' : 'var(--dark-navy)',
-                          transition: 'all 0.2s',
+                          transition: 'var(--transition-base)',
                           boxShadow: isSelected ? '0 2px 8px var(--accent-soft)' : 'none',
                         }}
                         onMouseEnter={(e) => {
@@ -520,7 +520,7 @@ export default function GenerateProjectModal({
                           fontSize: '0.75rem',
                           fontWeight: 700,
                           color: isSelected ? 'var(--blue-primary)' : 'var(--gray-text)',
-                          transition: 'all 0.15s',
+                          transition: 'var(--transition-base)',
                         }}
                         data-testid={`stack-chip-${tech}`}
                       >
@@ -745,7 +745,7 @@ export default function GenerateProjectModal({
                         fontWeight: 700,
                         color: isActive ? 'var(--purple-secondary)' : 'var(--gray-text)',
                         cursor: 'pointer',
-                        transition: 'all 0.15s',
+                        transition: 'var(--transition-base)',
                       }}
                       data-testid={`preview-tab-${tab}`}
                     >

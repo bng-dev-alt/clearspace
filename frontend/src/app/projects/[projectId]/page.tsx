@@ -458,6 +458,16 @@ export default function ProjectBoardPage() {
     setSelectedCardColumnId(destColId);
   };
 
+  // FP-06.06: the rail's project layer links here from other pages; ?panel=intelligence opens Project Intelligence once.
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('panel') !== 'intelligence') return;
+    sp.delete('panel');
+    window.history.replaceState(null, '', window.location.pathname + (sp.toString() ? `?${sp}` : ''));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsIntelligenceOpen(true);
+  }, [projectId]);
+
   // Deep link from a notification / activity: /projects/<id>?task=<cardId> opens that task once loaded.
   const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
   useEffect(() => {

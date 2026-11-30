@@ -14,9 +14,10 @@ export const STYLE_STORAGE_KEY = 'clearspace-style';
 export const MONOGRAPH_ENABLED = process.env.NEXT_PUBLIC_ENABLE_MONOGRAPH !== '0';
 
 /**
- * Uložená hodnota -> efektivní styl. Příznak vypnutý = vždy stávající vzhled. Příznak zapnutý = Monograph, pokud uživatel výslovně
- * nezvolil 'existing' (výběr se ukládá doslova, takže uložená volba Classic se vždy respektuje; nový uživatel = Monograph).
+ * FINAL POLISH FP-06.03 (owner decision): Monograph is the ONLY user-facing design. A stored 'existing' (Classic) from earlier versions
+ * is ignored and removed (see STYLE_SCRIPT / ThemeProvider). Classic remains only as the internal build-time rollback
+ * (NEXT_PUBLIC_ENABLE_MONOGRAPH=0) and as the base layer monograph.css overrides -- it can no longer be chosen or activated by a user.
  */
-export function resolveDesignStyle(stored: string | null | undefined, enabled: boolean = MONOGRAPH_ENABLED): DesignStyle {
-  return enabled && stored !== 'existing' ? 'monograph' : 'existing';
+export function resolveDesignStyle(_stored?: string | null, enabled: boolean = MONOGRAPH_ENABLED): DesignStyle {
+  return enabled ? 'monograph' : 'existing';
 }

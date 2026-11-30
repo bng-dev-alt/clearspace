@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, CalendarClock } from 'lucide-react';
 
 export interface NavEntry {
   key: string;
@@ -36,12 +36,27 @@ export function buildGroups(items: NavEntry[]): Group[] {
   return groups.filter((g) => g.entries.length > 0);
 }
 
+/**
+ * FP-06.06 project layer: a quieter second layer under the numbered folder tabs, for the project you are in (on other pages the last
+ * opened one -- the same project "02 Board" opens). Only destinations that are otherwise two or more steps away from most pages:
+ * Porady (Meeting Intelligence) and Project Intelligence. Kalendář/Dashboard are one click away in the board's view switch and
+ * "Komunikace" depends on a per-project server switch the rail cannot know without a request, so neither is duplicated here.
+ */
+export interface RailProject {
+  id: string;
+  /** true = the page belongs to this project; false = the last opened project (named so in the labels) */
+  current: boolean;
+  meetingsActive: boolean;
+}
+
 export function MonographRail({
   items,
   onOpenIntelligence,
+  project,
 }: {
   items: NavEntry[];
   onOpenIntelligence?: () => void;
+  project?: RailProject | null;
 }) {
   const groups = buildGroups(items);
   return (
@@ -66,11 +81,26 @@ export function MonographRail({
             </Link>
           );
         })}
-        {onOpenIntelligence && (
-          <div className="mg-rail-foot">
-            <button type="button" onClick={onOpenIntelligence} aria-label="Project Intelligence" title="Project Intelligence" data-testid="rail-intelligence">
-              <Sparkles size={18} aria-hidden="true" />
-            </button>
+        {project && (
+          <div className="mg-sub" role="group" aria-label={project.current ? 'Tento projekt' : 'Naposledy otevřený projekt'} data-testid="rail-project-layer">
+            <span className="mg-sub__label" aria-hidden="true">Projekt</span>
+            <Link href={`/projects/${project.id}/meetings`} className="mg-subtab" aria-current={project.meetingsActive ? 'page' : undefined}
+              title={project.current ? 'Porady projektu' : 'Porady naposledy otevřeného projektu'} data-testid="rail-meetings">
+              <CalendarClock size={15} aria-hidden="true" />
+              <span className="t">Porady</span>
+            </Link>
+            {onOpenIntelligence ? (
+              <button type="button" className="mg-subtab" onClick={onOpenIntelligence} title="Project Intelligence (Cmd+I)" data-testid="rail-intelligence">
+                <Sparkles size={15} aria-hidden="true" />
+                <span className="t">Intel</span>
+              </button>
+            ) : (
+              <Link href={`/projects/${project.id}?panel=intelligence`} className="mg-subtab"
+                title={project.current ? 'Project Intelligence' : 'Project Intelligence naposledy otevřeného projektu'} data-testid="rail-intelligence">
+                <Sparkles size={15} aria-hidden="true" />
+                <span className="t">Intel</span>
+              </Link>
+            )}
           </div>
         )}
       </nav>
@@ -100,7 +130,7 @@ export function MonographBottomNav({
       })}
       {onOpenIntelligence && (
         <button type="button" onClick={onOpenIntelligence} data-testid="bottom-intelligence">
-          <span className="n" aria-hidden="true">✦</span>
+          <span className="n" aria-hidden="true"><Sparkles size={13} /></span>
           <span className="t">Intel</span>
         </button>
       )}

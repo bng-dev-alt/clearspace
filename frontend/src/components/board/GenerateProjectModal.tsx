@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { DialogFocus } from '../ui/useDialogFocus';
-import { X, Sparkles, Check, ChevronDown, ChevronUp, Cpu, Activity, ListChecks, AlertTriangle } from 'lucide-react';
+import { X, Sparkles, Check, ChevronDown, ChevronUp, Cpu, Activity, ListChecks, AlertTriangle, FolderKanban, CalendarDays, Users, ArrowRight, Clock3 } from 'lucide-react';
 import { aiClient } from '../../services/ai/aiClient';
 
 interface GeneratedTask {
@@ -43,12 +43,12 @@ interface GenerateProjectModalProps {
 }
 
 const AVAILABLE_PROJECT_TYPES = [
-  { id: 'Web App', label: '🌐 Web App' },
-  { id: 'SaaS', label: '☁ SaaS' },
-  { id: 'Mobile App', label: '📱 Mobile App' },
-  { id: 'AI Agent', label: '🤖 AI Agent' },
-  { id: 'API', label: '⚙ API' },
-  { id: 'Other', label: '✨ Jiný / Jiné' },
+  { id: 'Web App', label: 'Web App' },
+  { id: 'SaaS', label: 'SaaS' },
+  { id: 'Mobile App', label: 'Mobile App' },
+  { id: 'AI Agent', label: 'AI Agent' },
+  { id: 'API', label: 'API' },
+  { id: 'Other', label: 'Jiný / Jiné' },
 ];
 
 const AVAILABLE_STACKS = [
@@ -400,7 +400,7 @@ export default function GenerateProjectModal({
                   WebkitTextFillColor: 'transparent',
                 }}
               >
-                ✨ AI navrhuje architekturu projektu...
+                AI navrhuje architekturu projektu…
               </div>
               <p style={{ fontSize: '0.75rem', color: 'var(--gray-text)', textAlign: 'center', maxWidth: '300px', margin: 0 }}>
                 Generujeme sloupce, stack, časové odhady, checklisty a akceptační kritéria. Může to trvat až 30 sekund.
@@ -524,7 +524,7 @@ export default function GenerateProjectModal({
                         }}
                         data-testid={`stack-chip-${tech}`}
                       >
-                        {tech === 'Other' ? '✨ Jiný...' : tech}
+                        {tech === 'Other' ? 'Jiný…' : tech}
                       </div>
                     );
                   })}
@@ -725,10 +725,10 @@ export default function GenerateProjectModal({
                 {(['overview', 'architecture', 'workflow', 'backlog'] as const).map((tab) => {
                   const isActive = activeTab === tab;
                   const tabLabels = {
-                    overview: '📋 Přehled',
-                    architecture: '🏗 Architektura',
-                    workflow: '⚙ Workflow',
-                    backlog: `📦 Backlog (${generatedProject.tasks?.length || 0})`,
+                    overview: 'Přehled',
+                    architecture: 'Architektura',
+                    workflow: 'Workflow',
+                    backlog: `Backlog (${generatedProject.tasks?.length || 0})`,
                   };
                   return (
                     <button
@@ -783,7 +783,7 @@ export default function GenerateProjectModal({
                         justifyContent: 'center',
                       }}
                     >
-                      {generatedProject.icon || '🚀'}
+                      <FolderKanban size={22} aria-hidden="true" />
                     </div>
                     <div>
                       <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--dark-navy)', margin: 0 }}>
@@ -819,7 +819,7 @@ export default function GenerateProjectModal({
                   >
                     <h4 style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: '0.4rem', margin: 0, textTransform: 'uppercase' }}>
                       <Cpu size={14} />
-                      🤖 AI Recommendation
+                      <Sparkles size={14} aria-hidden="true" /> Doporučení AI
                     </h4>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -869,19 +869,19 @@ export default function GenerateProjectModal({
                     <div style={{ padding: '0.75rem', backgroundColor: 'var(--surface-2)', border: '1px solid var(--border-color)', borderRadius: '10px', textAlign: 'center' }}>
                       <div style={{ fontSize: '0.65rem', color: 'var(--gray-text)', fontWeight: 700, textTransform: 'uppercase' }}>Složitost</div>
                       <div style={{ fontSize: '0.9rem', color: 'var(--dark-navy)', fontWeight: 800, marginTop: '0.25rem' }}>
-                        {generatedProject.complexity === 'High' ? '🔴 Vysoká' : generatedProject.complexity === 'Medium' ? '🟡 Střední' : '🟢 Nízká'}
+                        Složitost: {generatedProject.complexity === 'High' ? 'vysoká' : generatedProject.complexity === 'Medium' ? 'střední' : 'nízká'}
                       </div>
                     </div>
                     <div style={{ padding: '0.75rem', backgroundColor: 'var(--surface-2)', border: '1px solid var(--border-color)', borderRadius: '10px', textAlign: 'center' }}>
                       <div style={{ fontSize: '0.65rem', color: 'var(--gray-text)', fontWeight: 700, textTransform: 'uppercase' }}>Doba realizace</div>
                       <div style={{ fontSize: '0.9rem', color: 'var(--dark-navy)', fontWeight: 800, marginTop: '0.25rem' }}>
-                        📅 {generatedProject.estimatedDuration || '4 týdny'}
+                        <CalendarDays size={13} aria-hidden="true" /> {generatedProject.estimatedDuration || '4 týdny'}
                       </div>
                     </div>
                     <div style={{ padding: '0.75rem', backgroundColor: 'var(--surface-2)', border: '1px solid var(--border-color)', borderRadius: '10px', textAlign: 'center' }}>
                       <div style={{ fontSize: '0.65rem', color: 'var(--gray-text)', fontWeight: 700, textTransform: 'uppercase' }}>Doporučený tým</div>
                       <div style={{ fontSize: '0.9rem', color: 'var(--dark-navy)', fontWeight: 800, marginTop: '0.25rem' }}>
-                        👥 {generatedProject.recommendedTeamSize || '2'} lidé
+                        <Users size={13} aria-hidden="true" /> {generatedProject.recommendedTeamSize || '2'} lidé
                       </div>
                     </div>
                   </div>
@@ -970,7 +970,7 @@ export default function GenerateProjectModal({
                               fontSize: '1.25rem',
                             }}
                           >
-                            ➔
+                            <ArrowRight size={18} aria-hidden="true" />
                           </span>
                         )}
                         <div
@@ -1080,11 +1080,11 @@ export default function GenerateProjectModal({
                               )}
                               {task.estimate && (
                                 <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--gray-text)', backgroundColor: 'var(--surface-2)', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
-                                  ⏱ {task.estimate}
+                                  <Clock3 size={11} aria-hidden="true" style={{ verticalAlign: '-1px' }} /> {task.estimate}
                                 </span>
                               )}
                               <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--blue-primary)', backgroundColor: 'var(--accent-soft)', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
-                                ⚙ {task.recommendedColumn}
+                                Sloupec: {task.recommendedColumn}
                               </span>
                               {isExpanded ? <ChevronUp size={16} color="var(--gray-text)" /> : <ChevronDown size={16} color="var(--gray-text)" />}
                             </div>
@@ -1136,7 +1136,7 @@ export default function GenerateProjectModal({
                                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginTop: '0.25rem' }}>
                                     {task.acceptanceCriteria.map((item, cidx) => (
                                       <div key={cidx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--dark-navy)' }}>
-                                        <span style={{ color: 'var(--purple-secondary)', fontWeight: 'bold' }}>✓</span>
+                                        <Check size={13} aria-hidden="true" style={{ color: 'var(--purple-secondary)', flex: 'none' }} />
                                         {item}
                                       </div>
                                     ))}

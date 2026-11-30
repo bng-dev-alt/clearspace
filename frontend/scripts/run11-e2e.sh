@@ -46,7 +46,7 @@ case "$MODE" in
     NEXT_PUBLIC_FORCE_DEMO=1 NEXT_PUBLIC_ENABLE_MONOGRAPH=1 bg ./node_modules/.bin/next dev -p 3492 -H 127.0.0.1
     wait_up http://127.0.0.1:3492/login
     PLAYWRIGHT_TEST_BASE_URL=http://127.0.0.1:3492 npx playwright test e2e/kanban.spec.ts e2e/reflow.spec.ts e2e/feature-updates.spec.ts \
-      e2e/ios-zoom.spec.ts e2e/a11y.spec.ts e2e/touch-tabs.spec.ts e2e/dashboard.spec.ts --workers=2 --retries=0 --reporter=list || RC=1
+      e2e/ios-zoom.spec.ts e2e/a11y.spec.ts e2e/touch-tabs.spec.ts e2e/dashboard.spec.ts e2e/header-nav.spec.ts --workers=2 --retries=0 --reporter=list || RC=1
     E2E_STYLE=monograph PLAYWRIGHT_TEST_BASE_URL=http://127.0.0.1:3492 npx playwright test e2e/monograph-style.spec.ts e2e/kanban.spec.ts \
       --workers=2 --retries=0 --reporter=list || RC=1;;
   hub)

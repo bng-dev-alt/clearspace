@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useConfirm } from '../ui/useConfirm';
 import CopyButton from '../ui/CopyButton';
 import Link from 'next/link';
-import { MessageSquare, Send, Plug } from 'lucide-react';
+import { MessageSquare, Send, Plug, Check } from 'lucide-react';
 import { ModalShell, Badge } from '../ui';
 import PairingBox from './PairingBox';
 import { DriveError } from '../../services/driveService';
@@ -146,7 +146,7 @@ export default function ProjectIntegrationsModal({ projectId, onClose }: Props) 
                 </div>
                 {justLinked === d.id && d.status !== 'pending' && (
                   <div className="hub-linked-ok" role="status" data-testid="hub-linked-ok">
-                    <strong>Propojeno ✓ {d.label}</strong>
+                    <strong><Check size={14} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Propojeno: {d.label}</strong>
                     <span>{d.provider === 'slack'
                       ? 'Aby sem ClearSpace mohl psát, musí být aplikace ClearSpace Projekty členem kanálu (v kanálu: /invite @ClearSpace Projekty). Ověříte to zkušební zprávou.'
                       : 'Bot je ve skupině. Zkušební zprávou ověříte, že mu Telegram dovolí psát.'}</span>

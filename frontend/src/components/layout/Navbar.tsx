@@ -9,8 +9,8 @@ import NotificationBell from '../collab/NotificationBell';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useTheme, ThemeChoice } from '../../contexts/ThemeContext';
 import { deriveInitials } from '../../services/workspaceService';
-import { LogOut, Sun, Moon, Monitor, Menu, X, Sparkles, Plus, LayoutGrid, CalendarDays, LayoutDashboard, Search, Link2 } from 'lucide-react';
-import { MONOGRAPH_ENABLED, type DesignStyle } from '../../lib/designStyle';
+import { LogOut, Sun, Moon, Monitor, Menu, X, Sparkles, Plus, LayoutGrid, CalendarDays, LayoutDashboard, Search, Link2, Bell, Check } from 'lucide-react';
+import { MONOGRAPH_ENABLED } from '../../lib/designStyle';
 import { MonographRail, MonographBottomNav, MonographSubNav, type NavEntry, type SubNavItem } from './MonographNav';
 
 // ThemeToggle component...
@@ -21,37 +21,10 @@ const THEME_OPTIONS: { value: ThemeChoice; Icon: typeof Sun; label: string }[] =
   { value: 'dark', Icon: Moon, label: 'Tmavý režim' },
 ];
 
-const STYLE_OPTIONS: { value: DesignStyle; label: string }[] = [
-  { value: 'existing', label: 'Classic' },
-  { value: 'monograph', label: 'Monograph' },
-];
-
-/** Výběr designového stylu. Chybí jen při NEXT_PUBLIC_ENABLE_MONOGRAPH=0; Monograph pak následuje přepínač motivu (světlý/tmavý). */
-function StyleToggle() {
-  const { designStyle, setDesignStyle } = useTheme();
-  return (
-    <div className="theme-toggle style-toggle" role="group" aria-label="Vzhled aplikace">
-      {STYLE_OPTIONS.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          className={`theme-toggle-btn ${designStyle === value ? 'active' : ''}`}
-          onClick={() => setDesignStyle(value)}
-          aria-pressed={designStyle === value}
-          data-testid={`style-${value}`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();
   return (
     <>
-    {MONOGRAPH_ENABLED && <StyleToggle />}
     <div className="theme-toggle" role="group" aria-label="Přepínač motivu">
       {THEME_OPTIONS.map(({ value, Icon, label }) => (
         <button
@@ -71,6 +44,97 @@ function ThemeToggle() {
     </>
   );
 }
+
+/**
+ * FP-06.02 profile menu: identity, real destinations only, appearance (Světlý / Tmavý / Podle systému), sign-out.
+ * WAI-ARIA menu button: Enter/Space/ArrowDown open on the first item, ArrowUp on the last; arrows, Home and End move; Escape and Tab
+ * close (Escape returns focus to the button); a click outside closes. Nothing here duplicates the bar.
+ */
+function ProfileMenu({ displayName, displayEmail, onLogout }: { displayName: string; displayEmail: string; onLogout: () => void }) {
+  const { theme, setTheme } = useTheme();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const focusAt = useRef<'first' | 'last'>('first');
+  useClickOutside(wrapRef as React.RefObject<HTMLElement | null>, () => setOpen(false));
+
+  const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
+  useEffect(() => {
+    if (!open) return;
+    const list = items();
+    (focusAt.current === 'last' ? list[list.length - 1] : list[0])?.focus();
+  }, [open]);
+
+  const close = (refocus: boolean) => { setOpen(false); if (refocus) btnRef.current?.focus(); };
+  const onMenuKey = (e: React.KeyboardEvent) => {
+    const list = items();
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    const go = (j: number) => { e.preventDefault(); list[(j + list.length) % list.length]?.focus(); };
+    if (e.key === 'ArrowDown') go(i + 1);
+    else if (e.key === 'ArrowUp') go(i - 1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(list.length - 1);
+    else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    else if (e.key === 'Tab') setOpen(false);
+  };
+  const onBtnKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); focusAt.current = e.key === 'ArrowUp' ? 'last' : 'first'; setOpen(true); }
+  };
+
+  return (
+    <div className="profile-menu" ref={wrapRef}>
+      <button
+        ref={btnRef}
+        type="button"
+        className="navbar-avatar"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="profile-menu"
+        aria-label={`Účet ${displayName}`}
+        onClick={() => { focusAt.current = 'first'; setOpen((v) => !v); }}
+        onKeyDown={onBtnKey}
+        data-testid="navbar-avatar-btn"
+      >
+        {deriveInitials(displayName)}
+      </button>
+      {open && (
+        <div id="profile-menu" ref={menuRef} className="profile-menu__panel" role="menu" aria-label="Účet a nastavení" onKeyDown={onMenuKey} data-testid="navbar-dropdown">
+          <div className="profile-menu__id" role="presentation">
+            <strong>{displayName}</strong>
+            {displayEmail && <span>{displayEmail}</span>}
+          </div>
+          <div className="profile-menu__group" role="group" aria-label="Nastavení">
+            <Link href="/settings?sekce=google" role="menuitem" tabIndex={-1} className="profile-menu__item" onClick={() => setOpen(false)} data-testid="navbar-settings-link">
+              <Link2 size={15} aria-hidden="true" /> Propojené účty
+            </Link>
+            <Link href="/settings?sekce=oznameni" role="menuitem" tabIndex={-1} className="profile-menu__item" onClick={() => setOpen(false)} data-testid="navbar-notify-prefs-link">
+              <Bell size={15} aria-hidden="true" /> Předvolby oznámení
+            </Link>
+          </div>
+          <div className="profile-menu__group" role="group" aria-labelledby="profile-menu-appearance">
+            <span id="profile-menu-appearance" className="profile-menu__label">Vzhled</span>
+            {MENU_THEME_ORDER.map((value) => { const Icon = THEME_OPTIONS.find((o) => o.value === value)!.Icon; return (
+              <button key={value} type="button" role="menuitemradio" aria-checked={theme === value} tabIndex={-1}
+                className="profile-menu__item" onClick={() => setTheme(value)} data-testid={`menu-theme-${value}`}>
+                <Icon size={15} aria-hidden="true" /> {MENU_THEME_LABEL[value]}
+                {theme === value && <Check size={14} aria-hidden="true" className="profile-menu__check" />}
+              </button>
+            ); })}
+          </div>
+          <div className="profile-menu__group">
+            <button type="button" role="menuitem" tabIndex={-1} className="profile-menu__item is-danger" onClick={() => { setOpen(false); onLogout(); }} data-testid="logout-btn">
+              <LogOut size={15} aria-hidden="true" /> Odhlásit se
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const MENU_THEME_LABEL: Record<ThemeChoice, string> = { light: 'Světlý', dark: 'Tmavý', system: 'Podle systému' };
+const MENU_THEME_ORDER: ThemeChoice[] = ['light', 'dark', 'system'];
 
 /**
  * Kontext boardu pro mobilní menu. Volitelný -- ostatní stránky renderují
@@ -95,8 +159,6 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const { designStyle } = useTheme();
   const isMonograph = MONOGRAPH_ENABLED && designStyle === 'monograph';
   const { profile, logout } = useAuth();
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
   const [lastProjectId, setLastProjectId] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuPanelRef = useRef<HTMLDivElement>(null);
@@ -109,9 +171,6 @@ export default function Navbar({ boardActions }: NavbarProps) {
     }
   }, [pathname]);
 
-  useClickOutside(dropdownRef as React.RefObject<HTMLElement | null>, () => {
-    setIsDropdownOpen(false);
-  });
 
   // Mobilní menu: Escape zavře, tělo se nescrolluje pod panelem, focus jde do panelu.
   useEffect(() => {
@@ -136,7 +195,6 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const closeMenu = () => setIsMenuOpen(false);
 
   const handleLogout = async () => {
-    setIsDropdownOpen(false);
     closeMenu();
     await logout();
     router.push('/login');
@@ -232,7 +290,13 @@ export default function Navbar({ boardActions }: NavbarProps) {
 
   return (
     <>
-    {isMonograph && <MonographRail items={navItems as NavEntry[]} onOpenIntelligence={boardActions?.onOpenIntelligence} />}
+    {isMonograph && (
+      <MonographRail
+        items={navItems as NavEntry[]}
+        onOpenIntelligence={boardActions?.onOpenIntelligence}
+        project={projectId ? { id: projectId, current: true, meetingsActive: pathname.includes('/meetings') } : lastProjectId ? { id: lastProjectId, current: false, meetingsActive: false } : null}
+      />
+    )}
     <header className="app-navbar">
       <div className="navbar-left">
         <Link href="/" className="navbar-logo" style={{ textDecoration: 'none', cursor: 'pointer' }}>
@@ -257,139 +321,20 @@ export default function Navbar({ boardActions }: NavbarProps) {
       </nav>
       )}
 
-      {/* Layout v CSS (ne inline), aby na něj dosáhly breakpointy -- na mobilu se skrývá do menu. */}
-      <div className="navbar-right" ref={dropdownRef}>
-        {boardActions?.onOpenSearch && (
-          <button
-            type="button"
-            onClick={boardActions.onOpenSearch}
-            title="Hledat (Cmd+K)"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              padding: '0.3rem 0.6rem',
-              backgroundColor: 'var(--surface-1)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '8px',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              color: 'var(--gray-text)',
-              cursor: 'pointer',
-            }}
-            className="navbar-search-btn"
-            data-testid="open-global-search-btn"
-          >
-            <Search size={14} />
-            <span
-              className="navbar-search-hint"
-              style={{ fontSize: '0.65rem', fontWeight: 800, padding: '0.05rem 0.3rem', borderRadius: '4px', backgroundColor: 'var(--bg-column)' }}
-            >
-              ⌘K
-            </span>
+      {/* FP-06.02: search (where the page has it) · notifications · account. Appearance lives in the account menu, not in the bar. */}
+      {boardActions?.onOpenSearch && (
+        <div className="navbar-search-slot">
+          <button type="button" onClick={boardActions.onOpenSearch} title="Hledat (Cmd+K)" aria-label="Hledat v projektu (Cmd+K)" className="navbar-search-btn" data-testid="open-global-search-btn">
+            <Search size={14} aria-hidden="true" />
+            <kbd className="navbar-search-hint" aria-hidden="true">⌘K</kbd>
           </button>
-        )}
-        {/* RUN 11: the AI model is a server setting (GEMINI_MODEL); the old picker here only wrote localStorage and changed nothing */}
-        <span className="navbar-appearance"><ThemeToggle /></span>
-        <button
-          type="button"
-          onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-          className="navbar-avatar"
-          style={{
-            cursor: 'pointer',
-            border: 'none',
-            outline: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'var(--spring-transition)',
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.filter = 'brightness(1.1)'}
-          onMouseLeave={(e) => e.currentTarget.style.filter = 'none'}
-          data-testid="navbar-avatar-btn"
-        >
-          {deriveInitials(displayName)}
-        </button>
-
-        {isDropdownOpen && (
-          <div
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: '2.5rem',
-              backgroundColor: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-              boxShadow: 'var(--shadow-lg)',
-              padding: '1rem',
-              minWidth: '220px',
-              zIndex: 100,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.75rem',
-              fontFamily: 'var(--font-sans)',
-            }}
-            data-testid="navbar-dropdown"
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--dark-navy)' }}>
-                {displayName}
-              </span>
-              <span style={{ fontSize: '0.7rem', color: 'var(--gray-text)', wordBreak: 'break-all' }}>
-                {displayEmail}
-              </span>
-            </div>
-
-            <div style={{ height: '1px', backgroundColor: 'var(--border-color)', margin: '0.25rem 0' }} />
-
-            {/* Classic < 1280 px: appearance moves here from the bar (D5), so the bar never overflows */}
-            <div className="navbar-dropdown-appearance" data-testid="navbar-dropdown-appearance">
-              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Vzhled a motiv</span>
-              <ThemeToggle />
-            </div>
-
-            <Link
-              href="/settings"
-              onClick={() => setIsDropdownOpen(false)}
-              style={{ padding: '0.4rem 0.5rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--dark-navy)', display: 'flex', alignItems: 'center', gap: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none' }}
-              data-testid="navbar-settings-link"
-            >
-              <Link2 size={14} />
-              Propojené účty
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              style={{
-                background: 'none',
-                border: 'none',
-                outline: 'none',
-                padding: '0.4rem 0.5rem',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                color: 'var(--danger)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                borderRadius: 'var(--radius-sm)',
-                width: '100%',
-                transition: 'background-color 0.2s ease',
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--danger-soft)'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-              data-testid="logout-btn"
-            >
-              <LogOut size={14} />
-              Odhlásit se
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Oznámení (RUN 01): viditelné na všech šířkách, mimo .navbar-right, které se na mobilu skrývá. */}
+        </div>
+      )}
+      {/* Oznámení (RUN 01): viditelné na všech šířkách. */}
       <NotificationBell />
+      <div className="navbar-right">
+        <ProfileMenu displayName={displayName} displayEmail={displayEmail} onLogout={handleLogout} />
+      </div>
 
       {/* --- Mobil: hamburger (viditelný jen pod 768px, řeší CSS) --- */}
       <button
@@ -508,7 +453,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
             )}
 
             <div className="mobile-menu-section">
-              <span className="mobile-menu-label">Motiv</span>
+              <span className="mobile-menu-label">Vzhled</span>
               <ThemeToggle />
             </div>
 
@@ -516,8 +461,11 @@ export default function Navbar({ boardActions }: NavbarProps) {
               <span className="mobile-menu-label">Profil</span>
               <span className="mobile-menu-name">{displayName}</span>
               {displayEmail && <span className="mobile-menu-email">{displayEmail}</span>}
-              <Link href="/settings" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-settings">
+              <Link href="/settings?sekce=google" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-settings">
                 <Link2 size={16} /> Propojené účty
+              </Link>
+              <Link href="/settings?sekce=oznameni" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-notify-prefs">
+                <Bell size={16} /> Předvolby oznámení
               </Link>
               <button
                 type="button"

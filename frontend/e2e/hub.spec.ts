@@ -143,7 +143,7 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
     await dest.getByTestId('hub-confirm').click();
     await expect(dest).toContainText('aktivní');
     // RUN 11 (#2, #8, #9): a clear success state with the next steps; Interaktivní stays off until the manager turns it on
-    await expect(dest.getByTestId('hub-linked-ok')).toContainText('Propojeno ✓');
+    await expect(dest.getByTestId('hub-linked-ok')).toContainText('Propojeno:');
     await expect(dest.getByTestId('hub-linked-ok')).toContainText('/invite @ClearSpace Projekty');
     await expect(dest.getByTestId('hub-linked-interactive')).toBeVisible();
     await expect(dest.getByTestId('hub-cap-notify')).toBeChecked();

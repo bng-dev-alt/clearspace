@@ -7,6 +7,9 @@ export type ThemeChoice = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'clearspace-theme';
+/** FP-06.03: Light for anyone without a saved choice; a saved light / dark / system is always kept. */
+export const DEFAULT_THEME: ThemeChoice = 'light';
+const isChoice = (v: string | null): v is ThemeChoice => v === 'light' || v === 'dark' || v === 'system';
 
 interface ThemeContextType {
   theme: ThemeChoice;
@@ -20,10 +23,10 @@ interface ThemeContextType {
 // Bezpečná výchozí hodnota -> useTheme funguje i bez provideru (např. v testech,
 // které renderují podstrom bez ThemeProvideru). V aplikaci je provider vždy v layoutu.
 const ThemeContext = createContext<ThemeContextType>({
-  theme: 'system',
+  theme: 'light',
   resolvedTheme: 'light',
   setTheme: () => {},
-  designStyle: 'existing',
+  designStyle: resolveDesignStyle(),
   setDesignStyle: () => {},
 });
 
@@ -58,13 +61,15 @@ function applyStyle(style: DesignStyle): void {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Inicializace bez čtení localStorage (SSR-safe); skutečná hodnota se
   // dorovná v useEffect. Bliknutí řeší no-flash skript v <head>.
-  const [theme, setThemeState] = useState<ThemeChoice>('system');
+  const [theme, setThemeState] = useState<ThemeChoice>(DEFAULT_THEME);
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
-  const [designStyle, setDesignStyleState] = useState<DesignStyle>('existing');
+  // FP-06.03: a build-time constant (same on the server and the client) -> no hydration mismatch, no Classic frame before the effect
+  const [designStyle, setDesignStyleState] = useState<DesignStyle>(() => resolveDesignStyle());
 
   // Načíst uloženou preferenci při startu
   useEffect(() => {
-    const stored = (localStorage.getItem(STORAGE_KEY) as ThemeChoice | null) || 'system';
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const stored: ThemeChoice = isChoice(raw) ? raw : DEFAULT_THEME;
     const res = resolve(stored);
     // Synchronizace React stavu s uloženou preferencí po mountu (vizuál řeší
     // no-flash skript v <head>, tady jen dorovnáváme stav pro přepínač).
@@ -73,7 +78,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setResolvedTheme(res);
     apply(res);
     if (MONOGRAPH_ENABLED) {
-      const style = resolveDesignStyle(localStorage.getItem(STYLE_STORAGE_KEY));
+      // FP-06.03: a stored Classic choice from an earlier version is migrated away (the head script already applied Monograph)
+      if (localStorage.getItem(STYLE_STORAGE_KEY) !== null) localStorage.removeItem(STYLE_STORAGE_KEY);
+      const style = resolveDesignStyle();
       setDesignStyleState(style);
       applyStyle(style);
     }
@@ -100,10 +107,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     apply(res);
   }, []);
 
-  const setDesignStyle = useCallback((next: DesignStyle) => {
-    const style = resolveDesignStyle(next);
+  // FP-06.03: kept for API compatibility; there is only one user-facing design, so nothing is stored.
+  const setDesignStyle = useCallback((_next: DesignStyle) => {
+    const style = resolveDesignStyle();
     setDesignStyleState(style);
-    localStorage.setItem(STYLE_STORAGE_KEY, style);
     applyStyle(style);
   }, []);
 
@@ -122,6 +129,6 @@ export function useTheme() {
  * Inline skript pro <head>, který nastaví data-theme (a pokud Monograph není vypnutý, i data-style) před prvním vykreslením.
  * S NEXT_PUBLIC_ENABLE_MONOGRAPH=0 je skript znak po znaku stejný jako před Monographem.
  */
-const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
-const STYLE_SCRIPT = `(function(){try{if(localStorage.getItem('${STYLE_STORAGE_KEY}')!=='existing')document.documentElement.setAttribute('data-style','monograph');}catch(e){}})();`;
+const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='light'&&t!=='dark'&&t!=='system')t='${DEFAULT_THEME}';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
+const STYLE_SCRIPT = `(function(){document.documentElement.setAttribute('data-style','monograph');try{localStorage.removeItem('${STYLE_STORAGE_KEY}');}catch(e){}})();`;
 export const themeNoFlashScript = MONOGRAPH_ENABLED ? THEME_SCRIPT + STYLE_SCRIPT : THEME_SCRIPT;

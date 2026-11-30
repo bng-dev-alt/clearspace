@@ -15,6 +15,9 @@ import {
   AlignLeft,
   AlignRight,
   Maximize2,
+  Sun,
+  Scale,
+  Mic,
 } from 'lucide-react';
 import type { Column } from '../../types/kanban';
 import {
@@ -412,7 +415,7 @@ export default function ProjectIntelligenceDrawer({
                   }}
                   data-testid="open-ai-daily-brief-btn"
                 >
-                  ☀️ Daily Brief
+                  <Sun size={15} aria-hidden="true" /> Daily Brief
                 </button>
               )}
 
@@ -439,7 +442,7 @@ export default function ProjectIntelligenceDrawer({
                   }}
                   data-testid="open-ai-capacity-planner-btn"
                 >
-                  ⚖️ Kapacity týmu
+                  <Scale size={15} aria-hidden="true" /> Kapacity týmu
                 </button>
               )}
             </div>
@@ -468,7 +471,7 @@ export default function ProjectIntelligenceDrawer({
                 }}
                 data-testid="open-ai-voice-copilot-btn"
               >
-                🎙️ AI Voice Copilot (Hlasové příkazy cs-CZ)
+                <Mic size={15} aria-hidden="true" /> AI Voice Copilot (hlasové příkazy cs-CZ)
               </button>
             )}
           </div>

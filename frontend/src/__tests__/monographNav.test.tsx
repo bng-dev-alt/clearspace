@@ -21,14 +21,22 @@ describe('Monograph navigace nad stejnými položkami jako klasická lišta', ()
   });
   it('rejstřík: skip link, aria-current na aktivní položce, každá destinace dosažitelná, Intelligence jako tlačítko', () => {
     const onIntel = vi.fn();
-    render(<MonographRail items={ITEMS} onOpenIntelligence={onIntel} />);
+    render(<MonographRail items={ITEMS} onOpenIntelligence={onIntel} project={{ id: 'p1', current: true, meetingsActive: false }} />);
     expect(screen.getByText('Přeskočit na obsah').getAttribute('href')).toBe('#mg-content');
     const nav = screen.getByRole('navigation', { name: 'Hlavní navigace' });
     const links = Array.from(nav.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/', '/projects/p1', '/team', '/ai-control-center']);
+    expect(links).toEqual(['/', '/projects/p1', '/team', '/ai-control-center', '/projects/p1/meetings']);   // FP-06.06: + project layer
     expect(nav.querySelector('[aria-current="page"]')?.textContent).toContain('Board');
-    screen.getByRole('button', { name: 'Project Intelligence' }).click();
+    screen.getByRole('button', { name: /Intel/ }).click();
     expect(onIntel).toHaveBeenCalledOnce();
+  });
+  it('FP-06.06: without a project there is no project layer; from another page Intel is a link to the last project', () => {
+    const { unmount } = render(<MonographRail items={ITEMS} />);
+    expect(screen.queryByTestId('rail-project-layer')).toBeNull();
+    unmount();
+    render(<MonographRail items={ITEMS} project={{ id: 'p1', current: false, meetingsActive: false }} />);
+    expect(screen.getByTestId('rail-project-layer').getAttribute('aria-label')).toBe('Naposledy otevřený projekt');
+    expect(screen.getByTestId('rail-intelligence').getAttribute('href')).toBe('/projects/p1?panel=intelligence');
   });
   it('spodní pruh má stejné cíle a bez Intelligence nevykreslí tlačítko navíc', () => {
     render(<MonographBottomNav items={ITEMS} />);

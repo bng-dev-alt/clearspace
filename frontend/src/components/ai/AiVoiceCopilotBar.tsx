@@ -274,7 +274,7 @@ export default function AiVoiceCopilotBar({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--dark-navy)' }}>
-                ⚡ {parsedAction.summary}
+                {parsedAction.summary}
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

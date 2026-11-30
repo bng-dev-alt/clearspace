@@ -235,7 +235,7 @@ export default function GenerateTasksModal({
         {isLoading && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem 1rem' }} data-testid="generate-loading">
             <div className="ai-spinner" style={{ width: '32px', height: '32px', borderWidth: '3px', marginBottom: '1rem' }} />
-            <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--purple-secondary)' }}>✨ AI právě navrhuje backlog...</span>
+            <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--purple-secondary)' }}>AI právě navrhuje backlog…</span>
           </div>
         )}
 
@@ -440,7 +440,7 @@ export default function GenerateTasksModal({
                       <div style={{ marginTop: '0.5rem', padding: '0.65rem', backgroundColor: 'var(--warning-soft)', border: '1px dashed #fef3c7', borderRadius: '6px', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--warning)', fontSize: '0.7rem', fontWeight: 700 }}>
                           <AlertTriangle size={14} />
-                          ⚠️ Úkol s tímto názvem již na boardu existuje.
+                          Úkol s tímto názvem již na boardu existuje.
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.1rem' }}>
                           <label style={{ fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '0.25rem', cursor: 'pointer', color: 'var(--text-secondary)' }}>

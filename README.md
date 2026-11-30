@@ -23,7 +23,7 @@ je uzavřená a integrace i placené služby má jen pilotní účet.
   (úkol ze zprávy, vlákno ↔ komentáře). Odchozí zprávy jdou přes frontu v databázi s plánovačem, opakováním a ochranou proti duplicitám.
 - **Project Intelligence:** přehled stavu projektu spočítaný z dat nástěnky a dotazy nad projektem s odkazy na zdroje.
 - **Přehled projektu:** přizpůsobitelný dashboard (widgety, rozložení na osobu a projekt), uložené výsledky AI bez opakovaného placeného volání.
-- **Vzhled:** design Monograph, světlý, tmavý nebo podle systému (v menu účtu), od telefonu po desktop.
+- **Vzhled:** design Monograph v paletě Original nebo Flow, světlý, tmavý nebo podle systému (v menu účtu), od telefonu po desktop.
 
 ## Stav ověření (zkráceně)
 | Oblast | Stav |
@@ -66,5 +66,7 @@ Prototyp (červenec 2026) má review ke každé iteraci (`NN_*_review.md`). Ří
 a rozhodnutí v `docs/runXX/`. Podrobné bezpečnostní a akceptační reporty jsou vědomě mimo veřejný repozitář.
 
 ## Stav repozitáře
-`main` odpovídá produkci (<https://clearspace.luffast.com>). Funkce jsou zmrazené (feature freeze V1) a další fáze jsou Product Training Hub
-a finální portfoliové vydání. Osobní portfoliový projekt bez licence k dalšímu šíření.
+`main` odpovídá produkci (<https://clearspace.luffast.com>, commit `d2e0d2d`, 30. 11. 2026). Funkce jsou zmrazené (feature freeze V1):
+design a funkce schválil vlastník, přidávají se jen opravy. Aplikace je omezený pilot, ne veřejně otevřená služba; čtyři otevřené podmínky
+před finálním vydáním jsou v [docs/ROADMAP.md](docs/ROADMAP.md) (oddíl Feature freeze). Další fáze je Product Training Hub BASIC, potom
+finální portfoliové vydání. Osobní portfoliový projekt bez licence k dalšímu šíření.

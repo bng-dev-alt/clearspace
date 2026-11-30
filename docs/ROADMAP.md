@@ -1,4 +1,4 @@
-# ClearSpace V1 – roadmapa (stav k 2026-11-30, aktualizováno ve Final Product Polish)
+# ClearSpace V1 – roadmapa (stav k 2026-11-30: FEATURE FREEZE V1 po Final Polish 1.1)
 
 | RUN | Téma | Stav | Odkaz |
 |---|---|---|---|
@@ -24,7 +24,7 @@
 | **09** | **Communication Hub – produkční release, etapa 1** (Slack + Telegram, osobní oznámení, pilot jen prezentační účet) | **HOTOVO 2026-11-28, tag `run09-complete`**: etapa 1 v produkci (`dpl_EfUg58JQ…`, pilot = prezentační účet), živá akceptace PASS; etapa 2 Gemini test PASS (6 req, ≤ 0,05 USD) a od 28. 11. **trvale aktivní** pro prezentační účet (40k tokenů/den, 2/min); 14 Gmail vláken obnoveno; credential cleanup; ADR rozdělení účtů | `docs/run09/README.md`, `ACCOUNTS_ADR.md` |
 | **10** | **Meeting Intelligence** (plánované/ad-hoc porady, pozvaní, Google Kalendář + Meet, živý přepis prohlížeč ⇄ Soniox s rezervací a dočasným klíčem, PI zdroj porad) | **v produkci s vypnutými přepínači** (`dpl_FZMYZjkv…`, migrace 1800); mock + DB + E2E + regrese PASS; **živá akceptace BLOCKED** (jediný owner block: Soniox/Gemini placený test, OAuth scope, relace s druhým účastníkem) | `docs/run10/README.md`, `OWNER_BLOCK.md` |
 | run10-live | RUN 10 živá akceptace + hardening (mikrofon, zrušení, stavy, kontrast) | hotovo 2026-11-28, zbývá Gemini část po obnově denního limitu | `docs/run10/ACCEPTANCE.md` |
-| freeze | **Feature freeze V1** | platí od RUN 10 (výjimky vlastníka: #15, #16 v RUN 11) | `docs/run10/README.md` §Handoff |
+| freeze | **Feature freeze V1** | platí od RUN 10 (výjimky vlastníka: #15, #16 v RUN 11, Final Product Polish, Final Polish 1.1); **od 2026-11-30 definitivní**: design a funkce schválené vlastníkem, žádné další funkce (viz oddíl Feature freeze níže) | `docs/run10/README.md` §Handoff, `docs/final-polish/` |
 | **11** | **Global UX/UI polish** – sdílené primitivy (potvrzení, kopírování, stavová hlášení, focus dialogů), pravdivé stavy (bez falešných přepínačů a hodnot), Propojené účty, porady v Classic, #15/#16, přístupnost, responzivita | viz `docs/run11/README.md` (stav nasazení a verdikt) | `docs/run11/` |
 | **12A / 12B / 12C** | Final Security & Architecture Audit (Fable) + konsolidované opravy | **12B v produkci 2026-11-28** (`dpl_FsT79nhE…`, kód `09fca2b`, migrace 1900, registrace dočasně vypnutá); **12C nezávislá verifikace hotová 2026-11-29**; **RUN 12 FINAL 2026-11-29**: migrace 2000 + 2100 (atomická kvóta úložiště) v produkci, TD-3 opraven, aplikace beze změny; registrace dál vypnutá; push a tagy čekají na závěrečné schválení vlastníka | `docs/run12/README.md` |
 | **13** | **Final Acceptance & Release Readiness** (víceuživatelská akceptace, Safari/WebKit, přístupnost, UX #23, kvóty) | **v produkci 2026-11-29** (`dpl_4Z3KnsjE…`, kód `0f5a105`, bez migrací), tag `run13-complete`; ruční akceptace hotová včetně VoiceOver, čeká fyzické potvrzení opravy záložek na iPadu, mikrofon na iPadu neověřen; podmínky před finálním vydáním v `docs/run13/README.md` | `docs/run13/README.md` |
@@ -32,8 +32,21 @@
 | **Final Polish 1.1** | Volitelná paleta Monograph Flow (z tokenů Flowcraftu), klidnější pohyb, větší nadpisy widgetů dashboardu | viz `docs/final-polish/POLISH_1.1.md` | `docs/final-polish/POLISH_1.1.md` |
 | **Final Product Polish** | Role sloupců v souhrnech (FP-01), perex veřejných stránek (FP-02), gitleaks (FP-04), bez emoji (FP-06.01), hlavička s menu účtu (FP-06.02), jen Monograph (FP-06.03), Dashboard 2.0 (FP-06.04), Integration Center (FP-06.05), projektová vrstva navigace (FP-06.06), ukládání výstupů AI (FP-06.07); FP-03 odloženo, FP-05 uzavřeno bez změny | viz `docs/final-polish/README.md` (stav nasazení v soukromém reportu) | `docs/final-polish/README.md` |
 | později (LATER, Final Polish 1.1) | **Stránka Tým:** soudržnější zarovnání a rozvržení na desktopu, lepší začlenění formuláře pro pozvání člena, další kontaktní údaje člena, detail člena inspirovaný MicroCRM | jen záznam, neimplementováno (rozhodnutí vlastníka) | `docs/final-polish/POLISH_1.1.md` |
-| další | **Product Training Hub BASIC** → **Final Release** (portfoliové vydání; omezený pilot, ne veřejný SaaS) | připraveno k zahájení | soukromý handoff RUN 13 |
+| další | **Product Training Hub BASIC** → **Final Release** (portfoliové vydání; omezený pilot, ne veřejný SaaS) | další velká fáze; zatím nezahájena | soukromý handoff RUN 13 |
 | později (LATER z RUN 07) | Plnohodnotní klienti chatu, kontakty, soukromé konverzace, celoworkspace indexace, historický import, hovory, zrcadlení souborů, autonomní AI odpovědi, další poskytovatelé (Teams, Discord, e-mail), volitelný ingest bot pro Telegram, přehled kanálů pro výběr (`channels:read`) | návrh | `docs/run07/DECISIONS.md` |
+
+## Feature freeze V1 (2026-11-30)
+* **Stav:** produkce `https://clearspace.luffast.com` = commit `d2e0d2d` (tagy `final-product-polish-complete`, `final-polish-1.1-complete`).
+  Vlastník schválil design i funkce aplikace. Do aplikace se nepřidávají žádné další funkce; povolené jsou jen opravy chyb a provozní údržba.
+* **Není to veřejné vydání.** Aplikace běží jako omezený pilot. Otevřené podmínky (release gates):
+  1. **Google OAuth v režimu Testing** (MUST před Final Release; týdenní obnova připojení, rozhodnutí o ověření aplikace u Googlu),
+  2. **TD-4** – soubory příloh zůstávají v úložišti po smazání projektu (MUST před otevřením registrace),
+  3. **živé ověření limitů Soniox** (limit útraty a souběhu v konzoli Soniox, MUST před registrací),
+  4. **fyzická akceptace na iPadu** (záložky, mikrofon a živý přepis).
+* **Odložený backlog (LATER, mimo freeze):** stránka Tým (kompozice, začlenění pozvánky, další kontaktní údaje člena, detail člena podle MicroCRM);
+  widgety dashboardu z RUN Final Polish (události Kalendáře, stav hubu, dokumenty, milníky); kontakt na `/portfolio` (FP-03, čeká na údaje);
+  dluh TD-7 až TD-10 v `docs/TECH_DEBT.md`; LATER z RUN 03–07 výše.
+* **Další fáze:** Product Training Hub BASIC (zatím nezahájena). Podklady: `README.md`, `ARCHITECTURE.md`, `docs/final-polish/`, `docs/training/`.
 
 ## Kandidáti po RUN 02 (z known limitations a provozních poznatků; bez závazku)
 * Webhooky Resend (stav *Delivered/Bounced* v `invitation_deliveries`) – dnes je znám jen „server převzal“.

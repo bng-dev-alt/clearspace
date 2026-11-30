@@ -258,6 +258,25 @@ export const meetingService = {
     return (data ?? []).map(mapMeeting);
   },
 
+  /** FP-06.04: the latest valid AI meeting summaries of the project (ONE query, for the dashboard; members read runs under RLS). */
+  async latestBriefs(projectId: string, limit = 3): Promise<Array<{ meetingId: string; summary: string; createdAt: string }>> {
+    requireSupabase();
+    const { data, error } = await supabase
+      .from('intelligence_runs')
+      .select('meeting_id, created_at, output')
+      .eq('project_id', projectId)
+      .eq('kind', 'meeting_brief')
+      .eq('status', 'succeeded')
+      .is('superseded_at', null)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) fail(error);
+    return (data ?? [])
+      .map((r) => r as { meeting_id: string | null; created_at: string; output: { summary?: unknown } | null })
+      .filter((r) => r.meeting_id && typeof r.output?.summary === 'string')
+      .map((r) => ({ meetingId: r.meeting_id as string, summary: r.output!.summary as string, createdAt: r.created_at }));
+  },
+
   /** Počet položek čekajících na rozhodnutí (proposed) podle porady; pro seznam. */
   async pendingCounts(projectId: string): Promise<Record<string, number>> {
     requireSupabase();

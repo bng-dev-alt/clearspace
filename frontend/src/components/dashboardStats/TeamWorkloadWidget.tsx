@@ -5,6 +5,8 @@ import { WorkloadEntry } from '../../lib/dashboardStats';
 import { EmptyState } from '../ui';
 
 interface TeamWorkloadWidgetProps {
+  /** FP-06.04: inside a dashboard widget frame (no own card, no own title) */
+  bare?: boolean;
   entries: WorkloadEntry[];
 }
 
@@ -20,15 +22,17 @@ const LEVEL_COLOR: Record<WorkloadEntry['level'], string> = {
   light: 'var(--text-muted)',
 };
 
-export default function TeamWorkloadWidget({ entries }: TeamWorkloadWidgetProps) {
+export default function TeamWorkloadWidget({ entries, bare = false }: TeamWorkloadWidgetProps) {
   const maxCount = Math.max(...entries.map((e) => e.assignedCount), 1);
 
   return (
-    <div className="cs-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+    <div className={bare ? 'dash-bare' : 'cs-card'} style={bare ? { display: 'flex', flexDirection: 'column', gap: '0.85rem', height: '100%' } : { padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      {!bare && (
+<div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
         <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text)' }}>Vytížení týmu</span>
         <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Otevřené úkoly na osobu (mimo Hotovo)</span>
       </div>
+      )}
 
       {entries.length === 0 ? (
         <EmptyState icon={<Users size={22} />} title="Žádní členové" description="Projekt zatím nemá žádné přiřazené členy." />

@@ -684,13 +684,14 @@ export default function ProjectBoardPage() {
         </div>
       )}
 
-      <StatsRow
+      {/* FP-06.04: the dashboard has its own (configurable) metric widgets -- no duplicate summary row above it */}
+      {viewMode !== 'dashboard' && <StatsRow
         totalTasks={totalTasks}
         inProgressCount={inProgressCount}
         completedCount={completedCount}
         blockedCount={blockedCount}
         onOpenIntelligence={() => setIsIntelligenceOpen(true)}
-      />
+      />}
 
       <div className="board-view-switch-row">
         <div className="view-switch" role="group" aria-label="Přepínač zobrazení">
@@ -739,8 +740,11 @@ export default function ProjectBoardPage() {
         <ProjectDashboardView
           projectId={projectId}
           projectName={project?.name || 'Tento projekt'}
-          columns={processedColumns}
+          columns={columns}
           teamMembers={teamMembers}
+          userId={user?.id ?? null}
+          onOpenCard={(_col, cardId) => openCardById(cardId)}
+          onOpenIntelligence={() => setIsIntelligenceOpen(true)}
         />
       ) : viewMode === 'calendar' ? (
         <ProjectCalendarView

@@ -1,5 +1,5 @@
 import type { Card, Column, ProjectActivityLog, TeamMember } from '../types/kanban';
-import { columnRole, doneNameMatcher, isDoneColumn, isDoneColumnName } from './projectIntelligence';
+import { columnRole, doneNameMatcher, dueDateKey, isDoneColumn, isDoneColumnName } from './projectIntelligence';
 
 /**
  * Dashboard statistiky -- stejná filozofie jako projectIntelligence.ts:
@@ -227,4 +227,53 @@ export function computeBurndown(
     dateLabel: d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }),
     remaining: Math.max(0, remaining[i]),
   }));
+}
+
+// ---------------- FP-06.04 dashboard widgets (deterministic, from board data only) ----------------
+
+export interface DeadlineItem { cardId: string; columnId: string; title: string; due: string; overdue: boolean; assignees: string[] }
+
+/** Open (not archived, not in a done column) tasks due within `days` days, plus the overdue ones first. `today` = YYYY-MM-DD. */
+export function computeDeadlines(columns: Column[], today: string, days = 14): DeadlineItem[] {
+  const until = new Date(`${today}T00:00:00Z`);
+  until.setUTCDate(until.getUTCDate() + days);
+  const limit = until.toISOString().slice(0, 10);
+  const out: DeadlineItem[] = [];
+  for (const col of columns) {
+    if (isDoneColumn(col)) continue;
+    for (const c of col.cards) {
+      const due = dueDateKey(c.dueDate);
+      if (c.archived || !due || due > limit) continue;
+      out.push({ cardId: c.id, columnId: col.id, title: c.title, due, overdue: due < today, assignees: (c.assignees ?? []).map((a) => a.fullName) });
+    }
+  }
+  return out.sort((a, b) => (a.due === b.due ? a.title.localeCompare(b.title, 'cs') : a.due < b.due ? -1 : 1));
+}
+
+export type StatusBucket = 'todo' | 'doing' | 'review' | 'done' | 'none';
+/** Active tasks by the semantic role of their column ('none' = column without a role). */
+export function computeStatusDistribution(columns: Column[]): Record<StatusBucket, number> {
+  const out: Record<StatusBucket, number> = { todo: 0, doing: 0, review: 0, done: 0, none: 0 };
+  for (const col of columns) {
+    const b: StatusBucket = columnRole(col) ?? 'none';
+    out[b] += col.cards.filter((c) => !c.archived).length;
+  }
+  return out;
+}
+
+/** Overdue open tasks (same rule as the health score). */
+export function countOverdue(columns: Column[], today: string): number {
+  return computeDeadlines(columns, today, 0).filter((d) => d.overdue).length;
+}
+
+/** Open tasks assigned to the member linked to this account (TeamMember.profileId). null = the account has no linked member here. */
+export function countMine(columns: Column[], teamMembers: TeamMember[], userId: string | null): number | null {
+  const me = userId ? teamMembers.find((m) => m.profileId === userId) : undefined;
+  if (!me) return null;
+  let n = 0;
+  for (const col of columns) {
+    if (isDoneColumn(col)) continue;
+    for (const c of col.cards) if (!c.archived && (c.assignees ?? []).some((a) => a.id === me.id)) n += 1;
+  }
+  return n;
 }

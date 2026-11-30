@@ -4,10 +4,12 @@ import { BurndownPoint } from '../../lib/dashboardStats';
 import { EmptyState } from '../ui';
 
 interface BurndownChartProps {
+  /** FP-06.04: inside a dashboard widget frame (no own card, no own title) */
+  bare?: boolean;
   points: BurndownPoint[];
 }
 
-export default function BurndownChart({ points }: BurndownChartProps) {
+export default function BurndownChart({ points, bare = false }: BurndownChartProps) {
   const maxRemaining = Math.max(...points.map((p) => p.remaining), 4);
   const n = Math.max(points.length - 1, 1);
   const hasAnyData = points.some((p) => p.remaining > 0);
@@ -22,11 +24,13 @@ export default function BurndownChart({ points }: BurndownChartProps) {
   const labelStep = points.length > 10 ? 2 : 1;
 
   return (
-    <div className="cs-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+    <div className={bare ? 'dash-bare' : 'cs-card'} style={bare ? { display: 'flex', flexDirection: 'column', gap: '0.85rem', height: '100%' } : { padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      {!bare && (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
         <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text)' }}>Burndown</span>
         <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Otevřené úkoly za posledních {points.length} dní</span>
       </div>
+      )}
 
       <div style={{ height: '140px', width: '100%', position: 'relative' }}>
         <svg style={{ width: '100%', height: '100%', overflow: 'visible' }}>

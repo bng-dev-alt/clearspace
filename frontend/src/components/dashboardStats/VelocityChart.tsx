@@ -4,20 +4,24 @@ import { VelocityPoint } from '../../lib/dashboardStats';
 import { EmptyState } from '../ui';
 
 interface VelocityChartProps {
+  /** FP-06.04: inside a dashboard widget frame (no own card, no own title) */
+  bare?: boolean;
   points: VelocityPoint[];
 }
 
-export default function VelocityChart({ points }: VelocityChartProps) {
+export default function VelocityChart({ points, bare = false }: VelocityChartProps) {
   const total = points.reduce((sum, p) => sum + p.completed, 0);
   const maxCompleted = Math.max(...points.map((p) => p.completed), 4);
   const n = Math.max(points.length - 1, 1);
 
   return (
-    <div className="cs-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+    <div className={bare ? 'dash-bare' : 'cs-card'} style={bare ? { display: 'flex', flexDirection: 'column', gap: '0.85rem', height: '100%' } : { padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      {!bare && (
+<div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
         <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text)' }}>Velocity</span>
         <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Dokončené úkoly za týden (posledních {points.length} týdnů)</span>
       </div>
+      )}
 
       <div style={{ height: '140px', width: '100%', position: 'relative' }}>
         <svg style={{ width: '100%', height: '100%', overflow: 'visible' }}>

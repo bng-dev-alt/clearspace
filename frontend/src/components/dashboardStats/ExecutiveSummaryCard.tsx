@@ -17,6 +17,8 @@ export interface DailyBriefData {
 }
 
 interface ExecutiveSummaryCardProps {
+  /** FP-06.04: inside a dashboard widget frame (no own card, no own title) */
+  bare?: boolean;
   columns: Column[];
   projectName: string;
 }
@@ -25,7 +27,7 @@ interface ExecutiveSummaryCardProps {
  * The same saved daily brief as AiDailyBriefModal (FP-06.07: one saved result per person and project, shared by both views). It is
  * never generated automatically on the dashboard: the saved brief is shown, "Vygenerovat" / "Aktualizovat brief" generate on request.
  */
-export default function ExecutiveSummaryCard({ columns: _columns, projectName: _projectName }: ExecutiveSummaryCardProps) {
+export default function ExecutiveSummaryCard({ columns: _columns, projectName: _projectName, bare = false }: ExecutiveSummaryCardProps) {
   const ai = useSavedAi<DailyBriefData>({
     feature: 'daily_brief', endpoint: '/api/ai/daily-brief', label: 'AI Daily Brief', projectId: null, body: {}, enabled: true,
   });
@@ -35,13 +37,15 @@ export default function ExecutiveSummaryCard({ columns: _columns, projectName: _
   const fetchBrief = ai.generate;
 
   return (
-    <div className="cs-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }} data-testid="executive-summary-card">
+    <div className={bare ? 'dash-bare' : 'cs-card'} style={bare ? { display: 'flex', flexDirection: 'column', gap: '0.85rem' } : { padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }} data-testid="executive-summary-card">
+      {!bare && (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <Sparkles size={16} style={{ color: 'var(--accent)' }} />
-          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text)' }}>AI Executive Summary</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text)' }}>Daily Brief</span>
         </div>
       </div>
+      )}
       {brief && (
         <SavedAiStatus meta={ai.meta} generating={ai.generating} error={ai.error} onRegenerate={fetchBrief}
           actionLabel="Aktualizovat brief" dateSensitive testId="executive-summary-status" />
@@ -50,7 +54,7 @@ export default function ExecutiveSummaryCard({ columns: _columns, projectName: _
       {!brief && !isLoading && !error && ai.phase !== 'checking' && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem', padding: '1rem 0' }}>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
-            Nechte AI shrnout stav projektu do pár vět -- priority, kapacita, doporučené kroky.
+            Zatím nemáte uložený denní přehled. AI ho na požádání shrne do pár vět: priority, kapacita, doporučené kroky.
           </span>
           <Button type="button" variant="primary" size="sm" onClick={fetchBrief} data-testid="generate-executive-summary-btn">
             <Sparkles size={13} />

@@ -3927,8 +3927,9 @@ html[data-style="monograph"] .saved-ai-status__action { border-radius: 0; border
 .dash-widget--bare { padding: 0; }
 .dash-widget--bare > .dash-widget__body { display: flex; }
 .dash-widget--bare > .dash-widget__body > .cs-metric { flex: 1; height: 100%; }
-.dash-widget__head { display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 0.8rem; }
-.dash-widget__title { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.dash-widget__head { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.85rem; min-width: 0; }
+/* FINAL POLISH 1.1: widget headings are the second level of the dashboard (after the page title), clearly above descriptions */
+.dash-widget__title { margin: 0; font-size: 0.95rem; font-weight: 700; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; text-wrap: balance; }
 .dash-widget__sub { font-size: 0.7rem; color: var(--text-secondary); }
 .dash-widget__body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .dash-bare { flex: 1; }
@@ -4026,7 +4027,15 @@ html[data-style="monograph"] .saved-ai-status__action { border-radius: 0; border
 @media (prefers-reduced-motion: reduce) { .dash-widget { transition: none; } }
 
 /* Monograph: square, ruled, mono labels (same language as .cs-metric) */
-html[data-style="monograph"] .dash-widget__title, html[data-style="monograph"] .dash-catalog__cat { font: 500 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+html[data-style="monograph"] .dash-catalog__cat { font: 500 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+/* FINAL POLISH 1.1 widget headings: Monograph display face like the other headings (16 px; Barlow Condensed reads compact, so
+   16 px sits between the 11 px mono descriptions and the 28-48 px metric figures), the same size and weight in all 17 widgets */
+html[data-style="monograph"] .dash-widget__title { font: 600 1rem/1.15 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--text); }
+html[data-style="monograph"] .dash-widget__sub { font-size: 0.7rem; line-height: 1.4; color: var(--text-secondary); }
+/* an empty-state title inside a widget must stay BELOW the widget heading (it was 18 px against an 11 px heading) */
+html[data-style="monograph"] .dash-grid .dash-widget .cs-empty-title { font: 600 0.875rem/1.25 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+html[data-style="monograph"] .dash-grid .dash-widget .cs-empty-desc { font-size: 0.8125rem; }
+@media (max-width: 700px) { html[data-style="monograph"] .dash-widget__title { font-size: 0.9375rem; } }
 html[data-style="monograph"] .dash-widget__sub, html[data-style="monograph"] .dash-list__date, html[data-style="monograph"] .dash-edit, html[data-style="monograph"] .dash-legend { font-family: var(--font-mono); }
 html[data-style="monograph"] .dash-health__score, html[data-style="monograph"] .dash-progress__pct { font-family: var(--font-display); font-weight: 600; font-size: 2.8rem; }
 html[data-style="monograph"] .dash-edit, html[data-style="monograph"] .dash-edit button, html[data-style="monograph"] .dash-catalog, html[data-style="monograph"] .dash-mi__pending { border-radius: 0; }

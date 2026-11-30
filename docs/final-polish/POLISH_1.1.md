@@ -62,6 +62,26 @@ popped in; several modals blurred the whole screen behind them; workload bars an
 
 Reduced motion: unchanged rule — every animation and transition off (audited: 0 elements with a transition on board and dashboard).
 
+## 3. Dashboard widget headings (owner's acceptance correction)
+The widget headings were 11 px mono labels (the same style as the descriptions under them), while an empty-state title inside a widget
+was 18 px display type, so the hierarchy read upside down. Now, in all 17 widgets and all four appearance combinations:
+
+| Element | Before | After |
+|---|---|---|
+| Widget heading (desktop) | 11 px IBM Plex Mono 500, uppercase | **16 px Barlow Condensed 600**, uppercase, line-height 1.15 |
+| Widget heading (≤ 700 px) | 11 px | **15 px** |
+| Description under the heading | 11.2 px IBM Plex Mono | unchanged (11.2 px) |
+| Empty-state title inside a widget | 18 px Barlow Condensed | 14 px IBM Plex Sans 600, secondary colour |
+| Metric figures / labels | 36 px / 11 px | unchanged |
+| Classic base (internal) | 13.6 px | 15.2 px |
+
+Measured in a real browser at 1920, 1440, 1280, 1024, 820 and 390 px with all 17 widgets shown and one widget at minimum width: one
+heading size per width, no clipping, no wrapped heading, no horizontal overflow.
+
+## LATER (owner, recorded only)
+Team page: more cohesive alignment and desktop composition; the member invitation form better integrated; more contact information per
+member; a member detail inspired by MicroCRM. Not implemented in this RUN.
+
 ## Verification
 Unit 1628/1628 · lint 0 errors · typecheck · build · bundle guard · `npm audit` 0 · demo E2E 153 + 57 (Chromium, WebKit desktop/iPad/
 iPhone) incl. palette persistence (reload, sign-out/in), focus colour, motion tokens and axe on Flow · hub + notifications 2/2 ·

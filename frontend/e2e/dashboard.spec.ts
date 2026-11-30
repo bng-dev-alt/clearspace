@@ -93,3 +93,29 @@ test('mobile: one column flow, no horizontal overflow, edit controls reachable',
   await expect(page.getByTestId('dash-remove-velocity')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test('typography (FINAL POLISH 1.1): every widget heading is 14-16 px, the same in all widgets, larger than its description and any empty-state title, never clipped', async ({ page }) => {
+  for (const [palette, theme] of [['original', 'light'], ['flow', 'dark']] as const) {
+    await page.addInitScript(([p, t]) => { localStorage.setItem('clearspace-palette', p); localStorage.setItem('clearspace-theme', t); }, [palette, theme]);
+    await seed(page);
+    await page.goto('/projects/project-default');
+    await expect(page.getByTestId('project-dashboard-grid')).toBeVisible();
+    const r = await page.evaluate(() => {
+      const px = (e: Element) => parseFloat(getComputedStyle(e).fontSize);
+      const heads = [...document.querySelectorAll('.dash-widget__title')];
+      return {
+        sizes: [...new Set(heads.map((h) => `${getComputedStyle(h).fontSize} ${getComputedStyle(h).fontWeight}`))],
+        min: Math.min(...heads.map(px)), max: Math.max(...heads.map(px)),
+        sub: Math.max(...[...document.querySelectorAll('.dash-widget__sub')].map(px)),
+        empty: Math.max(0, ...[...document.querySelectorAll('.dash-grid .cs-empty-title')].map(px)),
+        clipped: heads.filter((h) => h.scrollWidth > h.clientWidth + 1).length,
+      };
+    });
+    expect(r.sizes).toHaveLength(1);
+    expect(r.min).toBeGreaterThanOrEqual(14);
+    expect(r.max).toBeLessThanOrEqual(16);
+    expect(r.sub).toBeLessThan(r.min);
+    expect(r.empty).toBeLessThan(r.min);
+    expect(r.clipped).toBe(0);
+  }
+});

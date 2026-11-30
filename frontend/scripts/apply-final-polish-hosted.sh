@@ -86,8 +86,12 @@ echo "select format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated,
   || coalesce((select string_agg(format('GRANT EXECUTE ON FUNCTION %s TO %s;', p.oid::regprocedure, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(r.rolname) END), ' ')
      from aclexplode(p.proacl) a left join pg_roles r on r.oid = a.grantee where a.grantee = 0 or r.rolname in ('anon', 'authenticated', 'service_role')), '')
   from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f';" | ro > "$BK/replica-acl.sql"
-# table grants for anon/authenticated as in production (a plain restore keeps the dump's GRANTs; this makes the comparison exact)
-{ cat "$BK/replica-acl.sql"
+# table grants for anon/authenticated exactly as in production (the image grants everything to them by default; a restore does not revoke)
+echo "select format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated;', c.relname)
+  || coalesce((select string_agg(format('GRANT %s ON TABLE public.%I TO %I;', g.privilege_type, c.relname, g.grantee), ' ')
+     from information_schema.role_table_grants g where g.table_schema = 'public' and g.table_name = c.relname and g.grantee in ('anon', 'authenticated')), '')
+  from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'p');" | ro > "$BK/replica-table-acl.sql"
+{ cat "$BK/replica-acl.sql" "$BK/replica-table-acl.sql"
   echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;"
   echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated, service_role;"; } | rp supabase_admin -f - >/dev/null \
   || { echo "refusing: replica ACL alignment failed"; exit 2; }

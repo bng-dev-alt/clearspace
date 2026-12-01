@@ -96,6 +96,12 @@ scope, no new AI subscription, no AI that changes project data. Operational evid
 * Live AI answers in production were **not** exercised (no paid calls); they were verified locally against the fake model. Any broader access
   needs a separate owner decision.
 
+## Deployment
+Production since 2026-12-01: application commit `cf66e2a` (staged build → black-box checks 152/152 → promote → 152/152 on the domain).
+Migration **2400** applied before the promote after an encrypted backup and a rehearsal on a replica of production (apply, exact rollback,
+re-apply). Rollback of the application = promote the previous deployment (`d2e0d2d`); it ignores the additive migration, so no DB rollback is
+needed. No paid AI call was made in production.
+
 ## Verification
 Unit tests (`workspaceOverview`, `globalCalendar`, `assistant/core`, `ai/describeCleanup`, `routeInventory`, `monographNav`), the SQL harness
 (`91_workspace_assistant`), Playwright in demo mode (`header-nav.spec.ts`) and on the local stack with fake Gemini (`v12-workspace.spec.ts`),

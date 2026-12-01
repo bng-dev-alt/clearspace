@@ -4235,3 +4235,44 @@ html[data-style="monograph"] .dash-catalog__on { font-family: var(--font-mono); 
   .pl-table td[data-label] { display: flex; align-items: center; gap: 6px; }
   .pl-actions { position: absolute; top: 8px; right: 0; width: auto; }
 }
+
+/* V1.2 FP-12 global calendar: same grid as the project calendar; chips carry a kind icon + project tag (never colour alone). */
+.gc-main { padding: 0 3rem 3rem; max-width: 1600px; margin: 0 auto; width: 100%; }
+.gc-panel .calendar-nav { flex-wrap: wrap; justify-content: flex-end; }
+.gc-filters { align-items: flex-end; gap: 0.75rem 1rem; }
+.gc-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; border: 0; margin: 0; padding: 0; font-size: var(--text-sm, 0.75rem); }
+.gc-chip { --gc-hue: 40; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; min-height: 22px; padding: 2px 6px; border: 1px solid var(--border);
+  border-left: 3px solid hsl(var(--gc-hue) 45% 42%); background: var(--surface-2); color: var(--text); font-size: 0.6875rem; line-height: 1.2; text-align: left; cursor: pointer; }
+.gc-chip:hover { border-color: var(--accent); }
+.gc-chip:focus-visible { outline: 2px solid var(--mg-focus, var(--accent)); outline-offset: 1px; }
+.gc-chip__icon { flex: none; color: var(--text-muted); }
+.gc-chip__tag { flex: none; font-family: var(--font-mono, monospace); font-size: 0.625rem; letter-spacing: 0.04em; color: var(--text-secondary); }
+.gc-chip__time { flex: none; font-family: var(--font-mono, monospace); font-size: 0.625rem; color: var(--text-muted); }
+.gc-chip__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-chip--meeting { background: transparent; border-color: var(--text); }
+.gc-chip--linked { background: transparent; border-style: solid; }
+.gc-chip--personal { background: transparent; border-style: dashed; border-left: 3px solid var(--text-muted); }
+.gc-chip.is-done .gc-chip__title { text-decoration: line-through; color: var(--text-muted); }
+.gc-chip.is-deleted .gc-chip__title { text-decoration: line-through; color: var(--text-muted); }
+.gc-chip.is-overdue { border-color: var(--danger); }
+.gc-chip.is-overdue .gc-chip__icon { color: var(--danger); }
+.gc-chip--legend { width: auto; cursor: default; }
+.gc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.gc-more { border: 0; background: transparent; cursor: pointer; text-align: left; }
+.gc-more:hover { color: var(--text); text-decoration: underline; }
+.gc-weekgrid .calendar-day { min-height: 320px; }
+.gc-weekgrid .gc-chip__title { white-space: normal; }
+.gc-agenda { display: grid; }
+.gc-agenda__day { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.75rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--border); }
+.gc-agenda__day.is-today .gc-agenda__date { color: var(--accent); font-weight: 700; }
+.gc-agenda__date { margin: 0; font: 500 var(--text-sm, 0.75rem)/1.6 var(--font-mono, monospace); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+.gc-agenda__items { display: grid; gap: 4px; }
+.gc-agenda .gc-chip { min-height: 32px; font-size: 0.8125rem; }
+.gc-empty { padding: 2rem 1.5rem; color: var(--text-muted); }
+html[data-theme='dark'] .gc-chip { border-left-color: hsl(var(--gc-hue) 45% 62%); }
+@media (max-width: 760px) {
+  .gc-main { padding: 0 0.75rem 2rem; }
+  .gc-agenda__day { grid-template-columns: 1fr; gap: 0.35rem; padding: 0.75rem; }
+  .gc-filters .pl-select { flex: 1 1 45%; }
+  .gc-panel .calendar-header { flex-wrap: wrap; gap: 0.5rem; }
+}

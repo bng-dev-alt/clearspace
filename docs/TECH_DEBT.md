@@ -312,3 +312,14 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
 * **Informace (FP-16):** `/informace` is rendered after the client-side sign-in check (like every app page), so it needs JavaScript; the public
   `/about`, `/portfolio`, `/privacy` stay server-rendered and readable without JavaScript. In `next dev` the framework's dev badge covers the
   bottom-left rail utility (development only; production builds have no badge).
+
+## Demo refresh (2026-12-01)
+* **Description cleanup number guard (FP-14):** `describeCleanup.ts` compares numbers literally (`\d+(?:[.,:]\d+)*`), so a correct proposal that
+  rewrites `12.12.2026` as `12. 12. 2026` is rejected as "added numbers" (seen live in production; safe failure, original text kept).
+  Fix idea: normalise dates (d.m.yyyy with/without spaces) before the comparison; keep the strict rule for all other numbers.
+* **Assistant intent:** "porady tento týden" matches the `last_meeting` rule before `week`; the answer is the last meeting, not this week's list.
+* **Assistant facts:** task descriptions/comments are not part of the model facts (by design, privacy §3e) — "why is X blocked" cannot be answered.
+* **Meetings page without access:** `/projects/<foreign id>/meetings` renders an empty list with "Nová porada" instead of a no-access notice
+  (RLS returns nothing and an insert would be refused; UX only).
+* **Starter project:** an account with no projects gets "Vývoj MVP" automatically on the next load — moving all projects away from an
+  account (as in the demo refresh) creates one; order such operations seed-first.

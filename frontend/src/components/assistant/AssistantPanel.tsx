@@ -53,11 +53,12 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
-  const reload = useCallback(async (keepConversation: string | null) => {
+  /** `keepConversation` = show that one; null = the most recent; 'none' = refresh the list only and stay on an empty new conversation. */
+  const reload = useCallback(async (keepConversation: string | null | 'none') => {
     try {
       const r = await assistantService.recent();
       setConversations(r.conversations);
-      const id = keepConversation ?? r.conversations[0]?.id ?? null;
+      const id = keepConversation === 'none' ? null : keepConversation ?? r.conversations[0]?.id ?? null;
       setConversationId(id);
       setMessages(id ? r.messages.filter((m) => m.conversationId === id) : []);
       setHistoryError(null);
@@ -115,7 +116,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
     if (!conversationId) return;
     const ok = await confirm({ title: 'Smazat konverzaci', message: 'Konverzace se trvale smaže z vaší historie. Na data projektů to nemá vliv.', confirmLabel: 'Smazat konverzaci', danger: true });
     if (!ok) return;
-    try { await assistantService.clear(conversationId); newConversation(); await reload(null); } catch (e) { setError(e instanceof AssistantError ? e.message : 'Smazání se nepodařilo.'); }
+    try { await assistantService.clear(conversationId); newConversation(); await reload('none'); } catch (e) { setError(e instanceof AssistantError ? e.message : 'Smazání se nepodařilo.'); }
   };
   const clearAll = async () => {
     const ok = await confirm({ title: 'Smazat celou historii', message: 'Smažou se všechny vaše konverzace s asistentem. Na data projektů to nemá vliv.', confirmLabel: 'Smazat vše', danger: true });

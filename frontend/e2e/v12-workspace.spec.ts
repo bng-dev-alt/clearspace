@@ -72,7 +72,7 @@ test('assistant: anonymous 401, a foreign project 403, nothing of another user e
   expect((await describeReq(request, null, { text: 'x' })).status()).toBe(401);
   expect((await ask(request, A.token, { message: 'Stav projektu', projectId: PB })).status()).toBe(403);
   const before = await calls(request);
-  const r = await ask(request, A.token, { message: `Hoří nám někde termíny? A co ${NB}?` });
+  const r = await ask(request, A.token, { message: "Hoří nám někde termíny? A co Tajný?" });   // a name only Bob has: no match for Alice
   expect(r.status()).toBe(200);
   const j = await r.json();
   expect(j.answer.kind).toBe('deterministic');

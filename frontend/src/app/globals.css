@@ -4175,3 +4175,63 @@ html[data-style="monograph"] .dash-catalog__on { font-family: var(--font-mono); 
 @keyframes mg-view-in { from { transform: translateY(6px); } }
 @keyframes mg-fade-in { from { opacity: 0; } }
 @keyframes mg-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
+
+/* ============================================================
+   V1.2 Workspace Intelligence -- project list (FP-10). Tokens only (Monograph Original/Flow, light/dark); no new colours.
+   ============================================================ */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.pl-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin: 0 0 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.pl-search { position: relative; flex: 1 1 220px; max-width: 360px; display: flex; align-items: center; }
+.pl-search svg { position: absolute; left: 10px; color: var(--text-muted); pointer-events: none; }
+.pl-search input { padding-left: 30px; width: 100%; }
+.pl-select { display: flex; flex-direction: column; gap: 4px; font: 500 var(--text-xs, 0.6875rem)/1 var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.pl-select select { min-width: 11rem; text-transform: none; letter-spacing: 0; font-family: var(--font-sans, inherit); }
+.pl-viewswitch { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-button, 4px); overflow: hidden; }
+.pl-viewswitch button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; background: transparent; color: var(--text-muted);
+  font: 500 var(--text-xs, 0.6875rem)/1 var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.pl-viewswitch button + button { border-left: 1px solid var(--border-strong); }
+.pl-viewswitch button[aria-pressed='true'] { background: var(--text); color: var(--bg-page); }
+.pl-viewswitch button:focus-visible { outline: 2px solid var(--mg-focus, var(--accent)); outline-offset: -2px; }
+.pl-create { display: flex; gap: 0.5rem; margin-left: auto; }
+.pl-table { width: 100%; border-collapse: collapse; font-size: var(--text-base, 0.875rem); color: var(--text); }
+.pl-table thead th { text-align: left; padding: 0 12px 8px; border-bottom: 1px solid var(--text); font: 500 var(--text-xs, 0.6875rem)/1.2 var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.pl-table td, .pl-table tbody th { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; text-align: left; font-weight: 400; }
+.pl-row { cursor: pointer; transition: background-color var(--dur-fast, 150ms) var(--ease-out, ease); }
+@media (hover: hover) { .pl-row:hover { background: var(--surface); } }
+.pl-name a { color: var(--text); font-weight: 600; text-decoration: none; font-size: 0.9375rem; }
+.pl-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pl-name a:focus-visible { outline: 2px solid var(--mg-focus, var(--accent)); outline-offset: 2px; }
+.pl-created { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: var(--text-xs, 0.6875rem); }
+.pl-muted { color: var(--text-muted); font-size: var(--text-sm, 0.75rem); }
+.pl-mono { font-family: var(--font-mono, monospace); font-size: var(--text-sm, 0.75rem); }
+.pl-progress { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pl-progress__bar { width: 72px; height: 4px; background: var(--surface-2); display: inline-block; }
+.pl-progress__bar span { display: block; height: 100%; background: var(--accent); }
+.pl-progress__num { font-family: var(--font-mono, monospace); font-size: var(--text-sm, 0.75rem); min-width: 3.2em; }
+.pl-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--border); font-size: var(--text-sm, 0.75rem); white-space: nowrap; }
+.pl-status--healthy { color: var(--success, var(--accent)); }
+.pl-status--attention { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
+.pl-status--risk { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+.pl-status--nodata { color: var(--text-muted); border-style: dashed; }
+.pl-due { display: flex; flex-direction: column; gap: 2px; }
+.pl-due__date { font-family: var(--font-mono, monospace); font-size: var(--text-sm, 0.75rem); display: inline-flex; align-items: center; gap: 4px; }
+.pl-due__date.is-overdue { color: var(--danger); font-weight: 600; }
+.pl-due__label { font-size: var(--text-xs, 0.6875rem); }
+.pl-actions { width: 1%; white-space: nowrap; text-align: right; }
+.pl-icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-button, 4px); }
+.pl-icon-btn:hover { color: var(--danger); background: var(--danger-soft); }
+.pl-icon-btn:focus-visible { outline: 2px solid var(--mg-focus, var(--accent)); outline-offset: 1px; }
+.pl-tile-stats { display: flex; flex-direction: column; gap: 6px; margin-top: 0.5rem; }
+/* phones and narrow tablets: each project is a compact block instead of an unreadable table */
+@media (max-width: 760px) {
+  .pl-create { margin-left: 0; width: 100%; }
+  .pl-select { flex: 1 1 40%; }
+  .pl-select select { min-width: 0; width: 100%; }
+  .pl-table thead { display: none; }
+  .pl-table, .pl-table tbody, .pl-table tr, .pl-table td, .pl-table tbody th { display: block; width: 100%; }
+  .pl-row { position: relative; padding: 12px 40px 12px 0; border-bottom: 1px solid var(--border); }
+  .pl-table td, .pl-table tbody th { border: 0; padding: 3px 0; }
+  .pl-table td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 7.5rem; color: var(--text-muted); font: 500 var(--text-xs, 0.6875rem)/1 var(--font-mono, monospace); letter-spacing: 0.06em; text-transform: uppercase; }
+  .pl-table td[data-label] { display: flex; align-items: center; gap: 6px; }
+  .pl-actions { position: absolute; top: 8px; right: 0; width: auto; }
+}

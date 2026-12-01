@@ -1,17 +1,25 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { DialogFocus } from '../ui/useDialogFocus';
 import StatusMessage from '../ui/StatusMessage';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { Plus, Folder, ArrowRight, X, Clock, Trash2, Sparkles } from 'lucide-react';
+import { Plus, Folder, ArrowRight, X, Clock, Trash2, Sparkles, List, LayoutGrid, Search } from 'lucide-react';
 import Navbar from '../layout/Navbar';
 import { kanbanService, Project } from '../../services/kanbanService';
 import { useAuth } from '../../hooks/useAuth';
 import { EmptyState } from '../ui';
 import type { GenerateProjectResponse } from '../board/GenerateProjectModal';
-import { Card } from '../../types/kanban';
+import { Card, Column } from '../../types/kanban';
+import { supabase, hasSupabaseConfig } from '../../lib/supabase';
+import { computeProjectOverview, filterAndSort, loadOverviewBoards, type OverviewFilter, type OverviewSort, type ProjectOverview } from '../../lib/workspaceOverview';
+import { todayInTz } from '../../lib/intelligence/facts';
+import ProjectList, { DeadlineCell, ProgressCell, StatusTag } from './ProjectList';
+
+/** FP-10: the person's preferred overview (same mechanism as the board's view switch: a per-browser preference). */
+const VIEW_KEY = 'projects_view_mode';
+type ProjectsView = 'list' | 'tiles';
 
 // AI generátor projektu -- lazy load (těžký, otevírá se zřídka)
 const GenerateProjectModal = dynamic(() => import('../board/GenerateProjectModal'), { ssr: false });
@@ -28,6 +36,24 @@ export default function ProjectDashboard() {
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [error, setError] = useState('');
+  // FP-10: list (default) or tiles; search, filter and sort are shared by both views, so switching keeps them.
+  const [view, setView] = useState<ProjectsView>('list');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<OverviewFilter>('all');
+  const [sort, setSort] = useState<OverviewSort>('name');
+  const [boards, setBoards] = useState<Map<string, Column[]> | null>(null);
+  const [statsState, setStatsState] = useState<'loading' | 'ready' | 'error' | 'partial'>('loading');
+
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading a stored preference after hydration
+      if (localStorage.getItem(VIEW_KEY) === 'tiles') setView('tiles');
+    } catch { /* storage blocked: default view */ }
+  }, []);
+  const changeView = (v: ProjectsView) => {
+    setView(v);
+    try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked: the choice lasts for this visit */ }
+  };
 
   const handleGenerateProjectAccept = async (data: GenerateProjectResponse) => {
     if (!user) return;
@@ -130,6 +156,22 @@ export default function ProjectDashboard() {
       try {
         const data = await kanbanService.fetchProjects(user.id);
         setProjects(data);
+        setIsLoading(false);
+        // Statistics of ALL accessible projects in one batch (RLS decides what exists); demo mode reads the local boards.
+        try {
+          if (hasSupabaseConfig) {
+            const { boards: b, partial } = await loadOverviewBoards(supabase, data.map((p) => p.id));
+            setBoards(b);
+            setStatsState(partial ? 'partial' : 'ready');
+          } else {
+            const entries = await Promise.all(data.map(async (p) => [p.id, await kanbanService.fetchBoardData(p.id)] as const));
+            setBoards(new Map(entries));
+            setStatsState('ready');
+          }
+        } catch (err) {
+          console.error('Failed to load project statistics:', err);
+          setStatsState('error');
+        }
       } catch (err) {
         console.error('Failed to load projects:', err);
       } finally {
@@ -138,6 +180,18 @@ export default function ProjectDashboard() {
     }
     loadProjects();
   }, [user]);
+
+  const rows: ProjectOverview[] = useMemo(() => {
+    const today = todayInTz(new Date());
+    return projects.map((p) => computeProjectOverview(
+      { id: p.id, name: p.name, createdAt: p.created_at ?? null, ownerId: p.user_id ?? null }, boards?.get(p.id) ?? [], today));
+  }, [projects, boards]);
+  const statsReady = statsState === 'ready' || statsState === 'partial';
+  const visibleRows = useMemo(
+    () => filterAndSort(rows, { query, filter: statsReady ? filter : 'all', sort: statsReady ? sort : 'name', userId: user?.id ?? null }),
+    [rows, query, filter, sort, statsReady, user]
+  );
+  const byId = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,7 +253,54 @@ export default function ProjectDashboard() {
 
       {/* Mřížka projektů */}
       <main style={{ padding: '0 3rem 3rem 3rem', maxWidth: '1600px', margin: '0 auto', width: '100%' }}>
-        {/* Premium CTA Cards for Project Creation */}
+        <div className="pl-toolbar" role="search" aria-label="Hledání a řazení projektů">
+          <label className="pl-search">
+            <Search size={14} aria-hidden="true" />
+            <span className="sr-only">Hledat projekt</span>
+            <input type="search" className="cs-input" placeholder="Hledat projekt" value={query} onChange={(e) => setQuery(e.target.value)} data-testid="project-search" />
+          </label>
+          <label className="pl-select">
+            <span>Zobrazit</span>
+            <select className="cs-input" value={filter} onChange={(e) => setFilter(e.target.value as OverviewFilter)} disabled={!statsReady} data-testid="project-filter">
+              <option value="all">Všechny projekty</option>
+              <option value="attention">Vyžadují pozornost</option>
+              <option value="overdue">S úkoly po termínu</option>
+              <option value="owned">Které vlastním</option>
+            </select>
+          </label>
+          <label className="pl-select">
+            <span>Řadit</span>
+            <select className="cs-input" value={sort} onChange={(e) => setSort(e.target.value as OverviewSort)} disabled={!statsReady} data-testid="project-sort">
+              <option value="name">Podle názvu</option>
+              <option value="created">Nejnověji založené</option>
+              <option value="deadline">Nejbližší termín</option>
+              <option value="progress">Podle postupu</option>
+              <option value="activity">Poslední změna</option>
+            </select>
+          </label>
+          <div className="pl-viewswitch" role="group" aria-label="Zobrazení projektů">
+            <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')} data-testid="projects-view-list">
+              <List size={14} aria-hidden="true" /> Seznam
+            </button>
+            <button type="button" aria-pressed={view === 'tiles'} onClick={() => changeView('tiles')} data-testid="projects-view-tiles">
+              <LayoutGrid size={14} aria-hidden="true" /> Dlaždice
+            </button>
+          </div>
+          {view === 'list' && (
+            <div className="pl-create">
+              <button type="button" className="cs-btn cs-btn--secondary cs-btn--sm" onClick={() => setIsModalOpen(true)} data-testid="classic-new-project-cta">
+                <Plus size={14} aria-hidden="true" /> Nový projekt
+              </button>
+              <button type="button" className="cs-btn cs-btn--ghost cs-btn--sm" onClick={() => setIsGenerateModalOpen(true)} data-testid="ai-generate-project-cta">
+                <Sparkles size={14} aria-hidden="true" /> Vygenerovat s AI
+              </button>
+            </div>
+          )}
+        </div>
+        {statsState === 'error' && <StatusMessage kind="error" testId="project-stats-error">Statistiky projektů se nepodařilo načíst. Seznam projektů je úplný, čísla chybí.</StatusMessage>}
+        {statsState === 'partial' && <StatusMessage kind="info" testId="project-stats-partial">Projektů a úkolů je mnoho: statistiky vycházejí z prvních 5 000 úkolů a nemusí být úplné.</StatusMessage>}
+
+        {view === 'tiles' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
           {/* Card 1: Classic Creation */}
           <div
@@ -272,6 +373,8 @@ export default function ProjectDashboard() {
           </div>
         </div>
 
+        )}
+
         {isLoading ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem 0', color: 'var(--gray-text)', fontSize: '0.9rem', fontWeight: 600 }}>
             Načítání projektů...
@@ -280,11 +383,16 @@ export default function ProjectDashboard() {
           <EmptyState
             icon={<Folder size={28} />}
             title="Žádné projekty"
-            description="Zatím nemáte žádné projekty. Využijte možnosti výše pro vytvoření nového projektu."
+            description="Zatím nemáte žádné projekty. Vytvořte nový projekt tlačítkem výše."
           />
+        ) : visibleRows.length === 0 ? (
+          <EmptyState icon={<Search size={28} />} title="Nic neodpovídá" description="Žádný projekt neodpovídá hledání nebo filtru." />
+        ) : view === 'list' ? (
+          <ProjectList rows={visibleRows} statsReady={statsReady} canDelete={(r) => r.id !== 'project-default'}
+            onDelete={(r) => { const p = byId.get(r.id); if (p) { setDeleteError(null); setProjectToDelete(p); } }} />
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' }}>
-            {projects.map((project) => (
+            {visibleRows.map((row) => { const project = byId.get(row.id)!; return (
               <div
                 key={project.id}
                 onClick={() => router.push(`/projects/${project.id}`)}
@@ -326,6 +434,13 @@ export default function ProjectDashboard() {
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--dark-navy)', letterSpacing: '-0.015em' }}>
                     {project.name}
                   </h3>
+                  {statsReady && (
+                    <div className="pl-tile-stats" data-testid={`project-tile-stats-${row.id}`}>
+                      <StatusTag row={row} />
+                      <ProgressCell row={row} />
+                      <DeadlineCell row={row} />
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
@@ -339,7 +454,7 @@ export default function ProjectDashboard() {
                   </div>
                 </div>
               </div>
-            ))}
+            ); })}
           </div>
         )}
       </main>

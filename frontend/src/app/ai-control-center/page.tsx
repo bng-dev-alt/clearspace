@@ -101,9 +101,9 @@ export default function AiControlCenterPage() {
       </section>
 
       <main style={{
-        maxWidth: '1200px',
+        maxWidth: '1600px', // demo refresh: same column as the page heading
         margin: '0 auto',
-        padding: '0.5rem 1.5rem 3rem 1.5rem',
+        padding: '0.5rem var(--page-pad) 3rem var(--page-pad)',
         display: 'flex',
         flexDirection: 'column',
         gap: '2rem',

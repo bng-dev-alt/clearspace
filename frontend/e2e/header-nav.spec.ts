@@ -329,3 +329,24 @@ test('V1.2 FP-17: public and in-app information pages use one centred column (he
     }
   }
 });
+
+test('demo refresh: app pages share one centred column on wide screens (Porady, Tým, Propojené účty, AI Studio, Historie AI)', async ({ page }) => {
+  await seed(page);
+  const PAGES: [string, string][] = [['/', '.pl-main'], ['/calendar', '.gc-main'], ['/projects/project-default/meetings', '.mi-page'], ['/team', '.team-main'],
+    ['/settings', 'main.settings-page'], ['/ai-control-center', 'main[style*="max-width"]'], ['/ai-history', 'main[style*="max-width"]']];
+  for (const width of [2560, 1920, 1366, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [path, sel] of PAGES) {
+      await page.goto(path);
+      await expect(page.locator(sel).first()).toBeVisible();
+      const m = await page.locator(sel).first().evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const rail = document.querySelector('.mg-rail'); const x0 = rail && getComputedStyle(rail).display !== 'none' ? rail.getBoundingClientRect().right : 0;
+        return { left: r.left - x0, right: innerWidth - r.right, width: r.width, avail: innerWidth - x0, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      expect(Math.abs(m.left - m.right), `${path} @${width} centred (L ${m.left} / R ${m.right})`).toBeLessThanOrEqual(1);
+      expect(Math.round(m.width), `${path} @${width} column width`).toBe(Math.round(Math.min(1600, m.avail)));
+      expect(m.overflow, `${path} @${width} no horizontal scroll`).toBeLessThanOrEqual(0);
+    }
+  }
+});

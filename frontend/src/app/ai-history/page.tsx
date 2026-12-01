@@ -128,7 +128,7 @@ export default function AiHistoryPage() {
       </section>
 
       {/* Main Container */}
-      <main style={{ padding: '0.5rem 3rem 4rem 3rem', maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
+      <main style={{ padding: '0.5rem 3rem 4rem 3rem', maxWidth: '1600px', margin: '0 auto', width: '100%' }}>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.5rem' }}>
           <button

@@ -2895,7 +2895,7 @@ body {
    Team page (workspace members)
    ============================================================ */
 .team-main {
-  max-width: 1200px;
+  max-width: 1600px; /* demo refresh: same column as the page heading (was 1200px: content 200px inside the heading edge) */
   width: 100%;
   margin: 0 auto;
   padding: 0.5rem var(--page-pad) 3rem var(--page-pad);
@@ -4094,7 +4094,8 @@ html[data-style="monograph"] .navbar-bell { border-radius: 0; background: transp
 /* ============================================================
    FP-06.05 Integration Center: three categories side by side, the selected one managed below (wide desktop, stacked on phones)
    ============================================================ */
-.settings-page--center { max-width: calc(1200px + 6rem); }
+/* demo refresh: centred like the other app pages (the base .settings-page margin 0 pinned it to the rail on wide screens) */
+.settings-page--center { box-sizing: border-box; width: 100%; max-width: 1600px; margin-inline: auto; }
 .ic-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .ic-tile { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 0.95rem 1.05rem 0.85rem; text-align: left; font: inherit; color: var(--text);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; min-width: 0; }

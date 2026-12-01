@@ -66,7 +66,7 @@ test.beforeAll(async ({ request }) => {
 test('R6 column roles: an unusual column name set to "done" persists, survives reload, and the deterministic health follows it', async ({ page, request }) => {
   await loginUi(page);
   const before = (await ai(request, 'project-manager').then((r) => r.json())).parsed.healthScore as number;
-  await page.goto(`/projects/${PROJECT}`);
+  await page.goto(`/projects/${PROJECT}?view=board`);
   await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
   await expect(page.getByText('Zpožděná karta')).toBeVisible();
   await page.getByTestId(`column-menu-btn-${PROJECT}-c1`).click();
@@ -123,7 +123,7 @@ test('R6 brief freshness: a COMMENT-only change makes a brief stale (the databas
   expect(gen.status(), await gen.text()).toBe(200);
   await loginUi(page);
   const open = async () => {
-    await page.goto(`/projects/${PROJECT}`);
+    await page.goto(`/projects/${PROJECT}?view=board`);
     await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
     await page.keyboard.press('Control+i');
     await expect(page.getByTestId('project-intelligence-drawer')).toBeVisible();

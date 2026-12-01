@@ -22,8 +22,10 @@ je uzavřená a integrace i placené služby má jen pilotní účet.
 - **Oznámení a komunikační hub:** osobní oznámení do Slacku a Telegramu (přiřazení, termíny, zmínky); projekt propojený s kanálem nebo skupinou
   (úkol ze zprávy, vlákno ↔ komentáře). Odchozí zprávy jdou přes frontu v databázi s plánovačem, opakováním a ochranou proti duplicitám.
 - **Project Intelligence:** přehled stavu projektu spočítaný z dat nástěnky a dotazy nad projektem s odkazy na zdroje.
-- **Přehled projektu:** přizpůsobitelný dashboard (widgety, rozložení na osobu a projekt), uložené výsledky AI bez opakovaného placeného volání.
-- **Vzhled:** design Monograph v paletě Original nebo Flow, světlý, tmavý nebo podle systému (v menu účtu), od telefonu po desktop.
+- **Přehled projektu:** přizpůsobitelný přehled (widgety, rozložení na osobu a projekt), uložené výsledky AI bez opakovaného placeného volání.
+- **Práce s více projekty (V1.2):** seznam projektů s postupem, stavem a nejbližším termínem (i dlaždice), globální kalendář všech dostupných
+  projektů, AI asistent jen pro čtení (odpovědi z dat projektů s odkazy na zdroje) a úprava popisu úkolu pomocí AI s náhledem.
+- **Vzhled:** design Monograph v paletě Original nebo Flow, světlý, tmavý nebo podle systému (v menu účtu a v nástroji Vzhled), od telefonu po desktop.
 
 ## Stav ověření (zkráceně)
 | Oblast | Stav |
@@ -33,6 +35,7 @@ je uzavřená a integrace i placené služby má jen pilotní účet.
 | Slack a Telegram: osobní oznámení, propojení projektu | živý pilot, doručení ověřeno v produkci 28.–29. 11. 2026 |
 | Živý přepis porad | ověřen v pilotním testu 28. 11. 2026 v desktopovém Chrome; iPad jako záznamové zařízení neověřen |
 | AI analýza porad a Project Intelligence | živý pilot (limit 40 000 tokenů denně), ověřeno 28. 11. 2026 |
+| V1.2: AI asistent, úprava popisu pomocí AI | stejná pilotní cesta a limity; ověřeno lokálně proti falešnému modelu, živě v produkci zatím neověřeno (bez placených volání) |
 | Safari a iPad | emulace WebKitu v Playwrightu + ruční akceptace na iPadu |
 | Veřejná registrace | vypnutá; před otevřením zbývají evidované podmínky (např. TD-4 v [docs/TECH_DEBT.md](docs/TECH_DEBT.md)) |
 
@@ -66,7 +69,7 @@ Prototyp (červenec 2026) má review ke každé iteraci (`NN_*_review.md`). Ří
 a rozhodnutí v `docs/runXX/`. Podrobné bezpečnostní a akceptační reporty jsou vědomě mimo veřejný repozitář.
 
 ## Stav repozitáře
-`main` odpovídá produkci (<https://clearspace.luffast.com>, commit `d2e0d2d`, 30. 11. 2026). Funkce jsou zmrazené (feature freeze V1):
-design a funkce schválil vlastník, přidávají se jen opravy. Aplikace je omezený pilot, ne veřejně otevřená služba; čtyři otevřené podmínky
+`main` odpovídá produkci (<https://clearspace.luffast.com>). Po feature freeze V1 (30. 11. 2026) vlastník schválil jedno ohraničené rozšíření
+**V1.2 Workspace Intelligence** ([docs/v1.2/README.md](docs/v1.2/README.md)); poté platí freeze znovu: přidávají se jen opravy. Aplikace je omezený pilot, ne veřejně otevřená služba; čtyři otevřené podmínky
 před finálním vydáním jsou v [docs/ROADMAP.md](docs/ROADMAP.md) (oddíl Feature freeze). Další fáze je Product Training Hub BASIC, potom
 finální portfoliové vydání. Osobní portfoliový projekt bez licence k dalšímu šíření.

@@ -24,7 +24,7 @@ async function uiLogin(browser: Browser, who: string) {
   await page.locator('input[type="password"]').first().fill(PW);
   await page.getByRole('button', { name: 'Přihlásit se' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.goto(`/projects/${P}`);
+  await page.goto(`/projects/${P}?view=board`);
   await page.getByTestId('project-files-btn').click();
   return { ctx, page };
 }

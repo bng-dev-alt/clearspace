@@ -124,7 +124,7 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
 
   await test.step('Project → Integrace: Slack channel via code, confirmed by the owner', async () => {
     await ctl(request, 'slack-channel', { team: 'T0HUB0001', id: CH });
-    await a.page.goto(`/projects/${P}`);
+    await a.page.goto(`/projects/${P}?view=board`);
     await a.page.getByTestId('project-integrations-btn').click();
     await expect(modal()).toBeVisible();
     await modal().getByTestId('hub-connect-slack').click();
@@ -220,7 +220,7 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
     const conf = (await messages(request)).telegram.at(-1);
     expect(conf.text).toContain('Vytvořen úkol v ClearSpace');
     await tg(request, tgMsg(GROUP, TG_USER, 'Firma potvrzena na 9:00', { reply_to_message: { message_id: conf.messageId, from: { id: 200000002, is_bot: true, username: BOT } } }));
-    await a.page.goto(`/projects/${P}`);
+    await a.page.goto(`/projects/${P}?view=board`);
     await expect(a.page.getByText('Objednat stěhovací firmu')).toBeVisible();
     await a.page.getByTitle('Aktivita projektu').click();
     await a.page.getByTestId('activity-tab-communication').click();
@@ -239,7 +239,7 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
 
   await test.step('member (phone, dark): read-only integrations, no connect buttons, no overflow', async () => {
     const b = await login(browser, B, { width: 375, height: 812 }, MEMBER_SCHEME);
-    await b.page.goto(`/projects/${P}`);
+    await b.page.goto(`/projects/${P}?view=board`);
     await b.page.getByTestId('project-integrations-btn').click();
     const m = b.page.getByTestId('hub-integrations-modal');
     await expect(m.getByTestId('hub-destination-telegram')).toContainText('aktivní');
@@ -253,7 +253,7 @@ test(`Communication hub (${STYLE}): Slack install, channel + group linking, capa
   });
 
   await test.step('disconnect: the group goes away at once', async () => {
-    await a.page.goto(`/projects/${P}`);
+    await a.page.goto(`/projects/${P}?view=board`);
     await a.page.getByTestId('project-integrations-btn').click();
     const dest = modal().getByTestId('hub-destination-telegram');
     await dest.getByTestId('hub-remove').click();

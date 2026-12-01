@@ -70,7 +70,7 @@ test('production: invitation -> signed-in invitee accepts -> project access, liv
     await uiLogin(pageB, B_EMAIL);
 
     // the members dialog shows the pending invitation
-    await pageA.goto(`/projects/${P}`);
+    await pageA.goto(`/projects/${P}?view=board`);
     await pageA.getByTestId('toolbar-manage-team-btn').click();
     await expect(pageA.getByText(B_EMAIL)).toBeVisible();
     await pageA.getByTestId('project-team-done-btn').click();
@@ -84,7 +84,7 @@ test('production: invitation -> signed-in invitee accepts -> project access, liv
     await expect(pageB.getByTestId('accept-invite-success')).toBeVisible();
 
     // project access
-    await pageB.goto(`/projects/${P}`);
+    await pageB.goto(`/projects/${P}?view=board`);
     await expect(pageB.locator('[data-testid^="card-"]', { hasText: 'Úvodní úkol' })).toBeVisible();
     // live update A -> B, no reload
     expect((await rest(request, 'POST', '/rest/v1/cards', A.token, { id: `${P}-k2`, column_id: `${P}-a`, title: 'Živě přidaný úkol' })).status).toBe(201);

@@ -1,4 +1,4 @@
-# ClearSpace V1 – roadmapa (stav k 2026-11-30: FEATURE FREEZE V1 po Final Polish 1.1)
+# ClearSpace V1 – roadmapa (stav k 2026-12-01: V1.2 Workspace Intelligence, potom znovu FEATURE FREEZE)
 
 | RUN | Téma | Stav | Odkaz |
 |---|---|---|---|
@@ -31,9 +31,16 @@
 | **Portfolio MINI** | Veřejná případová studie `/portfolio` (úrovně ověření, 8 snímků a video ze syntetického stacku), README, ARCHITECTURE, STORY, `/about` bez výzvy k registraci | **hotovo 2026-11-29** (bez migrací, bez změny konfigurace) | `docs/portfolio/README.md` |
 | **Final Polish 1.1** | Volitelná paleta Monograph Flow (z tokenů Flowcraftu), klidnější pohyb, větší nadpisy widgetů dashboardu | viz `docs/final-polish/POLISH_1.1.md` | `docs/final-polish/POLISH_1.1.md` |
 | **Final Product Polish** | Role sloupců v souhrnech (FP-01), perex veřejných stránek (FP-02), gitleaks (FP-04), bez emoji (FP-06.01), hlavička s menu účtu (FP-06.02), jen Monograph (FP-06.03), Dashboard 2.0 (FP-06.04), Integration Center (FP-06.05), projektová vrstva navigace (FP-06.06), ukládání výstupů AI (FP-06.07); FP-03 odloženo, FP-05 uzavřeno bez změny | viz `docs/final-polish/README.md` (stav nasazení v soukromém reportu) | `docs/final-polish/README.md` |
+| **V1.2** | **Workspace Intelligence** – výslovně schválené ohraničené rozšíření po freeze: zjednodušený rejstřík (4 sekce + nástroje), seznam / dlaždice projektů, globální kalendář, globální AI asistent BASIC (jen čtení), úprava popisu úkolu pomocí AI, záložky projektu Přehled · Board · Kalendář · Porady; migrace 2400 | stav nasazení v soukromém reportu; AI jen ve stávajícím pilotu | `docs/v1.2/README.md` |
+| později (LATER, V1.2) | Assistant: rozpoznání otázek i v angličtině nad rámec klíčových slov, ukládání zvoleného rozsahu, export odpovědi; kalendář: denní pohled s časovou osou, výběr více projektů najednou, iCal export; seznam projektů: počet členů a explicitní termín projektu (dnes neexistuje v datovém modelu) | jen záznam, neimplementováno | `docs/v1.2/README.md` |
 | později (LATER, Final Polish 1.1) | **Stránka Tým:** soudržnější zarovnání a rozvržení na desktopu, lepší začlenění formuláře pro pozvání člena, další kontaktní údaje člena, detail člena inspirovaný MicroCRM | jen záznam, neimplementováno (rozhodnutí vlastníka) | `docs/final-polish/POLISH_1.1.md` |
 | další | **Product Training Hub BASIC** → **Final Release** (portfoliové vydání; omezený pilot, ne veřejný SaaS) | další velká fáze; zatím nezahájena | soukromý handoff RUN 13 |
 | později (LATER z RUN 07) | Plnohodnotní klienti chatu, kontakty, soukromé konverzace, celoworkspace indexace, historický import, hovory, zrcadlení souborů, autonomní AI odpovědi, další poskytovatelé (Teams, Discord, e-mail), volitelný ingest bot pro Telegram, přehled kanálů pro výběr (`channels:read`) | návrh | `docs/run07/DECISIONS.md` |
+
+## V1.2 a obnovený feature freeze (2026-12-01)
+* Vlastník po freeze schválil jedno ohraničené rozšíření **V1.2 Workspace Intelligence** (`docs/v1.2/README.md`). Po jeho dokončení platí
+  feature freeze znovu se stejnými pravidly jako níže; release gates se nemění (Google OAuth Testing, TD-4, živé limity Soniox, fyzický iPad).
+* Další velká fáze zůstává **Product Training Hub BASIC** (nezahájena).
 
 ## Feature freeze V1 (2026-11-30)
 * **Stav:** produkce `https://clearspace.luffast.com` = commit `d2e0d2d` (tagy `final-product-polish-complete`, `final-polish-1.1-complete`).

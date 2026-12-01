@@ -54,7 +54,7 @@ let A: { id: string; token: string }, B: { id: string; token: string };
 const CARD = `card-tr-${run}`;
 
 async function openCard(page: Page, cardId: string) {
-  await page.goto(`/projects/${PA}`);
+  await page.goto(`/projects/${PA}?view=board`);
   await page.getByTestId(`card-${cardId}`).click();
   await expect(page.getByTestId('task-resources-section')).toBeVisible();
 }
@@ -140,7 +140,7 @@ test('ISOLATION: a stranger cannot list, read, sign, delete or see the metadata 
 
 test('a card that is NOT saved on the server yet gets its own message (not a generic failure, not "no permission")', async ({ page, request }) => {
   await loginUi(page, emailA);
-  await page.goto(`/projects/${PA}`);
+  await page.goto(`/projects/${PA}?view=board`);
   // The create call is HELD (never reaches the DB while the test runs): the card stays optimistic = "not saved on the server yet".
   // (RUN 12C, TD-2: an ABORTED create is rolled back by the board together with an error, so there is no card left to open.)
   let release = () => {};

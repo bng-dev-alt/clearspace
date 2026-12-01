@@ -84,7 +84,7 @@ test('two independently signed-in users collaborate on one project in realtime',
   const c = await login(browser, C);
 
   await test.step('owner invites B as editor from the UI; B accepts the link', async () => {
-    await a.page.goto(`/projects/${P}`);
+    await a.page.goto(`/projects/${P}?view=board`);
     await a.page.getByTestId('toolbar-manage-team-btn').click();
     await a.page.getByTestId('project-invite-email').fill(B.email);
     await a.page.getByTestId('project-invite-role').selectOption('member');
@@ -109,10 +109,10 @@ test('two independently signed-in users collaborate on one project in realtime',
   });
 
   await test.step('presence: both see each other, the outsider is nowhere', async () => {
-    await b.page.goto(`/projects/${P}`);
+    await b.page.goto(`/projects/${P}?view=board`);
     await expect(a.page.getByTestId(`presence-user-${B.id}`)).toBeVisible({ timeout: 15_000 });
     await expect(b.page.getByTestId(`presence-user-${A.id}`)).toBeVisible({ timeout: 15_000 });
-    await c.page.goto(`/projects/${P}`);
+    await c.page.goto(`/projects/${P}?view=board`);
     await expect(c.page.getByTestId('access-revoked')).toBeVisible({ timeout: 15_000 });
     await a.page.waitForTimeout(1500);
     await expect(a.page.getByTestId(`presence-user-${C.id}`)).toHaveCount(0);
@@ -192,7 +192,7 @@ test('two independently signed-in users collaborate on one project in realtime',
   });
 
   await test.step('viewer is read-only in the UI and refused by the backend', async () => {
-    await v.page.goto(`/projects/${P}`);
+    await v.page.goto(`/projects/${P}?view=board`);
     await expect(v.page.getByTestId('readonly-notice')).toBeVisible();
     await expect(v.page.getByTestId('add-column-board-btn')).toHaveCount(0);
     await card(v.page, 'Logo verze A').click();

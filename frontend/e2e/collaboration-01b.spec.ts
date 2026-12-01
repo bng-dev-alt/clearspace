@@ -78,7 +78,7 @@ test('e-mail invitation, new account, conflicts, cross-project move and trusted 
   const NEW = `nova-${run}@example.test`;
 
   await test.step('owner sends an e-mail invitation from the members dialog; status is shown honestly', async () => {
-    await a.page.goto(`/projects/${P}`);
+    await a.page.goto(`/projects/${P}?view=board`);
     await a.page.getByTestId('toolbar-manage-team-btn').click();
     await a.page.getByTestId('project-invite-email').fill(NEW);
     await a.page.getByTestId('project-invite-role').selectOption('member');
@@ -108,7 +108,7 @@ test('e-mail invitation, new account, conflicts, cross-project move and trusted 
     await page.getByTestId('accept-invite-password-input').fill(PASSWORD);
     await page.getByTestId('accept-invite-submit-btn').click();
     await expect(page.getByTestId('accept-invite-success')).toBeVisible();
-    await page.goto(`/projects/${P}`);
+    await page.goto(`/projects/${P}?view=board`);
     await expect(card(page, 'Objednat stěhováky')).toBeVisible();
     // the same link cannot be used again
     const again = await ctx.newPage();
@@ -121,7 +121,7 @@ test('e-mail invitation, new account, conflicts, cross-project move and trusted 
   });
 
   await test.step('column rename against a colleague\'s concurrent rename: Czech notice, nothing overwritten', async () => {
-    await b.page.goto(`/projects/${P}`);
+    await b.page.goto(`/projects/${P}?view=board`);
     await b.page.getByTestId(`column-title-${P}-a`).click();
     const input = b.page.getByTestId(`column-input-${P}-a`);
     await expect(input).toBeVisible();

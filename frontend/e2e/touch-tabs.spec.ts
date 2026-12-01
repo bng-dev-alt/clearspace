@@ -21,7 +21,7 @@ async function seedAuth(page: Page) {
 test('view switch: first tap changes the view; hover styling only where a pointer can hover', async ({ page }) => {
   await seedAuth(page);
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto('/projects/project-default');
+  await page.goto('/projects/project-default?view=board');
   const board = page.getByTestId('view-switch-board');
   const cal = page.getByTestId('view-switch-calendar');
   await expect(board).toBeVisible();

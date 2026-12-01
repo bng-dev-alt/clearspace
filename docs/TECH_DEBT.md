@@ -296,3 +296,16 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
 * **Dashboard – LATER widgety:** události z Google Kalendáře (osobní data), stav komunikačního hubu, připojené dokumenty, milníky (bez datového
   modelu). Přetažení widgetu myší nefunguje na dotykových zařízeních (HTML5 DnD); tam slouží tlačítka v režimu úprav.
 
+
+## V1.2 Workspace Intelligence – vědomá omezení (ne chyby; detail `docs/v1.2/README.md`)
+* **Asistent – rozpoznání otázky** je deterministické podle klíčových slov (česky, částečně anglicky). Otázka mimo podporované kategorie
+  dostane bez AI poctivou odpověď „neumím spolehlivě“; s AI ji model interpretuje nad stejnými omezenými fakty.
+* **Kontrola výstupu modelu** (čísla musí být ve faktech / návrhu / otázce, odkazy musí existovat) je heuristika: odmítne vymyšlená čísla
+  a zdroje, ale nepozná vymyšlené tvrzení beze čísla (např. „tým je motivovaný“). Proto odpovědi AI nesou štítek interpretace a odkazy.
+* **Názvy projektů** v otázce: shoda celého názvu nebo výrazného slova (≥ 4 znaky, běžné české koncovky). Při dvou kandidátech se asistent
+  zeptá; projekt pojmenovaný jen obecným slovem („Vývoj“, „Web“) se nerozpozná – zvolí se v nabídce Projekt.
+* **Skrytá odpověď po ztrátě přístupu** zůstává v databázi do retence (90 dní) nebo do smazání historie uživatelem; zobrazit ji nelze.
+* **Seznam projektů / asistent** čtou nejvýše 5 000 karet najednou (upozornění „neúplné statistiky“); pro pilot dostačující.
+* **Globální kalendář:** týdenní pohled bez časové osy (položky po dnech), filtr jen jednoho projektu, vlastní Google události nejvýše 250
+  za období (upozornění), denní pohled = seznam. Úkoly s neplatným datem v `due_date` (TEXT) se nezobrazují (stejně jako jinde).
+* **Úprava popisu:** kontrola zachování faktů hlídá čísla a data, ne jména a podmínky (ty hlídá jen instrukce modelu a náhled člověka).

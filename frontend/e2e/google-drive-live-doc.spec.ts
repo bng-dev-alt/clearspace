@@ -20,7 +20,7 @@ test('native Google Doc: text preview, refresh after rename in Drive, open origi
   expect(docs.some((d) => d.card_id === null), 'a native Doc attached at PROJECT level').toBe(true);
   await page.goto('/settings?login=auto');
   await expect(page.getByTestId('google-connection-state')).toContainText('Aktivní', { timeout: 20_000 });
-  await page.goto(`/projects/${P}`);
+  await page.goto(`/projects/${P}?view=board`);
   await page.getByTestId('project-files-btn').click();
   const modal = page.getByTestId('project-files-modal');
   const doc = modal.getByTestId('drive-list').locator('li.drive-link').filter({ has: page.getByTestId('drive-preview') }).filter({ hasText: /Dokument Google/ }).first();

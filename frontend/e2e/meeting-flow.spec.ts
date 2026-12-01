@@ -200,7 +200,7 @@ test('3. human review: accept the decision, REJECT another, approve the task wit
 
 test('4. Project Intelligence: only the human-approved conclusion is knowledge and brief context; the rest of the board is untouched', async ({ page, request }) => {
   await loginUi(page, ownerEmail);
-  await page.goto(`/projects/${PROJECT}`);
+  await page.goto(`/projects/${PROJECT}?view=board`);
   await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
   await page.keyboard.press('Control+i');
   await expect(page.getByTestId('project-intelligence-drawer')).toBeVisible();

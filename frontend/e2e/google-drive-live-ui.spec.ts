@@ -23,7 +23,7 @@ for (const [label, size, scheme] of [['desktop light', { width: 1280, height: 80
     await expect(page.getByTestId('google-disconnect')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 
-    await page.goto(`/projects/${P}`);
+    await page.goto(`/projects/${P}?view=board`);
     await page.getByTestId('project-files-btn').click();
     const m = page.getByTestId('project-files-modal');
     await expect(m.getByTestId('drive-task-list').locator('li').first()).toBeVisible();   // the real file linked to the task

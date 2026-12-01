@@ -113,13 +113,13 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
   });
 
   await test.step('8 (setup). editor B watches the project files dialog', async () => {
-    await b.page.goto(`/projects/${P}`);
+    await b.page.goto(`/projects/${P}?view=board`);
     await b.page.getByTestId('project-files-btn').click();
     await expect(filesModal(b.page).getByTestId('drive-empty')).toBeVisible();
   });
 
   await test.step('3-4. owner picks files in the (simulated) Picker and attaches them to the project', async () => {
-    await a.page.goto(`/projects/${P}`);
+    await a.page.goto(`/projects/${P}?view=board`);
     await a.page.getByTestId('project-files-btn').click();
     const m = filesModal(a.page);
     await expect(m.getByTestId('drive-privacy-note')).toContainText('uvidí všichni členové projektu');
@@ -164,7 +164,7 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
   });
 
   await test.step('10. viewer C reads but cannot attach or remove', async () => {
-    await c.page.goto(`/projects/${P}`);
+    await c.page.goto(`/projects/${P}?view=board`);
     await c.page.getByTestId('project-files-btn').click();
     const m = filesModal(c.page);
     await expect(m.getByTestId('drive-list').locator('li')).toHaveCount(3);
@@ -176,7 +176,7 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
 
   await test.step('11. outsider D gets no project data and no files', async () => {
     const d = await login(browser, D);
-    await d.page.goto(`/projects/${P}`);
+    await d.page.goto(`/projects/${P}?view=board`);
     await expect(d.page.getByTestId('project-files-btn')).toHaveCount(0, { timeout: 10_000 }).catch(() => undefined);
     const r = await rest(request, `/rest/v1/external_resource_links?project_id=eq.${P}&select=id,name`, { token: D.token });
     expect(r.json).toEqual([]);
@@ -188,7 +188,7 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
     await b.page.getByTestId('google-connect').click();
     await consent(b.page, BOHDAN);
     await expect(b.page.getByTestId('google-account-email')).toHaveText('bohdan.mock@example.test');
-    await b.page.goto(`/projects/${P}`);
+    await b.page.goto(`/projects/${P}?view=board`);
     await b.page.getByTestId('project-files-btn').click();
     const m = filesModal(b.page);
     await m.getByTestId('drive-refresh').click();
@@ -238,7 +238,7 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
   await test.step('15. revoked at Google -> reconnect prompt; disconnect keeps the project files', async () => {
     await ctl(request, 'revoke-account', { email: 'anna.mock@example.test' });
     await rest(request, `/rest/v1/google_connections?user_id=eq.${A.id}`, { method: 'PATCH', key: SERVICE, data: { access_expires_at: new Date(0).toISOString() } });
-    await a.page.goto(`/projects/${P}`);
+    await a.page.goto(`/projects/${P}?view=board`);
     await a.page.getByTestId('project-files-btn').click();
     const m = filesModal(a.page);
     await m.getByTestId('drive-refresh').click();
@@ -256,7 +256,7 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
   await test.step('layout: mobile + dark mode', async () => {
     await c.page.setViewportSize({ width: 375, height: 812 });
     await c.page.emulateMedia({ colorScheme: 'dark' });
-    await c.page.goto(`/projects/${P}`);
+    await c.page.goto(`/projects/${P}?view=board`);
     await c.page.getByTestId('project-files-btn').click();
     await expect(filesModal(c.page).getByTestId('drive-list')).toBeVisible();
     const overflow = await c.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

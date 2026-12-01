@@ -45,6 +45,8 @@ vi.mock('../services/kanbanService', () => ({
 describe('Kanban Board App Unit Tests', () => {
   beforeEach(() => {
     localStorage.clear();
+    // V1.2 FP-13: a project opens on Přehled when nothing is stored; these tests work with the board
+    localStorage.setItem('board_view_mode', 'board');
   });
   test('renders the Kanban Board header and columns', async () => {
     render(<KanbanBoard />);

@@ -43,7 +43,7 @@ for r in analyze-resource capacity-planning chat daily-brief generate-backlog ge
 done
 # The owner routes live OUTSIDE /api/ai (so the firewall does not hide them): reachable, but an anonymous caller must get 401 and a wrong method 405;
 # the owner allowlist (AI_OWNER_USER_IDS) is enforced inside the app after the login is verified (covered by the e2e owner-access spec).
-for r in meetings/analyze meetings/purge meetings/sweep meetings/sync meetings/transcribe project-brief chat access saved; do
+for r in meetings/analyze meetings/purge meetings/sweep meetings/sync meetings/transcribe project-brief chat access saved assistant describe; do   # V1.2: + assistant, describe
   code=$(status POST /api/intelligence/$r -H 'Content-Type: application/json' -d '{}'); [ "$code" = 401 ] && ok "anonymous POST /api/intelligence/$r -> 401" || bad "anonymous POST /api/intelligence/$r -> $code (expected 401)"
   code=$(status GET /api/intelligence/$r); [ "$code" = 405 ] && ok "GET /api/intelligence/$r -> 405" || bad "GET /api/intelligence/$r -> $code (expected 405)"
 done

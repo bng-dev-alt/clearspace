@@ -50,7 +50,7 @@ async function makeProject(request: APIRequestContext, token: string, id: string
   ] })).status).toBe(201);
 }
 async function board(page: Page, id: string) {
-  await page.goto(`/projects/${id}`);
+  await page.goto(`/projects/${id}?view=board`);
   await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
 }
 async function openBrief(page: Page) {

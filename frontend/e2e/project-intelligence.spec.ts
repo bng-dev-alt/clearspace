@@ -40,7 +40,7 @@ async function loginUi(page: Page, email: string) {
 const rest = (request: APIRequestContext, token: string, path: string) => sb(request, `/rest/v1/${path}`, { token });
 const fakeCalls = async (request: APIRequestContext) => (await request.get(`${FAKE}/__stats`).then((r) => r.json())).calls as number;
 async function openDrawer(page: Page) {
-  await page.goto(`/projects/${PROJECT}`);
+  await page.goto(`/projects/${PROJECT}?view=board`);
   await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
   await expect(page.getByText('Blokovaná migrace').first()).toBeVisible();
   await page.keyboard.press('Control+i');
@@ -213,7 +213,7 @@ test('authorization: a stranger cannot read briefs/knowledge, generate a brief, 
   expect(await fakeCalls(request)).toBe(before);
   // the stranger's own UI shows nothing of this project
   await loginUi(page, strangerEmail);
-  await page.goto(`/projects/${PROJECT}`);
+  await page.goto(`/projects/${PROJECT}?view=board`);
   await expect(page.getByText('Blokovaná migrace')).toHaveCount(0);
   const runs = (await rest(request, owner.token, 'intelligence_runs?select=output&kind=eq.project_brief&superseded_at=is.null')).json;
   expect(JSON.stringify(runs)).not.toContain('FORGED');

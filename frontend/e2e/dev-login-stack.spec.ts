@@ -35,7 +35,7 @@ test('one link, no credentials: signed in as the project owner with a real, RLS-
   // the session survives a reload and works for the project board with Realtime live
   await page.reload();
   await expect(page.getByTestId('google-connection-card')).toBeVisible();
-  await page.goto(`/projects/${P}?login=auto`);
+  await page.goto(`/projects/${P}?login=auto&view=board`);
   await expect(page.getByText('Připravit podklady pro klienta')).toBeVisible({ timeout: 20_000 });
   // Realtime proof: a write made OUTSIDE the page (owner's own token over REST) shows up on the open board without a reload
   const title = `Realtime dev-login ${Date.now().toString(36)}`;

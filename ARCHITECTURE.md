@@ -1,4 +1,4 @@
-# ClearSpace – architektura (stav k 30. 11. 2026, Final Product Polish)
+# ClearSpace – architektura (stav k 1. 12. 2026, V1.2 Workspace Intelligence)
 
 Stručný technický přehled současné V1. Rozhodnutí a jejich důvody jsou v `docs/runXX/DECISIONS.md` (a `README.md` jednotlivých etap),
 historie prototypu v `NN_*_review.md`. Provozní a bezpečnostní detaily (identifikátory, nálezy auditu) jsou vědomě mimo veřejný repozitář.
@@ -21,11 +21,11 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
 ## Kód
 | Složka (`frontend/src`) | Obsah |
 |---|---|
-| `app/` | stránky (projekty, porady, tým, nastavení, AI studio, veřejné `/about`, `/privacy`, `/portfolio`) a serverové trasy `api/` |
+| `app/` | stránky (projekty, globální kalendář `/calendar`, porady, tým, nastavení, AI studio, veřejné `/about`, `/privacy`, `/portfolio`) a serverové trasy `api/` |
 | `components/` | UI podle oblastí (nástěnka, detail úkolu, porady, Google, hub, layout Monograph) |
 | `services/` | klientská vrstva nad daty: `kanbanService`, `collaborationService`, `driveService`, `gmailService`, `calendarService`, `meetingService`, `notifyService`, `hubService`, `intelligenceService` … |
-| `lib/` | serverová logika integrací (`google/`, `hub/`, `notify/`, `meetings/`, `stt/`, `ai/`, `intelligence/`), pilotní přepínače (`pilot.ts`), DEV login jen pro lokální vývoj |
-| `frontend/supabase/` | `migrations/` (dopředné; 22 po Final Polish), `rollback/` (skripty návratu), `tests/` (SQL harness a HTTP sady), `ops/` (provozní SQL) |
+| `lib/` | serverová logika integrací (`google/`, `hub/`, `notify/`, `meetings/`, `stt/`, `ai/`, `intelligence/`, `assistant/`), souhrny přes projekty (`workspaceOverview.ts`, `globalCalendar.ts`), pilotní přepínače (`pilot.ts`), DEV login jen pro lokální vývoj |
+| `frontend/supabase/` | `migrations/` (dopředné; 23 po V1.2), `rollback/` (skripty návratu), `tests/` (SQL harness a HTTP sady), `ops/` (provozní SQL) |
 | `frontend/scripts/` | lokální stacky a mocky, kontroly nasazení, staged nasazení, nácvik migrací na replice produkce |
 
 ## Data a oprávnění
@@ -36,8 +36,10 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
 - **Událostní log projektu** zapisují triggery v databázi, ne klient. **Souběžné úpravy karty** hlídá číslo verze se slučováním změn.
 - **Realtime** slouží jen jako signál ke změně; zdrojem pravdy zůstává databáze. Kanály jsou privátní, takže odebraný člen nedostane data ani s otevřeným spojením.
 - **Role sloupců** (`todo/doing/review/done`) určují všechny souhrny (nástěnka, dashboard, Project Intelligence); názvy sloupců nikdy.
-- **Osobní stav uživatele:** rozložení dashboardu (`dashboard_layouts`, na osobu × projekt + osobní výchozí) a uložené výsledky AI
+- **Osobní stav uživatele:** rozložení přehledu (`dashboard_layouts`, na osobu × projekt + osobní výchozí) a uložené výsledky AI
   (`ai_outputs`, poslední ověřený výsledek na osobu × projekt × funkci × úkol); obojí vidí jen jeho vlastník, a to jen dokud je členem projektu.
+  V1.2: konverzace s asistentem (`assistant_messages`) zapisuje jen server; odpověď zmizí, jakmile osoba ztratí přístup k některému
+  z projektů, ze kterých vycházela; retence 90 dní / 400 řádků.
 - **Kvóty úložiště** (počet nahrání za den, 1 GiB na účet, limity zvuku porad) vynucuje trigger na `storage.objects` atomicky pro každý zápis.
 
 ## Integrace
@@ -54,6 +56,19 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
   rozpočet tokenů a model volí server. Výstupy analýzy porad se validují proti přepisu (citace musí existovat). Úkoly vznikají až po schválení
   člověkem. Trvalé analýzy (Daily Brief, AI Project Manager, kapacity, rizika, vylepšení úkolu) se po kontrole tvaru uloží a znovu se
   zobrazí bez volání modelu; čerstvost určuje otisk serverového kontextu. Podrobnosti: `docs/final-polish/README.md`.
+
+## Práce s více projekty (V1.2)
+- **Navigace:** rejstřík 01 Projekty · 02 Board · 03 Kalendář · 04 Tým, dole nástroje AI asistent, Vzhled, O aplikaci; záložky projektu
+  02.1 Přehled · 02.2 Board · 02.3 Kalendář · 02.4 Porady.
+- **Souhrny přes projekty** (`lib/workspaceOverview.ts`): dva dotazy pod RLS pro všechny dostupné projekty (sloupce, odlehčené karty podle
+  `cards.project_id`); postup, stav a termíny podle stejných pravidel jako nástěnka (role sloupců, bez archivovaných). Používá je seznam
+  projektů v prohlížeči i asistent na serveru, vždy s identitou volajícího.
+- **Globální kalendář:** jen čtení nad existujícími zdroji (termíny úkolů, porady, připojené události, na vyžádání vlastní Google události
+  volajícího přes serverovou trasu), jen viditelné období, deduplikace porada ↔ připojená událost a vlastní ↔ připojená událost.
+- **AI asistent** (`/api/intelligence/assistant`): deterministická vrstva (fakta, odpovědi s odkazy) + volitelná interpretace modelem bez
+  nástrojů nad omezenými fakty; odkazy a čísla v textu modelu ověřuje server, jinak platí deterministická odpověď. Stejná brána, allowlist,
+  ledger a limity jako ostatní AI. Podrobnosti: `docs/v1.2/README.md`.
+- **Úprava popisu úkolu** (`/api/intelligence/describe`): jen text konceptu, náhled, nic se neukládá; výsledek s novými čísly nebo daty se odmítne.
 
 ## Bezpečnost a provoz
 - Placené služby (AI, přepis) a integrace jsou za **pilotními allowlisty, které při chybě nastavení odmítnou přístup** (fail closed). Veřejná registrace je vypnutá.

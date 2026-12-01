@@ -84,7 +84,7 @@ test('default board is seeded in the DATABASE with project-scoped ids, per user,
   const seed = async (p: Page, name: string, email: string) => {
     await registerViaUi(p, name, email);
     await expect(p).toHaveURL(/\/$/);
-    await p.goto('/projects/project-default');
+    await p.goto('/projects/project-default?view=board');
     await expect(p.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
     await expect(p.getByText('Nápady').first()).toBeVisible();
   };

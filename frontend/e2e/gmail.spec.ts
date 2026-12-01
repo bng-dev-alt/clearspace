@@ -116,7 +116,7 @@ test(`Gmail (${STYLE}): incremental consent next to Drive, select + attach to pr
 
   await test.step('project: everyone sees the e-mail section; editor without Google gets "Připojit Gmail", viewer no controls', async () => {
     for (const s of [a, b, c]) {
-      await s.page.goto(`/projects/${P}`);
+      await s.page.goto(`/projects/${P}?view=board`);
       await s.page.getByTestId('project-files-btn').click();
       await expect(filesModal(s.page).getByTestId('project-gmail-section')).toBeVisible();
       await expect(filesModal(s.page).getByTestId('gmail-empty')).toBeVisible();
@@ -235,7 +235,7 @@ test(`Gmail (${STYLE}): incremental consent next to Drive, select + attach to pr
   });
 
   await test.step('layout: viewer on mobile in dark mode, no horizontal overflow; style applied', async () => {
-    await c.page.goto(`/projects/${P}`);
+    await c.page.goto(`/projects/${P}?view=board`);
     await c.page.getByTestId('project-files-btn').click();
     await expect(gmailList(c.page).locator('li')).toHaveCount(2);
     await noOverflow(c.page);

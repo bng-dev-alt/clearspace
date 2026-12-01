@@ -56,7 +56,7 @@ async function loginAs(page: Page, email: string) {
   await expect(page.getByTestId('navbar-avatar-btn')).toBeVisible();
 }
 async function openBoard(page: Page) {
-  await page.goto('/projects/project-default');
+  await page.goto('/projects/project-default?view=board');
   await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
   // wait for the DATABASE board (project-scoped ids), not the first paint
   await expect(page.locator('[data-testid^="column-project-default-"]').first()).toBeVisible();
@@ -125,7 +125,7 @@ test('workspace + default project are created for a new account (signup trigger,
   expect(ws.json.length).toBe(1);
   expect(ws.json[0].workspace_role).toBe('owner');
   await loginAs(page, A_EMAIL);
-  await page.goto('/projects/project-default');
+  await page.goto('/projects/project-default?view=board');
   await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
   await expect.poll(async () => {
     const pr = await api(request, '/rest/v1/projects?select=id,name', { token: tokenA });

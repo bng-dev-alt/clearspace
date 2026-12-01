@@ -4,7 +4,7 @@ import type { Answer, AssistantSource, Intent, MeetingLite, ProjectBundle, Sourc
 
 /**
  * V1.2 FP-11 -- the AI INTERPRETATION layer. The model receives only bounded, already-authorised facts (never full records, comments,
- * documents, e-mails or transcripts) and the deterministic draft. It has no tools: it can only write text. Its text is accepted only after
+ * documents, e-mails or transcripts) and the deterministic draft. It has no tool access and can only write text. Its text is accepted only after
  * server-side checks: every reference must point to a source the facts contained, and every number must already appear in the facts,
  * the draft or the question. Otherwise the deterministic answer is returned instead.
  */

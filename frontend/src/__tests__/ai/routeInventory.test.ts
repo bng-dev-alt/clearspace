@@ -9,7 +9,7 @@ const API = join(__dirname, '../../app/api');
 const GATED = /\b(runAi|runStt|runSttDelete)\b/;
 // RUN 10: the live-transcription route gates itself: owner/demo tier via authenticate(req) (gate ON), then the meeting pilot list,
 // then the tier's STT permission -- all before any provider call. Checked explicitly below.
-const SELF_GATED = new Set(['intelligence/meetings/live/route.ts']);
+const SELF_GATED = new Set(['intelligence/meetings/live/route.ts', 'intelligence/assistant/route.ts']);
 // FP-06.07: reads the caller's saved AI result -- loadSavedAi() authenticates with the gate ON, never reserves quota or calls a provider.
 const SAVED_ROUTE = 'intelligence/saved/route.ts';
 const REEXPORT = /export \{ POST \} from '(\.\.\/)+ai\/[a-z-]+\/route'/;
@@ -43,6 +43,22 @@ describe('AI/STT route inventory', () => {
     const body = gw.slice(gw.indexOf('export async function loadSavedAi'));
     expect(body).toContain('await authenticate(req);');
     expect(body).not.toMatch(/reserve\(|feature\.run\(|ai_reserve/);
+  });
+
+  it('V1.2 assistant route: gate ON, ledger reserve before the provider, read-only (no table writes, no tools)', () => {
+    const src = readFileSync(join(API, 'intelligence/assistant/route.ts'), 'utf8');
+    expect(src).toContain('auth = await authenticate(req);');
+    expect(src).not.toContain('gate: false');
+    expect(src.indexOf('await authenticate(req)')).toBeLessThan(src.indexOf('listAccessibleProjects(auth.db)'));
+    expect(src.indexOf('pending = await reserve(')).toBeLessThan(src.indexOf('aiService.executeAssistant('));
+    // the only write is the caller's private conversation through the server-secret RPC
+    expect(src).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+    expect([...src.matchAll(/\.rpc\('([a-z_]+)'/g)].map((m) => m[1])).toEqual(['persist_assistant_turn']);
+    for (const f of ['core.ts', 'data.ts', 'model.ts']) {
+      const lib = readFileSync(join(__dirname, '../../lib/assistant', f), 'utf8');
+      expect(lib, f).not.toMatch(/\.(insert|update|upsert|delete|rpc)\(/);
+      expect(lib, f).not.toMatch(/functionDeclarations|toolConfig|\btools\s*:/);
+    }
   });
 
   it('access route uses authenticate with the gate off and nothing else', () => {

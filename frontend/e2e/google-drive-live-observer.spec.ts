@@ -30,7 +30,7 @@ test('members see the owner\'s real Drive links live (no reload), roles hold, ti
   const vera = await login(browser, 'vera@collab.test');
   const result: Record<string, unknown> = { started: new Date().toISOString() };
   for (const s of [bob, vera]) {
-    await s.page.goto(`/projects/${P}`);
+    await s.page.goto(`/projects/${P}?view=board`);
     await s.page.getByTestId('project-files-btn').click();
   }
   const t0 = Date.now();

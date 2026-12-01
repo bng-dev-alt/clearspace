@@ -83,7 +83,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 1366, height: 768 }, { 
     }
     if (vp.height <= 900 && vp.width >= 1280) {
       await seedAuth(page);
-      await page.goto('/projects/project-default');
+      await page.goto('/projects/project-default?view=board');
       const desc = page.locator('.app-hero:not(.public-page-hero) .hero-desc');
       if (await desc.count()) await expect(desc.first()).toBeHidden();
     }
@@ -124,7 +124,7 @@ for (const vp of VIEWPORTS) {
     }
 
     // task drawer: reachable from the keyboard, a labelled modal dialog, Escape closes it and focus returns to the card
-    await page.goto('/projects/project-default');
+    await page.goto('/projects/project-default?view=board');
     const card = page.getByTestId('card-card-3');
     await card.focus();
     await page.keyboard.press('Enter');

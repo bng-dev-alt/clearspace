@@ -81,7 +81,7 @@ test('UI: the owner uses AI Improve on a card; the client calls /api/intelligenc
   const urls: string[] = [];
   page.on('request', (rq) => { if (rq.url().includes('/api/ai/') || rq.url().includes('/api/intelligence/improve')) urls.push(new URL(rq.url()).pathname); });
   await loginUi(page, ownerEmail);
-  await page.goto(`/projects/${PA}`);
+  await page.goto(`/projects/${PA}?view=board`);
   await page.getByText('Improve me').first().click();
   await page.getByTestId('ai-improve-btn').first().click();
   await expect.poll(() => urls.length).toBeGreaterThan(0);
@@ -99,7 +99,7 @@ test('UI: a non-owner member sees the owner-only message, not "vypnuté", and no
   await sb(page.request, '/rest/v1/projects', { method: 'POST', token: member.token, headers: { Prefer: 'return=minimal' }, data: { id: MP, name: 'Projekt člena' } });
   await sb(page.request, '/rest/v1/columns', { method: 'POST', token: member.token, data: [{ id: `${MP}-c`, project_id: MP, name: 'K řešení', position: 0 }] });
   await sb(page.request, '/rest/v1/cards', { method: 'POST', token: member.token, data: { id: `${MP}-k`, column_id: `${MP}-c`, title: 'Improve me', position: 0 } });
-  await page.goto(`/projects/${MP}`);
+  await page.goto(`/projects/${MP}?view=board`);
   await page.getByText('Improve me').first().click();
   await page.getByTestId('ai-improve-btn').first().click();
   await expect(page.getByText(OWNER_ONLY).first()).toBeVisible();

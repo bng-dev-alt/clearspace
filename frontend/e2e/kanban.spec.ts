@@ -8,7 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
  */
 
 const MOCK_UID = 'e2e-user';
-const BOARD_URL = '/projects/project-default';
+const BOARD_URL = '/projects/project-default?view=board'; // V1.2 FP-13: Přehled is the default view
 
 async function seedAuth(page: Page) {
   await page.addInitScript((uid) => {

@@ -45,7 +45,7 @@ test.describe('iOS: pole nesmí spouštět auto-zoom', () => {
     const found: { id: string; fs: number }[] = [];
 
     // Board + toolbar
-    await page.goto('/projects/project-default');
+    await page.goto('/projects/project-default?view=board');
     await expect(page.locator('.app-container')).toHaveAttribute('data-hydrated', 'true');
     found.push(...(await page.evaluate(scanSmallFields)));
 

@@ -67,7 +67,7 @@ test.beforeAll(async ({ request }) => {
 
 test('project page links to meetings; empty state; input validation (empty, unsupported, invalid SRT)', async ({ page }) => {
   await loginUi(page, ownerEmail);
-  await page.goto(`/projects/${PROJECT}`);
+  await page.goto(`/projects/${PROJECT}?view=board`);
   await page.getByTestId('view-switch-meetings').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${PROJECT}/meetings$`));
   await expect(page.getByText('Zatím žádné porady')).toBeVisible();

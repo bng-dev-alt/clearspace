@@ -90,7 +90,7 @@ test('new person: invitation e-mail -> registration -> confirmation e-mail -> pr
   await page.getByTestId('accept-invite-name-input').fill('Nora Nováčková');
   await page.getByTestId('accept-invite-submit-btn').click();
   await expect(page.getByTestId('accept-invite-success')).toBeVisible();
-  await page.goto(`/projects/${P}`);
+  await page.goto(`/projects/${P}?view=board`);
   await expect(page.locator('[data-testid^="card-"]', { hasText: 'Úvodní úkol' })).toBeVisible();
 
   // 5. realtime: the owner's new task appears without reload

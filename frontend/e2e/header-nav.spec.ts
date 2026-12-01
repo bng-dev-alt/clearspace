@@ -84,7 +84,7 @@ test('V1.2 rail: exactly 01 Projekty · 02 Board · 03 Kalendář · 04 Tým, ut
   await expect(util.getByTestId('util-appearance')).toBeFocused();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
-  expect((await page.request.get((await util.getByTestId('util-about').getAttribute('href'))!)).status()).toBe(200);
+  await expect(util.getByTestId('util-about')).toHaveAttribute('href', '/informace');
   // project: Přehled is the initial view without a stored choice; tabs in the approved order; Porady + Intelligence reachable
   await page.evaluate(() => localStorage.removeItem('board_view_mode'));
   await page.goto('/projects/project-default');
@@ -159,7 +159,7 @@ test('phone: bar fits, menu reachable, no horizontal overflow', async ({ page })
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.getByTestId('navbar-burger').click();
   await expect(page.getByTestId('mobile-menu-notify-prefs')).toBeVisible();
-  await expect(page.getByTestId('mobile-menu-about')).toHaveAttribute('href', '/about');
+  await expect(page.getByTestId('mobile-menu-about')).toHaveAttribute('href', '/informace');
   await page.getByTestId('mobile-menu-close').click();
   // the same four sections in the bottom bar (no assistant button in demo mode: AI needs a real account)
   await expect(page.getByRole('navigation', { name: 'Hlavní navigace (mobil)' }).locator('a')).toHaveText(['01Projekty', '02Board', '03Kalendář', '04Tým']);
@@ -219,4 +219,113 @@ test('motion (FINAL POLISH 1.1): menus and panels use transform/opacity only; re
   await page.keyboard.press('Escape');
   await page.getByTestId('navbar-avatar-btn').click();
   expect(await page.getByTestId('navbar-dropdown').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+});
+
+test('V1.2 FP-15: Vzhled popover sits next to its button above every layer, works with the keyboard, the rail utilities stay visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 640 });   // laptop: the rail content is taller than the window
+  await seed(page);
+  await page.goto('/projects/project-default?view=board');
+  const inView = (id: string) => page.getByTestId(id).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  expect(await inView('util-about')).toBe(true);
+  const btn = page.getByTestId('util-appearance');
+  await btn.click();
+  const pop = page.getByTestId('appearance-popover');
+  await expect(pop).toBeVisible();
+  const geo = await page.evaluate(() => {
+    const p = document.querySelector('[data-testid=appearance-popover]')!; const b = document.querySelector('[data-testid=util-appearance]')!.getBoundingClientRect(); const r = p.getBoundingClientRect();
+    const hit = [...p.querySelectorAll('button')].every((x) => { const q = x.getBoundingClientRect(); return p.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)); });
+    return { inBody: p.parentElement === document.body, gap: Math.round(r.left - b.right), inside: r.top >= 0 && r.bottom <= innerHeight, hit };
+  });
+  expect(geo).toEqual({ inBody: true, gap: 8, inside: true, hit: true });
+  await expect(page.getByTestId('appearance-theme-light')).toBeFocused();         // current choice, also in Safari (clicked buttons get no focus there)
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByTestId('appearance-theme-dark')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await page.keyboard.press('Escape');
+  await expect(pop).toHaveCount(0);
+  await expect(btn).toBeFocused();
+  // the same state as the account menu (one mechanism)
+  await page.getByTestId('navbar-avatar-btn').click();
+  await expect(page.getByRole('menuitemradio', { name: 'Monograph Flow' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitemradio', { name: 'Tmavý' })).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  // outside click closes; the popover stays above the assistant-panel layer and dialogs (portal, own z-index)
+  await btn.click();
+  await page.mouse.click(1200, 320);
+  await expect(pop).toHaveCount(0);
+});
+
+test('V1.2 FP-16: O aplikaci opens one in-app view with three tabs; shell and session stay; back to projects', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed(page);
+  await page.goto('/');
+  await expect(page.getByTestId('project-list')).toBeVisible();
+  // keyboard activation (also: in `next dev` the framework's dev badge covers the bottom-left corner; it does not exist in production)
+  await page.getByTestId('util-about').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/informace$/);
+  const tabs = page.getByRole('navigation', { name: 'Informace' });
+  await expect(tabs.locator('a')).toHaveText(['O aplikaci', 'Případová studie', 'Ochrana osobních údajů']);
+  await expect(tabs.locator('a[aria-current="page"]')).toHaveText('O aplikaci');
+  await expect(page.getByTestId('util-about')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Hlavní navigace' })).toBeVisible();
+  await expect(page.getByTestId('navbar-avatar-btn')).toBeVisible();
+  await expect(page.getByTestId('about-ai')).toBeVisible();
+  await page.getByTestId('info-tab-pripadova-studie').click();
+  await expect(page).toHaveURL(/tab=pripadova-studie/);
+  await expect(page.locator('#reseni')).toBeVisible();
+  await page.getByTestId('info-tab-ochrana-udaju').click();
+  await expect(page).toHaveURL(/tab=ochrana-udaju/);
+  await expect(page.getByTestId('privacy-ai')).toContainText('nejvýše 90 dní');
+  await expect(page.locator('a[href="https://myaccount.google.com/permissions"]')).toHaveCount(1);
+  // links inside the in-app view stay in the app
+  await page.getByRole('link', { name: 'Zpět na O aplikaci' }).click();
+  await expect(page).toHaveURL(/\/informace\?tab=o-aplikaci$/);
+  await page.getByTestId('navbar-projects-link').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('project-list')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('kanban_mock_session'))).not.toBeNull();
+});
+
+test('V1.2 FP-16: public pages stay public without login; the in-app view needs a login', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  for (const [path, marker] of [['/about', 'about-access'], ['/privacy', 'privacy-ai'], ['/portfolio', null]] as const) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(200);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole('navigation', { name: 'Veřejné stránky' })).toBeVisible();
+    if (marker) await expect(page.getByTestId(marker)).toBeVisible();
+    // public pages only link to public pages (never to the app view)
+    expect(await page.locator('a[href^="/informace"]').count()).toBe(0);
+  }
+  await page.goto('/informace');
+  await expect(page).toHaveURL(/\/login/);
+  await ctx.close();
+});
+
+test('V1.2 FP-17: public and in-app information pages use one centred column (headings aligned with content)', async ({ page }) => {
+  await seed(page);
+  for (const width of [2560, 1920, 1366, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/privacy', '/portfolio', '/informace?tab=ochrana-udaju']) {
+      await page.goto(path);
+      await expect(page.locator('main.public-page')).toBeVisible();
+      const m = await page.evaluate(() => {
+        const main = document.querySelector('main.public-page')!; const cs = getComputedStyle(main); const r = main.getBoundingClientRect();
+        const left = r.left + parseFloat(cs.paddingLeft); const right = r.right - parseFloat(cs.paddingRight);
+        const rail = document.querySelector('.mg-rail'); const x0 = rail && getComputedStyle(rail).display !== 'none' ? rail.getBoundingClientRect().right : 0;
+        return { title: Math.round(document.querySelector('.public-page-hero .hero-title')!.getBoundingClientRect().left - left),
+          symmetric: Math.abs((left - x0) - (innerWidth - right)) <= 1, width: Math.round(right - left), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      expect(m.title, `${path} @${width}`).toBe(0);
+      expect(m.symmetric, `${path} @${width}`).toBe(true);
+      expect(m.overflow, `${path} @${width}`).toBeLessThanOrEqual(0);
+      expect(m.width, `${path} @${width}`).toBeLessThanOrEqual(path === '/portfolio' ? 1120 : 760);
+    }
+  }
 });

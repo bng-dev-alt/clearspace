@@ -33,7 +33,7 @@ const blocking = (vs: Violation[]) => vs.filter((v) => v.impact === 'critical' |
 const fmt = (vs: Violation[]) => vs.map((v) => `${v.impact} ${v.id}: ${v.help} @ ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`).join('\n');
 
 const VIEWPORTS = [{ name: 'desktop', width: 1280, height: 800 }, { name: 'tablet', width: 820, height: 1180 }, { name: 'mobile', width: 390, height: 844 }];
-const PAGES = ['/projects/project-default', '/', '/team', '/calendar'];   // V1.2: + global calendar
+const PAGES = ['/projects/project-default', '/', '/team', '/calendar', '/informace', '/informace?tab=pripadova-studie', '/informace?tab=ochrana-udaju'];   // V1.2: + global calendar
 const PUBLIC_PAGES = ['/portfolio', '/about'];
 
 // Portfolio MINI: every same-origin link and asset of the case study answers, every image decodes, the video has a poster and a

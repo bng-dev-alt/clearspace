@@ -140,7 +140,7 @@ html[data-style="monograph"] .mg-util-wrap { position: relative; display: grid; 
 html[data-style="monograph"] .mg-util { display: grid; place-items: center; width: 100%; height: 48px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; text-decoration: none; }
 html[data-style="monograph"] .mg-rail-foot > :last-child, html[data-style="monograph"] .mg-rail-foot > :last-child .mg-util { border-bottom: 0; }
 @media (hover: hover) { html[data-style="monograph"] .mg-util:hover { background: var(--surface); color: var(--text); } }
-html[data-style="monograph"] .mg-util[aria-expanded='true'], html[data-style="monograph"] .mg-util[aria-pressed='true'] { background: var(--bg-page); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+html[data-style="monograph"] .mg-util[aria-expanded='true'], html[data-style="monograph"] .mg-util[aria-pressed='true'], html[data-style="monograph"] .mg-util[aria-current='page'] { background: var(--bg-page); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
 html[data-style="monograph"] .mg-util:focus-visible { outline: 2px solid var(--mg-focus); outline-offset: -3px; }
 html[data-style="monograph"] .mg-popover { position: fixed; z-index: 140; max-height: calc(100vh - 16px); overflow-y: auto; min-width: 236px; padding: 6px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); display: grid; gap: 4px; }
 html[data-style="monograph"] .mg-popover__group { display: grid; padding: 4px 0; }

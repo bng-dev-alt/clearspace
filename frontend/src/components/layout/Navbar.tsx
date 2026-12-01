@@ -334,7 +334,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
               </button>
             )}
             <AppearanceButton />
-            <Link href="/about" className="mg-util" title="O aplikaci" data-testid="util-about">
+            <Link href="/informace" className="mg-util" title="O aplikaci" aria-current={pathname === '/informace' ? 'page' : undefined} data-testid="util-about">
               <Info size={18} aria-hidden="true" />
               <span className="sr-only">O aplikaci</span>
             </Link>
@@ -500,7 +500,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
               <Link href="/settings?sekce=oznameni" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-notify-prefs">
                 <Bell size={16} /> Předvolby oznámení
               </Link>
-              <Link href="/about" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-about">
+              <Link href="/informace" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-about">
                 <Info size={16} /> O aplikaci
               </Link>
               <button

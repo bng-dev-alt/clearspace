@@ -3766,8 +3766,17 @@ body {
 .public-page-nav { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; font-weight: 600; }
 .public-page-nav a, .public-page a { color: var(--blue-primary); }
 .public-page code { font-size: 0.75rem; }
-.settings-page.public-page-wide { max-width: calc(1120px + 6rem); }   /* Portfolio MINI: case study with product screenshots */
-@media (max-width: 640px) { .public-page-head { padding: 0.9rem 1rem 0; } .public-page { padding: 0 1rem 2rem; } }
+/* FP-17 (V1.2): the public pages and the in-app Informace view share ONE centred column. Before, the content kept the left-aligned
+   .settings-page column (margin 0) while the header and hero spanned the full width: on wide screens the text hugged the left edge with
+   most of the screen empty, and headings and content started at different x. Header, hero text and content now use the same width
+   (--info-w: 760px of text for About/privacy = readable legal line length; 1120px for the case study with screenshots) and the same
+   side padding (--page-pad), so their left edges line up at every width. */
+.public-shell, .info-shell { --info-w: 760px; }
+.public-shell--wide, .info-shell--wide { --info-w: 1120px; }
+.public-page-head { box-sizing: border-box; width: 100%; max-width: calc(var(--info-w) + 2 * var(--page-pad)); margin-inline: auto; padding: 1rem var(--page-pad) 0; }
+.public-page-hero .hero-content { max-width: var(--info-w); }
+.settings-page.public-page { box-sizing: border-box; width: 100%; max-width: calc(var(--info-w) + 2 * var(--page-pad)); margin-inline: auto; padding: 0 var(--page-pad) 3rem; }
+@media (max-width: 640px) { .public-page-head { padding-top: 0.9rem; } .settings-page.public-page { padding-bottom: 2rem; } }
 
 /* RUN 07: Project Communication Hub (integrations modal, communication tab, task conversation). Theme variables only (Classic + Monograph, light + dark). */
 .hub-modal { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }

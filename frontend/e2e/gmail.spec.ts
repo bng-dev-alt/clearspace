@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type APIRequestContext } from '@playwright/test';
 import { answerConfirm } from './support/confirm';
+import { openResource } from './support/resources';
 
 /**
  * RUN 03 in the browser, on the LOCAL gmail stack (real GoTrue / PostgREST / Realtime, the real app) with the Google + Gmail
@@ -204,9 +205,11 @@ test(`Gmail (${STYLE}): incremental consent next to Drive, select + attach to pr
   await test.step('task drawer: attach an e-mail to the task; the editor sees it in their drawer live', async () => {
     await a.page.keyboard.press('Escape');
     await a.page.getByTestId(`card-${P}-k1`).click();
+    await openResource(a.page.getByTestId('task-detail-drawer'), 'gmail');
     const sec = a.page.getByTestId('task-detail-drawer').getByTestId('task-gmail-section');
-    await expect(a.page.getByTestId('task-detail-drawer').getByTestId('task-drive-section')).toBeVisible();   // Drive still there
+    await expect(a.page.getByTestId('task-detail-drawer').getByTestId('resources-toggle-drive')).toBeVisible();   // Drive still there (collapsed while empty)
     await b.page.getByTestId(`card-${P}-k1`).click();
+    await openResource(b.page.getByTestId('task-detail-drawer'), 'gmail');
     const bsec = b.page.getByTestId('task-detail-drawer').getByTestId('task-gmail-section');
     await expect(bsec.getByTestId('gmail-empty')).toBeVisible();
     await sec.getByTestId('gmail-attach').click();

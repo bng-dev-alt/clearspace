@@ -49,3 +49,48 @@ export function groupMeetings(list: Meeting[], now: number): Array<{ group: Meet
     return { group: g, items };
   });
 }
+
+// ---------------------------------------------------------------------------------------------------------------- timeline (Porady, demo UX polish)
+/**
+ * Two chronological sections of the same meetings (presentation only, no new data):
+ *  upcoming  planned (today / this week / later) and a live transcript that is running or paused now, nearest first
+ *  history   meetings with a transcript (also a stopped, unfinished one) and meetings whose planned time is over without one, newest first
+ */
+export function splitTimeline(list: Meeting[], now: number): { upcoming: Meeting[]; history: Meeting[] } {
+  const upcoming: Meeting[] = [], history: Meeting[] = [];
+  // a capture that was stopped with stored parts is past: it belongs to the history (labelled "Přepis nedokončen"); one running or paused now is not
+  for (const m of list) (['done', 'overdue'].includes(meetingGroup(m, now)) || m.live.state === 'stopped' ? history : upcoming).push(m);
+  const t = (m: Meeting) => Date.parse(m.occurredAt);
+  upcoming.sort((a, b) => t(a) - t(b));
+  history.sort((a, b) => t(b) - t(a));
+  return { upcoming, history };
+}
+
+export interface ItemCountsLite { pending: number; approved: number; total: number }
+export type MeetingStateKey = 'planned' | 'live' | 'unfinished' | 'no_transcript' | 'transcribing' | 'analyzing' | 'failed' | 'review' | 'approved' | 'transcript';
+export interface MeetingState {
+  key: MeetingStateKey;
+  /** Status chip text; null = nothing to add beyond the transcript indicator. */
+  label: string | null;
+  /** A stored transcript revision exists ("Přepis k dispozici"). */
+  transcript: boolean;
+  pending: number;
+}
+
+/** Status of a meeting derived only from stored state: transcript revision, processing status, live state, planned time and the analysis items. */
+export function meetingState(m: Meeting, counts: ItemCountsLite | undefined, now: number): MeetingState {
+  const c = counts ?? { pending: 0, approved: 0, total: 0 };
+  const base = { transcript: !!m.currentRevision || m.live.state === 'finalized', pending: c.pending };
+  if (m.live.state === 'live') return { ...base, key: 'live', label: 'Přepis běží' };
+  if (m.live.state === 'paused' || (m.live.state === 'stopped' && m.live.segments > 0)) return { ...base, key: 'unfinished', label: 'Přepis nedokončen' };
+  if (m.status === 'failed') return { ...base, key: 'failed', label: 'Chyba zpracování' };
+  if (m.status === 'transcribing' || m.status === 'uploaded') return { ...base, transcript: false, key: 'transcribing', label: 'Přepisuje se' };
+  if (m.status === 'analyzing') return { ...base, key: 'analyzing', label: 'Analyzuje se' };
+  if (hasTranscript(m)) {
+    if (m.status === 'ready' && c.pending > 0) return { ...base, key: 'review', label: 'Ke schválení' };
+    if (m.status === 'ready' && c.approved > 0) return { ...base, key: 'approved', label: 'Schváleno' };
+    return { ...base, key: 'transcript', label: null };
+  }
+  const group = meetingGroup(m, now);
+  return { ...base, key: group === 'overdue' ? 'no_transcript' : 'planned', label: group === 'overdue' ? 'Bez přepisu' : 'Plánováno' };
+}

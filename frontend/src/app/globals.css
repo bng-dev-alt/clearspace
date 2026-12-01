@@ -4336,3 +4336,20 @@ html[data-theme='dark'] .gc-chip { border-left-color: hsl(var(--gc-hue) 45% 62%)
 .dai__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8125rem; line-height: 1.5; color: var(--text); max-height: 280px; overflow-y: auto; }
 .dai__warn { margin: 8px 0 0; font-size: 0.75rem; color: var(--warning); }
 .dai__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+/* ===== Demo UX polish: Připojené zdroje v detailu úkolu – čtyři nezávisle sbalitelné sekce (existující tokeny) ===== */
+.res-group { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.res-group > .drawer-section-title { margin: 0; }
+.res-list { display: flex; flex-direction: column; border-top: 1px solid var(--border-color, var(--border)); }
+.res-item { border-bottom: 1px solid var(--border-color, var(--border)); min-width: 0; }
+.res-head { margin: 0; font: inherit; }
+.res-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0.15rem; background: none; border: 0; color: var(--dark-navy, var(--text)); font: inherit; cursor: pointer; text-align: left; }
+.res-toggle:hover { background: var(--surface-2, transparent); }
+.res-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.res-toggle-main { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.res-count { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--gray-text, var(--text-secondary)); }
+.res-chevron { flex: none; color: var(--gray-text, var(--text-secondary)); transition: transform 0.15s ease; }
+.res-toggle[aria-expanded='true'] .res-chevron { transform: rotate(180deg); }
+.res-body { padding: 0.25rem 0.15rem 1rem; min-width: 0; }
+.res-body[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .res-chevron { transition: none; } }

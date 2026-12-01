@@ -20,6 +20,10 @@ interface DriveLinksPanelProps {
   cardTitle?: (cardId: string) => string | undefined;
   /** Outcome of a just-finished connect (?google=...). */
   notice?: string | null;
+  /** Inside the collapsible "Připojené zdroje" group of the task drawer: the group provides the title and the count; the panel keeps its actions. */
+  embedded?: boolean;
+  /** Reports the number of this task's links as soon as they are loaded (the group header shows it while collapsed). */
+  onCount?: (n: number) => void;
 }
 
 const STALE_MS = 60 * 60 * 1000;
@@ -39,7 +43,7 @@ function Icon({ mime }: { mime: string }) {
 
 const dateCs = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
 
-export default function DriveLinksPanel({ projectId, cardId, canEdit, returnTo, cardTitle, notice }: DriveLinksPanelProps) {
+export default function DriveLinksPanel({ projectId, cardId, canEdit, returnTo, cardTitle, notice, embedded, onCount }: DriveLinksPanelProps) {
   const [ask, confirmDialog] = useConfirm();
   const [links, setLinks] = useState<DriveLink[] | null>(null);
   const [status, setStatus] = useState<GoogleStatus | null>(null);
@@ -162,6 +166,9 @@ export default function DriveLinksPanel({ projectId, cardId, canEdit, returnTo, 
 
   const own = (links ?? []).filter((l) => (cardId ? l.cardId === cardId : l.cardId === null));
   const taskLinks = cardId ? [] : (links ?? []).filter((l) => l.cardId !== null);
+  const ownCount = own.length;
+  const loaded = links !== null;
+  useEffect(() => { if (loaded) onCount?.(ownCount); }, [loaded, ownCount, onCount]);
 
   const row = (l: DriveLink, removable: boolean) => {
     const url = safeDriveUrl(l.webUrl);
@@ -208,10 +215,14 @@ export default function DriveLinksPanel({ projectId, cardId, canEdit, returnTo, 
     <section className="drive-panel" data-testid={cardId ? 'task-drive-section' : 'project-drive-section'} aria-label="Soubory z Google Disku">
       {confirmDialog}
       <div className="drive-panel-head">
-        <h3 className="drawer-section-title drive-section-title">
-          <HardDrive size={14} aria-hidden="true" /> {cardId ? 'Google Disk' : 'Soubory projektu'} ({own.length})
-          {status?.simulated && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Google">simulace</span>}
-        </h3>
+        {embedded ? (
+          status?.simulated ? <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Google">simulace</span> : <span />
+        ) : (
+          <h3 className="drawer-section-title drive-section-title">
+            <HardDrive size={14} aria-hidden="true" /> {cardId ? 'Google Disk' : 'Soubory projektu'} ({own.length})
+            {status?.simulated && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Google">simulace</span>}
+          </h3>
+        )}
         <div className="drive-panel-actions">
           {connected && (links?.length ?? 0) > 0 && (
             <button type="button" className="cs-btn cs-btn--ghost cs-btn--sm" onClick={() => refresh()} disabled={busy !== null} data-testid="drive-refresh">

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { test, expect, type Browser, type BrowserContext, type Page, type APIRequestContext } from '@playwright/test';
 import { answerConfirm } from './support/confirm';
+import { openResource } from './support/resources';
 
 /**
  * RUN 04 in the browser, on the LOCAL calendar stack (real GoTrue / PostgREST / Realtime, the real app) with the Google MOCK incl.
@@ -187,9 +188,11 @@ test(`Calendar (${STYLE}): incremental consent, personal layer (only me), attach
   await test.step('task drawer: attach an event to the task (picker search); the editor sees it in the drawer live; editor removes it', async () => {
     for (const s of [a, b]) { await s.page.evaluate(() => localStorage.setItem('board_view_mode', 'board')); await s.page.goto(`/projects/${P}`); }
     await a.page.getByTestId(`card-${P}-k1`).click();
+    await openResource(a.page.getByTestId('task-detail-drawer'), 'calendar');
     const sec = a.page.getByTestId('task-detail-drawer').getByTestId('task-calendar-section');
-    await expect(a.page.getByTestId('task-detail-drawer').getByTestId('task-drive-section')).toBeVisible();   // Drive / Gmail sections still there
+    await expect(a.page.getByTestId('task-detail-drawer').getByTestId('resources-toggle-drive')).toBeVisible();   // Drive / Gmail sections still there (collapsed while empty)
     await b.page.getByTestId(`card-${P}-k1`).click();
+    await openResource(b.page.getByTestId('task-detail-drawer'), 'calendar');
     const bsec = b.page.getByTestId('task-detail-drawer').getByTestId('task-calendar-section');
     await expect(bsec.getByTestId('calendar-empty')).toBeVisible();
     await sec.getByTestId('calendar-attach').click();

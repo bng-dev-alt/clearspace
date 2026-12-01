@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type APIRequestContext } from '@playwright/test';
 import { answerConfirm } from './support/confirm';
+import { openResource } from './support/resources';
 
 /**
  * RUN 02 in the browser, on the LOCAL drive stack (real GoTrue / PostgREST / Realtime / Storage, the real app) with
@@ -144,6 +145,8 @@ test('Google Drive: connect, pick, attach to project and task, realtime, roles, 
     await a.page.keyboard.press('Escape');
     await a.page.getByTestId(`card-${P}-k1`).click();
     const drawer = a.page.getByTestId('task-detail-drawer');
+    await openResource(drawer, 'drive');
+    await openResource(drawer, 'attachments');
     const sec = drawer.getByTestId('task-drive-section');
     await sec.getByTestId('drive-attach').click();
     await pickInMock(a.page, ['mockDoc_ZapisPorady1211', 'mockTxt_Poznamky000001']);

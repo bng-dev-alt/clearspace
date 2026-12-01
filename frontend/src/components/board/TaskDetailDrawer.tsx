@@ -8,10 +8,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { X, Trash2, Archive, CheckSquare, MessageSquare, Sparkles, Clock, AlignLeft, AlignRight, Maximize2 } from 'lucide-react';
 import MultiAssigneeSelect from './MultiAssigneeSelect';
-import TaskResourcesSection from './TaskResourcesSection';
-import DriveLinksPanel from '../drive/DriveLinksPanel';
-import GmailLinksPanel from '../gmail/GmailLinksPanel';
-import CalendarLinksPanel from '../calendar/CalendarLinksPanel';
+import ConnectedResources from './ConnectedResources';
 import type { Card, Column, TeamMember } from '../../types/kanban';
 import { useAuth } from '../../hooks/useAuth';
 import { useSavedAi } from '../../hooks/useSavedAi';
@@ -806,27 +803,6 @@ export default function TaskDetailDrawer({
 
           <div className="drawer-divider" />
 
-          {/* Resources Section (Task Resources v1 & v2 AI Context) */}
-          {card && (
-            <TaskResourcesSection
-              taskId={card.id}
-              cardTitle={card.title}
-              uploadedBy={profile?.display_name || 'Uživatel'}
-              onAddSubtaskToChecklist={(text) => onAddChecklistItem(columnId, card.id, text)}
-            />
-          )}
-
-          {card && projectId && hasSupabaseConfig && (
-            <>
-              <div className="drawer-divider" />
-              <DriveLinksPanel projectId={projectId} cardId={card.id} canEdit={!readOnly} returnTo={`/projects/${projectId}`} />
-              <GmailLinksPanel projectId={projectId} cardId={card.id} canEdit={!readOnly} returnTo={`/projects/${projectId}`} />
-              <CalendarLinksPanel projectId={projectId} cardId={card.id} canEdit={!readOnly} returnTo={`/projects/${projectId}`} />
-            </>
-          )}
-
-          <div className="drawer-divider" />
-
           {/* Comments Section */}
           <div>
             <h3 className="drawer-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -850,6 +826,23 @@ export default function TaskDetailDrawer({
             />
             {showChatConversation && <TaskConversation cardId={card.id} names={new Map((mentionables ?? []).map((m) => [m.profileId, m.name]))} />}
           </div>
+
+          <div className="drawer-divider" />
+
+          {/* Connected resources: attachments, Google Drive, e-mails, events (collapsible; empty = collapsed) */}
+          {card && (
+            <ConnectedResources
+              key={card.id}
+              taskId={card.id}
+              cardTitle={card.title}
+              uploadedBy={profile?.display_name || 'Uživatel'}
+              onAddSubtaskToChecklist={(text) => onAddChecklistItem(columnId, card.id, text)}
+              projectId={projectId}
+              showGoogle={Boolean(projectId && hasSupabaseConfig)}
+              canEdit={!readOnly}
+              returnTo={projectId ? `/projects/${projectId}` : undefined}
+            />
+          )}
 
           <div className="drawer-divider" />
 

@@ -80,3 +80,46 @@ html:not([data-style="monograph"]) .mi-page details > summary { cursor: pointer;
   .mi-page .mi-row > * { min-width: 0; }
   .mi-page select { max-width: 100%; }
 }
+
+/* ===== Demo UX polish: Porady jako chronologická časová osa (Varianta B). Jen existující tokeny; Monograph i Classic. ===== */
+.mi-tl-section { display: grid; gap: 14px; min-width: 0; }
+.mi-tl-section + .mi-tl-section { margin-top: 12px; }
+.mi-tl-heading { display: flex; align-items: baseline; gap: 0.6em; font-family: var(--font-display, var(--font-serif)); text-transform: uppercase; letter-spacing: 0.01em; margin: 0; }
+.mi-tl-no { font-family: var(--font-mono, var(--font-sans)); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); }
+.mi-tl-empty { margin: 0; }
+.mi-tl { --tl-date: 7.5rem; list-style: none; margin: 0; padding: 0; min-width: 0; }
+.mi-tl-row { display: grid; grid-template-columns: var(--tl-date) minmax(0, 1fr); min-width: 0; }
+.mi-tl-date { display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding: 14px 20px 0 0; border-right: 1px solid var(--border-strong); }
+.mi-tl-day { font-family: var(--font-display, var(--font-serif)); font-weight: 700; font-size: 3.25rem; line-height: 0.85; color: var(--text); font-variant-numeric: tabular-nums; }
+.mi-tl-month { margin-top: 6px; font-family: var(--font-mono, var(--font-sans)); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
+.mi-tl-year { margin-top: 2px; font-family: var(--font-mono, var(--font-sans)); font-size: 0.6875rem; letter-spacing: 0.08em; color: var(--text-muted); }
+.mi-tl-main { padding: 6px 0 6px 20px; min-width: 0; }
+.mi-tl-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border: 1px solid var(--border); border-top: 2px solid var(--mg-rule, var(--border-strong)); background: var(--surface); color: var(--text); text-decoration: none; min-width: 0; }
+html:not([data-style="monograph"]) .mi-tl-card { border-radius: var(--radius-md, 8px); border-top-width: 1px; }
+html[data-style="monograph"] .mi-page a.mi-tl-card, html[data-style="monograph"] .mi-page a.mi-tl-card:hover { color: var(--text); text-decoration: none; }
+.mi-tl-card:hover { border-color: var(--text); }
+.mi-tl-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mi-tl-body { display: grid; gap: 6px; min-width: 0; }
+.mi-tl-title { font-size: 1.25rem; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+html[data-style="monograph"] .mi-tl-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; letter-spacing: 0.005em; }
+.mi-tl-meta { font-size: 0.875rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.mi-tl-status { justify-self: start; font-family: var(--font-mono, var(--font-sans)); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border: 1px solid var(--border-strong); color: var(--text-secondary); }
+.mi-tl-status[data-status='planned'] { border-style: dashed; }
+.mi-tl-status[data-status='live'], .mi-tl-status[data-status='failed'] { border-color: var(--danger); color: var(--danger); }
+.mi-tl-status[data-status='review'] { border-color: var(--warning); color: var(--text); background: var(--accent-soft, transparent); }
+.mi-tl-status[data-status='approved'] { border-color: var(--accent); color: var(--accent); }
+.mi-tl-pending { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+.mi-tl-card .mi-start-hint { font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+.mi-tl-open { flex: none; font-family: var(--font-mono, var(--font-sans)); font-size: 1.1rem; color: var(--text-muted); transition: transform 0.15s ease, color 0.15s ease; }
+.mi-tl-card:hover .mi-tl-open, .mi-tl-card:focus-visible .mi-tl-open { color: var(--text); transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .mi-tl-open { transition: none; } .mi-tl-card:hover .mi-tl-open, .mi-tl-card:focus-visible .mi-tl-open { transform: none; } }
+@media (max-width: 640px) {
+  .mi-tl { --tl-date: 4.25rem; }
+  .mi-tl-date { padding-right: 12px; }
+  .mi-tl-day { font-size: 2.25rem; }
+  .mi-tl-main { padding-left: 12px; }
+  .mi-tl-card { padding: 12px; gap: 8px; }
+  .mi-tl-title { font-size: 1.125rem; }
+  html[data-style="monograph"] .mi-tl-title { font-size: 1.25rem; }
+  .mi-tl-open { display: none; }
+}

@@ -43,6 +43,9 @@ export interface Meeting {
 
 export type LiveState = 'idle' | 'live' | 'paused' | 'stopped' | 'finalized';
 
+/** Položky analýzy porady: čekající, schválené (přijaté nebo použité) a všechny platné. */
+export interface MeetingItemCounts { pending: number; approved: number; total: number }
+
 export interface MeetingAttendee { email: string; displayName: string | null }
 
 export type SttState = 'none' | 'submitting' | 'unknown' | 'transcribing' | 'completed' | 'failed';
@@ -279,17 +282,27 @@ export const meetingService = {
 
   /** Počet položek čekajících na rozhodnutí (proposed) podle porady; pro seznam. */
   async pendingCounts(projectId: string): Promise<Record<string, number>> {
+    const c = await this.itemCounts(projectId);
+    return Object.fromEntries(Object.entries(c).filter(([, v]) => v.pending > 0).map(([k, v]) => [k, v.pending]));
+  },
+
+  /** Položky analýzy podle porady: čekající na rozhodnutí a všechny platné (bez nahrazených). Jeden dotaz; pro seznam (stav Ke schválení / Schváleno). */
+  async itemCounts(projectId: string): Promise<Record<string, MeetingItemCounts>> {
     requireSupabase();
     const { data, error } = await supabase
       .from('intelligence_items')
-      .select('meeting_id')
+      .select('meeting_id, review_state')
       .eq('project_id', projectId)
-      .eq('review_state', 'proposed');
+      .neq('review_state', 'superseded');
     if (error) fail(error);
-    const out: Record<string, number> = {};
+    const out: Record<string, MeetingItemCounts> = {};
     for (const r of data ?? []) {
-      const id = (r as { meeting_id: string | null }).meeting_id;
-      if (id) out[id] = (out[id] ?? 0) + 1;
+      const { meeting_id: id, review_state: st } = r as { meeting_id: string | null; review_state: string };
+      if (!id) continue;
+      const c = (out[id] ??= { pending: 0, approved: 0, total: 0 });
+      c.total += 1;
+      if (st === 'proposed') c.pending += 1;
+      else if (st === 'accepted' || st === 'applied') c.approved += 1;
     }
     return out;
   },

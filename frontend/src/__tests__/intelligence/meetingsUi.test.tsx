@@ -25,7 +25,7 @@ vi.mock('../../services/meetingService', async () => {
       this.code = code;
     }
   }
-  const names = ['createWithTranscript', 'get', 'getTranscript', 'latestRun', 'listItems', 'projectMembers', 'analyze', 'review', 'apply', 'undo', 'remove', 'renameSpeakers', 'list', 'pendingCounts', 'listRevisions', 'addRevision'];
+  const names = ['createWithTranscript', 'get', 'getTranscript', 'latestRun', 'listItems', 'projectMembers', 'analyze', 'review', 'apply', 'undo', 'remove', 'renameSpeakers', 'list', 'pendingCounts', 'itemCounts', 'listRevisions', 'addRevision'];
   for (const n of names) h.svc[n] = vi.fn();
   return { MeetingServiceError, meetingService: h.svc };
 });

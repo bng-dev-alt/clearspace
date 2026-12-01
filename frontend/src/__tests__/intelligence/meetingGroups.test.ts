@@ -43,3 +43,39 @@ describe('RUN 11 #15/#22 meeting groups (presentation only)', () => {
       .toEqual(['0 návrhů', '1 návrh', '2 návrhy', '4 návrhy', '5 návrhů', '22 návrhů']);
   });
 });
+
+import { meetingState, splitTimeline } from '../../lib/meetings/groups';
+
+describe('Porady timeline (demo UX polish)', () => {
+  const none = { pending: 0, approved: 0, total: 0 };
+  test('two sections: upcoming nearest first, history newest first (done and overdue together)', () => {
+    const list = [
+      mk('later', at(20, 9)), mk('today', at(2, 14)), mk('week', at(5, 9)),
+      mk('old-done', at(1, 9), { currentRevision: 'r', status: 'ready' }), mk('older-overdue', at(1, 7), { endsAt: at(1, 8) }), mk('newest-done', at(2, 9), { currentRevision: 'r', status: 'transcribed' }),
+    ];
+    const t = splitTimeline(list, NOW);
+    expect(t.upcoming.map((m) => m.id)).toEqual(['today', 'week', 'later']);
+    expect(t.history.map((m) => m.id)).toEqual(['newest-done', 'old-done', 'older-overdue']);
+  });
+
+  test('a live transcript running or paused now is upcoming; a stopped, unfinished one is history', () => {
+    const t = splitTimeline([mk('live', at(2, 9), { live: { state: 'live', ms: 1, segments: 0 } }), mk('later', at(9, 9)), mk('paused', at(2, 8), { live: { state: 'paused', ms: 1, segments: 1 } }),
+      mk('stopped', at(1, 9), { live: { state: 'stopped', ms: 1, segments: 2 } })], NOW);
+    expect(t.upcoming.map((m) => m.id)).toEqual(['paused', 'live', 'later']);
+    expect(t.history.map((m) => m.id)).toEqual(['stopped']);
+    expect(meetingState(mk('stopped', at(1, 9), { live: { state: 'stopped', ms: 1, segments: 2 } }), undefined, NOW)).toMatchObject({ key: 'unfinished', label: 'Přepis nedokončen' });
+  });
+
+  test('status wording comes only from stored state', () => {
+    const s = (m: Meeting, c = none) => meetingState(m, c, NOW);
+    expect(s(mk('p', at(3, 9)))).toMatchObject({ key: 'planned', label: 'Plánováno', transcript: false });
+    expect(s(mk('o', at(1, 9), { endsAt: at(1, 10) }))).toMatchObject({ key: 'no_transcript', label: 'Bez přepisu', transcript: false });
+    expect(s(mk('t', at(1, 9), { currentRevision: 'r', status: 'transcribed' }))).toMatchObject({ key: 'transcript', label: null, transcript: true });
+    expect(s(mk('r', at(1, 9), { currentRevision: 'r', status: 'ready' }), { pending: 2, approved: 1, total: 3 })).toMatchObject({ key: 'review', label: 'Ke schválení', pending: 2 });
+    expect(s(mk('a', at(1, 9), { currentRevision: 'r', status: 'ready' }), { pending: 0, approved: 2, total: 3 })).toMatchObject({ key: 'approved', label: 'Schváleno' });
+    // everything rejected: no "Schváleno" claim
+    expect(s(mk('x', at(1, 9), { currentRevision: 'r', status: 'ready' }), { pending: 0, approved: 0, total: 2 })).toMatchObject({ key: 'transcript', label: null });
+    expect(s(mk('u', at(1, 9), { status: 'transcribing' }))).toMatchObject({ key: 'transcribing', transcript: false });
+    expect(s(mk('l', at(2, 9), { live: { state: 'live', ms: 1, segments: 0 } }))).toMatchObject({ key: 'live', label: 'Přepis běží' });
+  });
+});

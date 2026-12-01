@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { answerConfirm } from './support/confirm';
+import { openResource } from './support/resources';
 
 /**
  * Task attachments (Task Detail -> Resources) end to end against a THROWAWAY local Supabase stack: real GoTrue, PostgREST, RLS and Storage
@@ -56,6 +57,7 @@ const CARD = `card-tr-${run}`;
 async function openCard(page: Page, cardId: string) {
   await page.goto(`/projects/${PA}?view=board`);
   await page.getByTestId(`card-${cardId}`).click();
+  await openResource(page, 'attachments');
   await expect(page.getByTestId('task-resources-section')).toBeVisible();
 }
 
@@ -155,6 +157,7 @@ test('a card that is NOT saved on the server yet gets its own message (not a gen
   await modal.locator('#card-title').fill('Neuložená karta');
   await modal.locator('button[type="submit"]').click();
   await page.getByText('Neuložená karta').first().click();
+  await openResource(page, 'attachments');
   await page.getByTestId('resource-file-input').setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: PDF });
   await expect(page.getByTestId('resource-upload-error')).toContainText('a.pdf: Úkol ještě není uložený na serveru');
   expect((await sb(request, `/rest/v1/task_resources?filename=eq.a.pdf&select=id`, { token: A.token })).json).toEqual([]);

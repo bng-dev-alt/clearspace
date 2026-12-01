@@ -16,6 +16,10 @@ interface CalendarLinksPanelProps {
   canEdit: boolean;
   returnTo: string;
   cardTitle?: (cardId: string) => string | undefined;
+  /** Inside the collapsible "Připojené zdroje" group of the task drawer: the group provides the title and the count; the panel keeps its actions. */
+  embedded?: boolean;
+  /** Reports the number of this task's links as soon as they are loaded (the group header shows it while collapsed). */
+  onCount?: (n: number) => void;
 }
 
 const DELETED_TEXT = 'Událost už v Google Kalendáři toho, kdo ji připojil, není (zrušena nebo smazána). Zůstávají jen uložené základní údaje.';
@@ -100,7 +104,7 @@ export function useCalendarLinkActions(setMessage: (m: { kind: 'info' | 'error';
   return { busy, onRefresh, onOpen, onRemove, confirmDialog };
 }
 
-export default function CalendarLinksPanel({ projectId, cardId, canEdit, returnTo, cardTitle }: CalendarLinksPanelProps) {
+export default function CalendarLinksPanel({ projectId, cardId, canEdit, returnTo, cardTitle, embedded, onCount }: CalendarLinksPanelProps) {
   const [links, setLinks] = useState<CalendarLink[] | null>(null);
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [me, setMe] = useState<string | null>(null);
@@ -129,6 +133,9 @@ export default function CalendarLinksPanel({ projectId, cardId, canEdit, returnT
   const calendarOn = serviceActive(status, 'calendar');
   const available = Boolean(status?.configured && status.calendarAvailable);
   const own = (links ?? []).filter((l) => (cardId ? l.cardId === cardId : l.cardId === null));
+  const ownCount = own.length;
+  const loaded = links !== null;
+  useEffect(() => { if (loaded) onCount?.(ownCount); }, [loaded, ownCount, onCount]);
   const taskLinks = cardId ? [] : (links ?? []).filter((l) => l.cardId !== null);
 
   // Calendar switched off on the server and nothing linked: the section does not exist for this user.
@@ -150,10 +157,14 @@ export default function CalendarLinksPanel({ projectId, cardId, canEdit, returnT
     <section className="drive-panel" data-testid={cardId ? 'task-calendar-section' : 'project-calendar-section'} aria-label="Události z Google Kalendáře">
       {actions.confirmDialog}
       <div className="drive-panel-head">
-        <h3 className="drawer-section-title drive-section-title">
-          <CalendarDays size={14} aria-hidden="true" /> {cardId ? 'Události' : 'Události projektu'} ({own.length})
-          {status?.simulated && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Google Kalendář">simulace</span>}
-        </h3>
+        {embedded ? (
+          status?.simulated ? <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Google Kalendář">simulace</span> : <span />
+        ) : (
+          <h3 className="drawer-section-title drive-section-title">
+            <CalendarDays size={14} aria-hidden="true" /> {cardId ? 'Události' : 'Události projektu'} ({own.length})
+            {status?.simulated && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Google Kalendář">simulace</span>}
+          </h3>
+        )}
         {canEdit && calendarOn && available && (
           <div className="drive-panel-actions">
             <button type="button" className="cs-btn cs-btn--secondary cs-btn--sm" onClick={() => { setMessage(null); setPicking(true); }} disabled={actions.busy} data-testid="calendar-attach">

@@ -12,6 +12,10 @@ interface TaskResourcesSectionProps {
   cardTitle?: string;
   uploadedBy?: string;
   onAddSubtaskToChecklist?: (text: string) => void;
+  /** Inside the collapsible "Připojené zdroje" group of the task drawer: the group provides the title and the count. */
+  embedded?: boolean;
+  /** Reports the number of attachments as soon as they are loaded (the group header shows it while collapsed). */
+  onCount?: (n: number) => void;
 }
 
 export default function TaskResourcesSection({
@@ -19,6 +23,8 @@ export default function TaskResourcesSection({
   cardTitle = 'Úkol',
   uploadedBy = 'Uživatel',
   onAddSubtaskToChecklist,
+  embedded,
+  onCount,
 }: TaskResourcesSectionProps) {
   const [ask, confirmDialog] = useConfirm();
   const [resources, setResources] = useState<TaskResource[]>([]);
@@ -48,6 +54,9 @@ export default function TaskResourcesSection({
       isMounted = false;
     };
   }, [taskId]);
+
+  const attachmentCount = resources.length;
+  useEffect(() => { if (!isLoading) onCount?.(attachmentCount); }, [isLoading, attachmentCount, onCount]);
 
   const handleFileUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -121,10 +130,12 @@ export default function TaskResourcesSection({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }} data-testid="task-resources-section">
       {confirmDialog}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 className="drawer-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: 0 }}>
-          <Paperclip size={14} /> Přílohy ({resources.length})
-        </h3>
+      <div style={{ display: 'flex', justifyContent: embedded ? 'flex-end' : 'space-between', alignItems: 'center' }}>
+        {!embedded && (
+          <h3 className="drawer-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: 0 }}>
+            <Paperclip size={14} /> Přílohy ({resources.length})
+          </h3>
+        )}
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}

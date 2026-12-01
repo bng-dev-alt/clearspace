@@ -16,6 +16,10 @@ interface GmailLinksPanelProps {
   canEdit: boolean;
   returnTo: string;
   cardTitle?: (cardId: string) => string | undefined;
+  /** Inside the collapsible "Připojené zdroje" group of the task drawer: the group provides the title and the count; the panel keeps its actions. */
+  embedded?: boolean;
+  /** Reports the number of this task's links as soon as they are loaded (the group header shows it while collapsed). */
+  onCount?: (n: number) => void;
 }
 
 const dateCs = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
@@ -28,7 +32,7 @@ const STATE_TEXT: Record<string, string> = {
 const kb = (n: number | null) => (n === null ? '' : n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} kB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 
-export default function GmailLinksPanel({ projectId, cardId, canEdit, returnTo, cardTitle }: GmailLinksPanelProps) {
+export default function GmailLinksPanel({ projectId, cardId, canEdit, returnTo, cardTitle, embedded, onCount }: GmailLinksPanelProps) {
   const [ask, confirmDialog] = useConfirm();
   const [links, setLinks] = useState<GmailLink[] | null>(null);
   const [status, setStatus] = useState<GoogleStatus | null>(null);
@@ -58,6 +62,9 @@ export default function GmailLinksPanel({ projectId, cardId, canEdit, returnTo, 
   const gmailOn = serviceActive(status, 'gmail');
   const available = Boolean(status?.configured && status.gmailAvailable);
   const own = (links ?? []).filter((l) => (cardId ? l.cardId === cardId : l.cardId === null));
+  const ownCount = own.length;
+  const loaded = links !== null;
+  useEffect(() => { if (loaded) onCount?.(ownCount); }, [loaded, ownCount, onCount]);
   const taskLinks = cardId ? [] : (links ?? []).filter((l) => l.cardId !== null);
 
   // Gmail switched off on the server and nothing linked: the section does not exist for this user.
@@ -144,10 +151,14 @@ export default function GmailLinksPanel({ projectId, cardId, canEdit, returnTo, 
     <section className="drive-panel" data-testid={cardId ? 'task-gmail-section' : 'project-gmail-section'} aria-label="E-maily z Gmailu">
       {confirmDialog}
       <div className="drive-panel-head">
-        <h3 className="drawer-section-title drive-section-title">
-          <Mail size={14} aria-hidden="true" /> {cardId ? 'E-maily' : 'E-maily projektu'} ({own.length})
-          {status?.simulated && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Gmail">simulace</span>}
-        </h3>
+        {embedded ? (
+          status?.simulated ? <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Gmail">simulace</span> : <span />
+        ) : (
+          <h3 className="drawer-section-title drive-section-title">
+            <Mail size={14} aria-hidden="true" /> {cardId ? 'E-maily' : 'E-maily projektu'} ({own.length})
+            {status?.simulated && <span className="cs-badge cs-badge--warning" title="Lokální testovací poskytovatel, ne skutečný Gmail">simulace</span>}
+          </h3>
+        )}
         {canEdit && gmailOn && available && (
           <div className="drive-panel-actions">
             <button type="button" className="cs-btn cs-btn--secondary cs-btn--sm" onClick={() => { setMessage(null); setPicking(true); }} disabled={busy !== null} data-testid="gmail-attach">

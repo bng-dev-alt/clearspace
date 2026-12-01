@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openResource } from './support/resources';
 
 const MOCK_UID = 'e2e-user-updates';
 const BOARD_URL = '/projects/project-default?view=board'; // V1.2 FP-13: Přehled is the default view
@@ -30,7 +31,8 @@ test.describe('FEATURE UPDATES E2E Tests', () => {
     await expect(card).toBeVisible();
     await card.click();
 
-    // Check TaskResourcesSection is visible
+    // Check TaskResourcesSection is visible (empty sections of "Připojené zdroje" start collapsed)
+    await openResource(page, 'attachments');
     const resourcesSection = page.getByTestId('task-resources-section');
     await expect(resourcesSection).toBeVisible();
     await expect(page.getByTestId('upload-resource-btn')).toBeVisible();

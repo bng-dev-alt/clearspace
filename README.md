@@ -69,7 +69,7 @@ Prototyp (červenec 2026) má review ke každé iteraci (`NN_*_review.md`). Ří
 a rozhodnutí v `docs/runXX/`. Podrobné bezpečnostní a akceptační reporty jsou vědomě mimo veřejný repozitář.
 
 ## Stav repozitáře
-`main` odpovídá produkci (<https://clearspace.luffast.com>, kód `cf66e2a`, 1. 12. 2026). Po feature freeze V1 (30. 11. 2026) vlastník schválil jedno ohraničené rozšíření
+`main` odpovídá produkci (<https://clearspace.luffast.com>, kód `4b0b2f1`, 1. 12. 2026). Po feature freeze V1 (30. 11. 2026) vlastník schválil jedno ohraničené rozšíření
 **V1.2 Workspace Intelligence** ([docs/v1.2/README.md](docs/v1.2/README.md)); poté platí freeze znovu: přidávají se jen opravy. Aplikace je omezený pilot, ne veřejně otevřená služba; čtyři otevřené podmínky
 před finálním vydáním jsou v [docs/ROADMAP.md](docs/ROADMAP.md) (oddíl Feature freeze). Další fáze je Product Training Hub BASIC, potom
 finální portfoliové vydání. Osobní portfoliový projekt bez licence k dalšímu šíření.

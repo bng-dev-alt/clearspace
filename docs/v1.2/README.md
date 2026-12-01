@@ -114,6 +114,9 @@ Migration **2400** applied before the promote after an encrypted backup and a re
 re-apply). Rollback of the application = promote the previous deployment (`d2e0d2d`); it ignores the additive migration, so no DB rollback is
 needed. No paid AI call was made in production.
 
+Closure (FP-15 – FP-17) in production since 2026-12-01: commit `4b0b2f1` (`dpl_9SAQ3yT638ghQvw7NWfoV7mJAAy5`), no migration, black-box checks
+152/152 staged and on the domain. Rollback: promote `dpl_oQYJ6FonJM45wdQ5wQpKW7YZMmDR` (`cf66e2a`).
+
 ## Verification
 Unit tests (`workspaceOverview`, `globalCalendar`, `assistant/core`, `ai/describeCleanup`, `routeInventory`, `monographNav`), the SQL harness
 (`91_workspace_assistant`), Playwright in demo mode (`header-nav.spec.ts`) and on the local stack with fake Gemini (`v12-workspace.spec.ts`),

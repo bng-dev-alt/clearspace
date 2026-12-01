@@ -86,7 +86,7 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
   };
   const toggle = (key: WidgetKey, on: boolean) => {
     onChange((cur) => setVisible(cur, key, on));
-    say(`${widgetSpec(key).title} ${on ? 'přidán na konec dashboardu' : 'odebrán'}.`);
+    say(`${widgetSpec(key).title} ${on ? 'přidán na konec přehledu' : 'odebrán'}.`);
   };
 
   const onPointerDown = (e: React.PointerEvent, p: Placement) => {
@@ -108,7 +108,7 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
 
   return (
     <div className={`dash ${editing ? 'dash--editing' : ''}`} data-testid="dashboard-grid-root">
-      <div className="dash-toolbar" role="toolbar" aria-label="Úpravy dashboardu">
+      <div className="dash-toolbar" role="toolbar" aria-label="Úpravy přehledu">
         {editing ? (
           <>
             <span className="dash-toolbar__hint">
@@ -134,7 +134,7 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
           <>
             {defaultNote && <span className="dash-toolbar__hint">{defaultNote}</span>}
             <button type="button" className="cs-btn cs-btn--secondary cs-btn--sm" onClick={() => onEditingChange(true)} data-testid="dash-edit">
-              <Pencil size={14} aria-hidden="true" /> Upravit dashboard
+              <Pencil size={14} aria-hidden="true" /> Upravit přehled
             </button>
           </>
         )}
@@ -152,9 +152,9 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
                     const on = !!layout.find((p) => p.key === w.key)?.on;
                     return (
                       <li key={w.key}>
-                        <span className="dash-catalog__text"><strong>{w.title}{on && <em className="dash-catalog__on"> · na dashboardu</em>}</strong><span>{w.description}</span></span>
+                        <span className="dash-catalog__text"><strong>{w.title}{on && <em className="dash-catalog__on"> · na přehledu</em>}</strong><span>{w.description}</span></span>
                         <button type="button" className={`cs-btn cs-btn--sm ${on ? 'cs-btn--secondary' : 'cs-btn--primary'}`}
-                          aria-label={`${on ? 'Odebrat z dashboardu' : 'Přidat na dashboard'}: ${w.title}`} onClick={() => toggle(w.key, !on)} data-on={on} data-testid={`dash-catalog-${w.key}`}>
+                          aria-label={`${on ? 'Odebrat z přehledu' : 'Přidat na přehled'}: ${w.title}`} onClick={() => toggle(w.key, !on)} data-on={on} data-testid={`dash-catalog-${w.key}`}>
                           {on ? 'Odebrat' : 'Přidat'}
                         </button>
                       </li>
@@ -216,7 +216,7 @@ export default function DashboardGrid({ layout, onChange, render, editing, onEdi
                       <button type="button" onClick={() => doResize(p, 1, 0)} disabled={p.w >= (spec.maxW ?? GRID_COLUMNS)} aria-label={`${spec.title}: širší`} title="Širší" data-testid={`dash-wider-${p.key}`}><UnfoldHorizontal size={14} aria-hidden="true" /></button>
                       <button type="button" onClick={() => doResize(p, 0, -1)} disabled={p.h <= spec.minH} aria-label={`${spec.title}: nižší`} title="Nižší"><FoldVertical size={14} aria-hidden="true" /></button>
                       <button type="button" onClick={() => doResize(p, 0, 1)} disabled={p.h >= MAX_ROWS} aria-label={`${spec.title}: vyšší`} title="Vyšší"><UnfoldVertical size={14} aria-hidden="true" /></button>
-                      <button type="button" onClick={() => toggle(p.key, false)} aria-label={`Odebrat ${spec.title}`} title="Odebrat z dashboardu" data-testid={`dash-remove-${p.key}`}><X size={14} aria-hidden="true" /></button>
+                      <button type="button" onClick={() => toggle(p.key, false)} aria-label={`Odebrat ${spec.title}`} title="Odebrat z přehledu" data-testid={`dash-remove-${p.key}`}><X size={14} aria-hidden="true" /></button>
                     </span>
                   </div>
                 )}

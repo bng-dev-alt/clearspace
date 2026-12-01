@@ -9,8 +9,10 @@ import NotificationBell from '../collab/NotificationBell';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useTheme, ThemeChoice } from '../../contexts/ThemeContext';
 import { deriveInitials } from '../../services/workspaceService';
-import { LogOut, Sun, Moon, Monitor, Menu, X, Sparkles, Plus, LayoutGrid, CalendarDays, LayoutDashboard, Search, Link2, Bell, Check } from 'lucide-react';
-import { MONOGRAPH_ENABLED, type Palette } from '../../lib/designStyle';
+import { LogOut, Sun, Moon, Monitor, Menu, X, Sparkles, Plus, LayoutGrid, CalendarDays, LayoutDashboard, Search, Link2, Bell, Check, Info } from 'lucide-react';
+import { MONOGRAPH_ENABLED } from '../../lib/designStyle';
+import { kanbanService } from '../../services/kanbanService';
+import { AppearanceButton, PALETTES, PaletteSwatch } from './AppearanceMenu';
 import { MonographRail, MonographBottomNav, MonographSubNav, type NavEntry, type SubNavItem } from './MonographNav';
 
 // ThemeToggle component...
@@ -148,20 +150,6 @@ function ProfileMenu({ displayName, displayEmail, onLogout }: { displayName: str
 const MENU_THEME_LABEL: Record<ThemeChoice, string> = { light: 'Světlý', dark: 'Tmavý', system: 'Podle systému' };
 const MENU_THEME_ORDER: ThemeChoice[] = ['light', 'dark', 'system'];
 
-/** FINAL POLISH 1.1: the two Monograph palettes (Original = default). */
-const PALETTES: { value: Palette; label: string }[] = [
-  { value: 'original', label: 'Monograph Original' },
-  { value: 'flow', label: 'Monograph Flow' },
-];
-/** A small sample of a palette (paper, surface, ink, accent mark), drawn from the palette's own tokens: data-swatch sets them. */
-function PaletteSwatch({ value }: { value: Palette }) {
-  return (
-    <span className="palette-swatch" data-swatch={value} aria-hidden="true">
-      <span /><span /><span /><span />
-    </span>
-  );
-}
-
 function MobilePalettePicker() {
   const { palette, setPalette } = useTheme();
   return (
@@ -240,14 +228,20 @@ export default function Navbar({ boardActions }: NavbarProps) {
     router.push('/login');
   };
 
-  const handleBoardClick = (e: React.MouseEvent) => {
+  // FP-08: Board = the project you are in, else the last opened one -- but only if it still exists and you can still see it
+  // (RLS); a deleted or revoked project is forgotten and you land on the project overview instead.
+  const handleBoardClick = async (e: React.MouseEvent) => {
     e.preventDefault();
     closeMenu();
-    if (lastProjectId) {
-      router.push(`/projects/${lastProjectId}`);
-    } else {
-      router.push('/');
+    const current = pathname.match(/^\/projects\/([^/]+)/)?.[1];
+    // already on the project page: switch its view in place (same route, nothing to load)
+    if (current && boardActions) { boardActions.onViewModeChange('board'); return; }
+    let target = current ?? lastProjectId;
+    if (target && !current) {
+      const ok = await kanbanService.fetchProjectById(target).catch(() => null);
+      if (!ok) { try { localStorage.removeItem('last_opened_project_id'); } catch { /* ignore */ } setLastProjectId(null); target = null; }
     }
+    router.push(target ? `/projects/${target}?view=board` : '/');
   };
 
   const handleTeamClick = (e: React.MouseEvent) => {
@@ -259,39 +253,19 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const displayName = profile?.display_name || profile?.email?.split('@')[0] || 'Uživatel';
   const displayEmail = profile?.email || '';
 
-  const userRole = profile?.workspace_role || 'owner'; // Default owner in demo
-  const isAdminOrOwner = userRole === 'owner' || userRole === 'admin';
 
-  // Jediná definice navigace -- používá ji desktop lišta i mobilní menu.
-  const navItems = [
+  // Jediná definice navigace -- používá ji desktop lišta i mobilní menu (FP-08: čtyři sekce).
+  const navItems: NavEntry[] = [
+    { key: 'projects', label: 'Projekty', href: '/', onClick: closeMenu, active: isProjectsActive, testId: 'navbar-projects-link' },
     {
       key: 'board',
       label: 'Board',
-      href: lastProjectId ? `/projects/${lastProjectId}` : '/',
+      href: lastProjectId ? `/projects/${lastProjectId}?view=board` : '/',
       onClick: handleBoardClick,
       active: isBoardActive,
       testId: 'navbar-board-link',
     },
-    { key: 'projects', label: 'Projekty', href: '/', onClick: closeMenu, active: isProjectsActive },
-    ...(isAdminOrOwner
-      ? [
-          {
-            key: 'ai-studio',
-            label: 'AI Studio',
-            href: '/ai-control-center',
-            onClick: closeMenu,
-            active: pathname === '/ai-control-center',
-          },
-          {
-            key: 'ai-history',
-            label: 'Historie AI',
-            href: '/ai-history',
-            onClick: closeMenu,
-            active: pathname === '/ai-history',
-            testId: 'navbar-history-link',
-          },
-        ]
-      : []),
+    { key: 'calendar', label: 'Kalendář', href: '/calendar', onClick: closeMenu, active: pathname === '/calendar', testId: 'navbar-calendar-link' },
     { key: 'team', label: 'Tým', href: '/team', onClick: handleTeamClick, active: pathname === '/team', testId: 'navbar-team-link' },
   ];
 
@@ -304,22 +278,22 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const projectMatch = pathname.match(/^\/projects\/([^/]+)/);
   const projectId = projectMatch?.[1];
   const setStoredView = (mode: string) => () => localStorage.setItem('board_view_mode', mode);
-  let subNav: { n: string; label: string; items: SubNavItem[] } | null = null;
+  let subNav: { n?: string; label: string; items: SubNavItem[] } | null = null;
   if (isMonograph && projectId && !boardActions && pathname.includes('/meetings')) {
     const base = `/projects/${projectId}`;
+    // FP-13: the same project tabs, in the same order, as the project page itself (02.1 Přehled · 02.2 Board · 02.3 Kalendář · 02.4 Porady)
     subNav = {
       n: '02',
       label: 'Zobrazení projektu',
       items: [
-        { label: 'Board', href: base, active: false, onClick: setStoredView('board'), testId: 'subnav-board' },
-        { label: 'Kalendář', href: base, active: false, onClick: setStoredView('calendar'), testId: 'subnav-calendar' },
-        { label: 'Dashboard', href: base, active: false, onClick: setStoredView('dashboard'), testId: 'subnav-dashboard' },
+        { label: 'Přehled', href: `${base}?view=dashboard`, active: false, onClick: setStoredView('dashboard'), testId: 'subnav-dashboard' },
+        { label: 'Board', href: `${base}?view=board`, active: false, onClick: setStoredView('board'), testId: 'subnav-board' },
+        { label: 'Kalendář', href: `${base}?view=calendar`, active: false, onClick: setStoredView('calendar'), testId: 'subnav-calendar' },
         { label: 'Porady', href: `${base}/meetings`, active: true, testId: 'subnav-meetings' },
       ],
     };
   } else if (isMonograph && (pathname === '/ai-control-center' || pathname === '/ai-history')) {
     subNav = {
-      n: '04',
       label: 'AI',
       items: [
         { label: 'AI Studio', href: '/ai-control-center', active: pathname === '/ai-control-center' },
@@ -332,9 +306,16 @@ export default function Navbar({ boardActions }: NavbarProps) {
     <>
     {isMonograph && (
       <MonographRail
-        items={navItems as NavEntry[]}
-        onOpenIntelligence={boardActions?.onOpenIntelligence}
-        project={projectId ? { id: projectId, current: true, meetingsActive: pathname.includes('/meetings') } : lastProjectId ? { id: lastProjectId, current: false, meetingsActive: false } : null}
+        items={navItems}
+        utilities={
+          <>
+            <AppearanceButton />
+            <Link href="/about" className="mg-util" title="O aplikaci" data-testid="util-about">
+              <Info size={18} aria-hidden="true" />
+              <span className="sr-only">O aplikaci</span>
+            </Link>
+          </>
+        }
       />
     )}
     <header className="app-navbar">
@@ -463,31 +444,18 @@ export default function Navbar({ boardActions }: NavbarProps) {
                 </div>
 
                 <div className="mobile-menu-section">
-                  <span className="mobile-menu-label">Zobrazení</span>
-                  <button
-                    type="button"
-                    className={`mobile-menu-item ${boardActions.viewMode === 'board' ? 'active' : ''}`}
-                    onClick={() => runBoardAction(() => boardActions.onViewModeChange('board'))}
-                    data-testid="mobile-menu-board"
-                  >
-                    <LayoutGrid size={16} /> Board
-                  </button>
-                  <button
-                    type="button"
-                    className={`mobile-menu-item ${boardActions.viewMode === 'calendar' ? 'active' : ''}`}
-                    onClick={() => runBoardAction(() => boardActions.onViewModeChange('calendar'))}
-                    data-testid="mobile-menu-calendar"
-                  >
-                    <CalendarDays size={16} /> Kalendář
-                  </button>
-                  <button
-                    type="button"
-                    className={`mobile-menu-item ${boardActions.viewMode === 'dashboard' ? 'active' : ''}`}
-                    onClick={() => runBoardAction(() => boardActions.onViewModeChange('dashboard'))}
-                    data-testid="mobile-menu-dashboard"
-                  >
-                    <LayoutDashboard size={16} /> Dashboard
-                  </button>
+                  <span className="mobile-menu-label">Zobrazení projektu</span>
+                  {([['dashboard', 'Přehled', LayoutDashboard], ['board', 'Board', LayoutGrid], ['calendar', 'Kalendář', CalendarDays]] as const).map(([mode, label, Icon]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`mobile-menu-item ${boardActions.viewMode === mode ? 'active' : ''}`}
+                      onClick={() => runBoardAction(() => boardActions.onViewModeChange(mode))}
+                      data-testid={`mobile-menu-${mode}`}
+                    >
+                      <Icon size={16} /> {label}
+                    </button>
+                  ))}
                 </div>
               </>
             )}
@@ -508,6 +476,9 @@ export default function Navbar({ boardActions }: NavbarProps) {
               <Link href="/settings?sekce=oznameni" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-notify-prefs">
                 <Bell size={16} /> Předvolby oznámení
               </Link>
+              <Link href="/about" className="mobile-menu-item" onClick={closeMenu} data-testid="mobile-menu-about">
+                <Info size={16} /> O aplikaci
+              </Link>
               <button
                 type="button"
                 className="mobile-menu-item is-danger"
@@ -523,7 +494,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
     </header>
     {isMonograph && (
       <>
-        <MonographBottomNav items={navItems as NavEntry[]} onOpenIntelligence={boardActions?.onOpenIntelligence} />
+        <MonographBottomNav items={navItems} />
         {subNav && <MonographSubNav n={subNav.n} label={subNav.label} items={subNav.items} />}
         <span id="mg-content" tabIndex={-1} className="mg-anchor" />
       </>

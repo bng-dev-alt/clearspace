@@ -41,7 +41,7 @@ export const dashboardLayoutService = {
       .from('dashboard_layouts')
       .select('project_id, registry_version, layout')
       .eq('user_id', userId);
-    if (error) throw new Error('Rozložení dashboardu se nepodařilo načíst.');
+    if (error) throw new Error('Rozložení přehledu se nepodařilo načíst.');
     const rows = (data ?? []) as Row[];
     const own = rows.find((r) => r.project_id === projectId);
     if (own) return { layout: sanitizeLayout(own.layout, own.registry_version), source: 'project' };
@@ -56,6 +56,6 @@ export const dashboardLayoutService = {
     const { error } = await supabase
       .from('dashboard_layouts')
       .upsert({ user_id: userId, project_id: projectId, registry_version: REGISTRY_VERSION, layout, updated_at: new Date().toISOString() }, { onConflict: 'user_id,project_id' });
-    if (error) throw new Error('Rozložení dashboardu se nepodařilo uložit.');
+    if (error) throw new Error('Rozložení přehledu se nepodařilo uložit.');
   },
 };

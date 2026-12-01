@@ -266,13 +266,26 @@ export default function ProjectBoardPage() {
         stored === null ? window.matchMedia('(max-width: 767px)').matches : stored === 'true';
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsHeroHidden(hidden);
-      const storedView = localStorage.getItem('board_view_mode');
-      if (storedView === 'calendar' || storedView === 'board' || storedView === 'dashboard') {
-        setViewMode(storedView);
-      }
     }
     return () => clearTimeout(timer);
   }, []);
+
+  // FP-13: an explicit ?view= deep link wins (and becomes the stored choice, like a click on the tab); otherwise the stored choice;
+  // with nothing stored the project opens on 02.1 Přehled.
+  useEffect(() => {
+    const isView = (v: string | null): v is 'board' | 'calendar' | 'dashboard' => v === 'board' || v === 'calendar' || v === 'dashboard';
+    const sp = new URLSearchParams(window.location.search);
+    const fromUrl = sp.get('view');
+    let stored: string | null = null;
+    try { stored = localStorage.getItem('board_view_mode'); } catch { /* storage blocked */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the URL / stored preference after hydration
+    setViewMode(isView(fromUrl) ? fromUrl : isView(stored) ? stored : 'dashboard');
+    if (isView(fromUrl)) {
+      try { localStorage.setItem('board_view_mode', fromUrl); } catch { /* storage blocked */ }
+      sp.delete('view');
+      window.history.replaceState(null, '', window.location.pathname + (sp.toString() ? `?${sp}` : ''));
+    }
+  }, [projectId]);
 
   // Column management states
   const [isAddColumnModalOpen, setIsAddColumnModalOpen] = useState(false);
@@ -404,9 +417,10 @@ export default function ProjectBoardPage() {
       try {
         const data = await kanbanService.fetchProjectById(projectId);
         setProject(data);
-        // Save to localStorage as last opened project
+        // V1.2 (FP-08): "02 Board" reopens the last project -- remember it only when it really is accessible, forget it otherwise
         if (typeof window !== 'undefined') {
-          localStorage.setItem('last_opened_project_id', projectId);
+          if (data) localStorage.setItem('last_opened_project_id', projectId);
+          else if (localStorage.getItem('last_opened_project_id') === projectId) localStorage.removeItem('last_opened_project_id');
         }
       } catch (err) {
         console.error('Failed to load project details:', err);
@@ -705,6 +719,17 @@ export default function ProjectBoardPage() {
 
       <div className="board-view-switch-row">
         <div className="view-switch" role="group" aria-label="Přepínač zobrazení">
+          {/* FP-13: 02.1 Přehled · 02.2 Board · 02.3 Kalendář · 02.4 Porady (numbers come from the CSS counter) */}
+          <button
+            type="button"
+            className={`view-switch-btn ${viewMode === 'dashboard' ? 'active' : ''}`}
+            onClick={() => changeViewMode('dashboard')}
+            aria-pressed={viewMode === 'dashboard'}
+            data-testid="view-switch-dashboard"
+          >
+            <LayoutDashboard size={14} />
+            Přehled
+          </button>
           <button
             type="button"
             className={`view-switch-btn ${viewMode === 'board' ? 'active' : ''}`}
@@ -724,16 +749,6 @@ export default function ProjectBoardPage() {
           >
             <CalendarDays size={14} />
             Kalendář
-          </button>
-          <button
-            type="button"
-            className={`view-switch-btn ${viewMode === 'dashboard' ? 'active' : ''}`}
-            onClick={() => changeViewMode('dashboard')}
-            aria-pressed={viewMode === 'dashboard'}
-            data-testid="view-switch-dashboard"
-          >
-            <LayoutDashboard size={14} />
-            Dashboard
           </button>
           <Link
             href={`/projects/${projectId}/meetings`}

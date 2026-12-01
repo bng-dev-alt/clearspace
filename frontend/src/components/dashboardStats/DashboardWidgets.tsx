@@ -167,7 +167,7 @@ export function PiBriefWidget({ brief, onOpen }: { brief: BriefRecord | null | u
   return (
     <div className="dash-pi">
       {brief === null
-        ? <EmptyState icon={<Brain size={22} />} title="Zatím žádný uložený Project Brief" description="Brief vytvoříte v Project Intelligence. Dashboard ho nikdy negeneruje sám." />
+        ? <EmptyState icon={<Brain size={22} />} title="Zatím žádný uložený Project Brief" description="Brief vytvoříte v Project Intelligence. Přehled ho nikdy negeneruje sám." />
         : <>
             <p className="dash-note">Vytvořeno {DAY_TIME.format(new Date(brief.createdAt))} · sdíleno v projektu</p>
             <p className="dash-pi__summary">{brief.summary}</p>

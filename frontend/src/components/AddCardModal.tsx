@@ -5,6 +5,7 @@ import { DialogFocus } from './ui/useDialogFocus';
 import { X } from 'lucide-react';
 import { TeamMember, Assignee } from '../types/kanban';
 import MultiAssigneeSelect from './board/MultiAssigneeSelect';
+import DescriptionAiAssist from './ai/DescriptionAiAssist';
 
 interface AddCardModalProps {
   isOpen: boolean;
@@ -134,6 +135,7 @@ export default function AddCardModal({
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
               />
+              <DescriptionAiAssist value={details} title={title} onApply={setDetails} testIdPrefix="add-describe-ai" />
             </div>
 
             <div className="modal-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}>

@@ -90,6 +90,18 @@ export const aiService = {
     return this._execute('project_brief', messages, config);
   },
 
+  // V1.2 FP-11: global read-only assistant (prompt + validation in lib/assistant/model). Plain text, short, low temperature.
+  async executeAssistant(messages: AiMessage[]): Promise<AiResponse> {
+    const config: AiModelConfig = { model: serverModel(), temperature: 0.2, maxTokens: 1200, timeoutMs: 45000 };
+    return this._execute('workspace_assistant', messages, config);
+  },
+
+  // V1.2 FP-14: clean up a task description (prompt + validation in lib/ai/describeCleanup). Plain text, no project context.
+  async executeDescriptionCleanup(messages: AiMessage[]): Promise<AiResponse> {
+    const config: AiModelConfig = { model: serverModel(), temperature: 0.1, maxTokens: 2500, timeoutMs: 45000 };
+    return this._execute('describe_cleanup', messages, config);
+  },
+
   // 1. AI Chat
   async executeChat(req: AiRequest): Promise<AiResponse> {
     // Model, teplota i strop tokenů určuje server -- `req.config` od klienta se ignoruje.

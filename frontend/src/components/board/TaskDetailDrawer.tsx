@@ -15,6 +15,7 @@ import CalendarLinksPanel from '../calendar/CalendarLinksPanel';
 import type { Card, Column, TeamMember } from '../../types/kanban';
 import { useAuth } from '../../hooks/useAuth';
 import { useSavedAi } from '../../hooks/useSavedAi';
+import DescriptionAiAssist from '../ai/DescriptionAiAssist';
 import SavedAiStatus from '../ai/SavedAiStatus';
 import { aiHistoryService } from '../../services/ai/aiHistoryService';
 import TaskComments from '../collab/TaskComments';
@@ -180,6 +181,7 @@ export default function TaskDetailDrawer({
   const titleBase = useRef<string | null>(null);
   const checklistBase = useRef<Record<string, string>>({});
   const detailsBase = useRef<string | null>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
   const remoteTitle = card?.title ?? '';
   const remoteDetails = card?.details ?? '';
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -702,7 +704,11 @@ export default function TaskDetailDrawer({
               onBlur={handleDetailsBlur}
               placeholder="Napište podrobnosti nebo popis úkolu..."
               data-testid="drawer-desc-input"
+              ref={descRef}
             />
+            {/* FP-14: the applied text goes into the field like a manual edit (saved when you leave the field), never saved by the AI call */}
+            <DescriptionAiAssist value={details} title={title} testIdPrefix="drawer-describe-ai"
+              onApply={(t) => { detailsBase.current = detailsBase.current ?? card.details; setDetails(t); requestAnimationFrame(() => descRef.current?.focus()); }} />
           </div>
 
           <div className="drawer-divider" />

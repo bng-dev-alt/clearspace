@@ -105,6 +105,29 @@ function projectBrief(text) {
   };
 }
 
+// V1.2 FP-11: the workspace assistant gets FACTS as JSON; answer with real refs + one invented ref (must be dropped).
+// mode 'invalid' = an invented percentage (the server must reject the answer and show the deterministic one).
+function assistant(text) {
+  const m = /<<<DATA:FACTS>>>\n([\s\S]*?)\n<<<END DATA:FACTS>>>/.exec(text);
+  let facts = { projects: [] };
+  try { facts = JSON.parse(m?.[1] ?? '{}'); } catch { /* keep empty */ }
+  const p = facts.projects?.[0];
+  if (!p) return 'Fakta: nejsou k dispozici žádné projekty.';
+  if (mode === 'invalid') return `Fakta: ${p.name} [${p.ref}] je hotový na 97 %.`;
+  const t = p.overdue?.[0] ?? p.dueSoon?.[0];
+  return `Fakta: ${p.name} [${p.ref}] má ${p.counts.overdue} úkolů po termínu${t ? ` (například ${t.title} [${t.ref}])` : ''}.\n`
+    + `Doporučení: nejdřív projděte úkoly po termínu. Vymyšlený zdroj [task:neexistuje] se zahodí.`;
+}
+
+// V1.2 FP-14: description cleanup -- returns the draft tidied; mode 'invalid' invents a deadline (the server must reject it)
+function cleanup(text) {
+  const m = /<<<DATA:DRAFT>>>\n([\s\S]*?)\n<<<END DATA:DRAFT>>>/.exec(text);
+  const draft = (m?.[1] ?? '').trim();
+  if (mode === 'invalid') return JSON.stringify({ text: `${draft}\n\nTermín: 31. 12. 2026.` });
+  const sentences = draft.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).filter(Boolean);
+  return JSON.stringify({ text: sentences.map((s) => `- ${s.charAt(0).toUpperCase()}${s.slice(1)}`).join('\n') });
+}
+
 function chat(text) {
   const blocked = refsIn(text).find((r) => r.ref.startsWith('card:') && /Blokováno/.test(r.rest));
   return `Blokuje to ${blocked ? `[${blocked.ref}]` : 'nějaká karta'}. Vymyšlený zdroj [card:neexistuje] se zahodí.`;
@@ -138,7 +161,9 @@ http
       else if (/optimalizaci a vylepšování zadání/.test(system)) out = { details: 'Lepší popis', acceptanceCriteria: '1.', risks: '', missingInfo: '', checklist: [] };
       else if (/Project Brief/.test(system)) out = projectBrief(text);
       else out = null; // chat = prostý text
-      const answer = out === null ? chat(text) : JSON.stringify(out);
+      const answer = /asistent pracovního prostoru ClearSpace/.test(system) ? assistant(text)
+        : /redaktor zadání úkolů/.test(system) ? cleanup(text)
+        : out === null ? chat(text) : JSON.stringify(out);
       reply(res, 200, {
         candidates: [{ content: { role: 'model', parts: [{ text: answer }] }, finishReason: 'STOP', index: 0 }],
         usageMetadata: { promptTokenCount: 321, candidatesTokenCount: 123, totalTokenCount: 444 },

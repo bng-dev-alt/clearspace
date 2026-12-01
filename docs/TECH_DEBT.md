@@ -309,3 +309,6 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
 * **Globální kalendář:** týdenní pohled bez časové osy (položky po dnech), filtr jen jednoho projektu, vlastní Google události nejvýše 250
   za období (upozornění), denní pohled = seznam. Úkoly s neplatným datem v `due_date` (TEXT) se nezobrazují (stejně jako jinde).
 * **Úprava popisu:** kontrola zachování faktů hlídá čísla a data, ne jména a podmínky (ty hlídá jen instrukce modelu a náhled člověka).
+* **Informace (FP-16):** `/informace` is rendered after the client-side sign-in check (like every app page), so it needs JavaScript; the public
+  `/about`, `/portfolio`, `/privacy` stay server-rendered and readable without JavaScript. In `next dev` the framework's dev badge covers the
+  bottom-left rail utility (development only; production builds have no badge).

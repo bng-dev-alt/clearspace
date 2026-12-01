@@ -7,7 +7,7 @@ import { infoHref, type InfoVariant } from './infoLinks';
 // Shared by the public /portfolio page and the in-app Informace view (FP-16).
 export const PORTFOLIO_META = { label: 'PŘÍPADOVÁ STUDIE', title: 'ClearSpace', wide: true };
 
-const STATE_DATE = '29. 11. 2026';
+const STATE_DATE = '1. 12. 2026';
 const REPO = 'https://github.com/bng-dev-alt/clearspace';
 
 type Level = 'prod' | 'pilot' | 'sim' | 'emu' | 'plan';
@@ -50,16 +50,16 @@ const INTEGRATIONS: { area: string; l: Level[]; what: string }[] = [
   { area: 'Veřejná registrace, ověřená aplikace Google', l: ['plan'], what: 'Podmíněno: rozhodnutí o publikaci aplikace Google a vyřešení evidovaných podmínek před otevřením registrace.' },
 ];
 
-// Results of this release (Portfolio MINI) and of the RUN 13 acceptance; filled from executed runs only.
+// Results of the V1.2 release and of the RUN 13 acceptance; filled from executed runs only.
 const TESTS: [string, string, string][] = [
-  ['Jednotkové testy (Vitest)', '1 541 / 1 541', 'Portfolio MINI, 29. 11. 2026'],
-  ['Databáze a oprávnění (SQL harness na dočasné databázi)', '2 855 kontrol', 'Portfolio MINI, 29. 11. 2026'],
-  ['E2E napříč prohlížeči: Chromium, WebKit desktop, iPad a iPhone (emulace), vč. přístupnosti axe WCAG 2.1 A/AA', '164 / 164', 'Portfolio MINI, 29. 11. 2026'],
-  ['E2E porad a integrací Google na lokálním stacku (simulovaný Google, přepis a AI)', '56 + 3 (1 záměrně přeskočený)', 'Portfolio MINI, 29. 11. 2026'],
-  ['E2E komunikačního hubu a oznámení (simulovaný Slack a Telegram)', '2 / 2 scénáře', 'Portfolio MINI, 29. 11. 2026'],
+  ['Jednotkové testy (Vitest)', '1 685 / 1 685', 'V1.2, 1. 12. 2026'],
+  ['Databáze a oprávnění (SQL harness na dočasné databázi)', '2 985 kontrol', 'V1.2, 1. 12. 2026'],
+  ['E2E napříč prohlížeči: Chromium, WebKit desktop, iPad a iPhone (emulace), vč. přístupnosti axe WCAG 2.1 A/AA', '239 / 239', 'V1.2, 1. 12. 2026'],
+  ['E2E porad, integrací Google a AI asistenta na lokálním stacku (simulovaný Google, přepis a AI)', '72 + 3 (1 záměrně přeskočený)', 'V1.2, 1. 12. 2026'],
+  ['E2E komunikačního hubu a oznámení (simulovaný Slack a Telegram)', '2 / 2 scénáře', 'V1.2, 1. 12. 2026'],
   ['HTTP a WebSocket sady (kvóty, bezpečnost, regrese, realtime, hub, oznámení)', '18 + 29 + 30 + 64 + 22 + 23', 'akceptace RUN 13'],
-  ['Lint, typová kontrola, build, npm audit', '0 chyb, 0 zranitelností', 'Portfolio MINI, 29. 11. 2026'],
-  ['Automatické kontroly produkce po nasazení', '146 / 146', 'nasazení Portfolio MINI'],
+  ['Lint, typová kontrola, build, npm audit produkčních závislostí', '0 chyb, 0 zranitelností', 'V1.2, 1. 12. 2026'],
+  ['Automatické kontroly produkce po nasazení', '152 / 152', 'nasazení V1.2'],
 ];
 
 const SHOT = (src: string, w: number, h: number, alt: string, caption: string, tag: string, size: 'full' | 'mid' | 'narrow' = 'full') => (
@@ -81,9 +81,9 @@ export default function PortfolioContent({ variant }: { variant: InfoVariant }) 
 
       <dl className={s.numbers}>
         <div><dt>řízených etap vývoje (RUN 00–13)</dt><dd>14</dd></div>
-        <div><dt>jednotkových testů</dt><dd>1 541</dd></div>
-        <div><dt>databázových kontrol oprávnění</dt><dd>2 855</dd></div>
-        <div><dt>kontrol produkce po nasazení</dt><dd>146</dd></div>
+        <div><dt>jednotkových testů</dt><dd>1 685</dd></div>
+        <div><dt>databázových kontrol oprávnění</dt><dd>2 985</dd></div>
+        <div><dt>kontrol produkce po nasazení</dt><dd>152</dd></div>
       </dl>
 
       <nav aria-label="Obsah případové studie" className={s.toc}>

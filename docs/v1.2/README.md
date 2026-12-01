@@ -89,6 +89,18 @@ scope, no new AI subscription, no AI that changes project data. Operational evid
   changes during the request, the late result is dropped. Failures keep the original text. Same gateway, limits and ledger
   (`/api/intelligence/describe`, feature `describe_cleanup`).
 
+## Final UX acceptance fixes (FP-15 – FP-17, closure)
+| Item | Cause (found in the browser) | Fix | Where |
+|---|---|---|---|
+| FP-15 Vzhled | On laptop-height windows the rail content (four tall tabs + three utilities) is taller than the window, so the utilities ended partly below the fold; the popover was pinned to the viewport bottom instead of the button and sat inside the rail's stacking context (z 85), below the assistant panel and dialogs | Utilities sticky at the rail bottom; popover portalled to `<body>`, placed next to the button and clamped to the viewport (re-placed on resize/scroll); focus moves to the current choice once placed (also in Safari, which does not focus clicked buttons); arrows / Home / End; Escape returns focus; Tab or an outside press closes. Same `ThemeContext` state as the account menu | `components/layout/AppearanceMenu.tsx`, `monograph.css` |
+| FP-16 Informace | The rail's O aplikaci opened the public `/about` page, outside the app | `/informace` (signed-in, inside the app shell): tabs **O aplikaci · Případová studie · Ochrana osobních údajů**. The three texts are shared server components (`components/legal/*Content.tsx`) used by both shells; the public `/about`, `/portfolio`, `/privacy` stay anonymous with their own header and only link to each other; links inside the app view stay in the app | `app/informace`, `components/legal/` |
+| FP-17 alignment | The information pages reused the left-aligned `.settings-page` column (`margin: 0`, 760 px) under a full-width header and hero: on wide screens the text hugged the left edge and headings and content started at different x | One centred column for header, hero text and content (`--info-w`: 760 px text for About / privacy, 1120 px for the case study) with the same `--page-pad`; aligned and symmetric from 390 to 2560 px | `globals.css`, `components/legal/PublicPage.tsx` |
+
+Privacy policy (version 1. 12. 2026): new section **3e** for the AI assistant and the description cleanup as implemented (who may use them;
+what is sent to Gemini and what never; meeting summaries only where `MEETING_PI_ENABLED` is on; conversation retention 90 days / 400 messages,
+deletion, hiding after a lost membership; the request ledger holds no text). The retention list and the processor line were extended; no
+existing disclosure was removed or reworded. About and the case study describe V1.2; the assistant is marked as verified by simulation only.
+
 ## Production availability
 * The assistant and the cleanup use the **existing** pilot path: `/api/intelligence/*` behind the AI allowlist (owner + the presenter's demo
   tier with its 40 000 tokens/day, 2 requests/min). The Vercel firewall rule (deny `/api/ai`) and the quotas are unchanged; nobody new gets AI.

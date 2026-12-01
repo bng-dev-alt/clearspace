@@ -33,7 +33,7 @@ const blocking = (vs: Violation[]) => vs.filter((v) => v.impact === 'critical' |
 const fmt = (vs: Violation[]) => vs.map((v) => `${v.impact} ${v.id}: ${v.help} @ ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`).join('\n');
 
 const VIEWPORTS = [{ name: 'desktop', width: 1280, height: 800 }, { name: 'tablet', width: 820, height: 1180 }, { name: 'mobile', width: 390, height: 844 }];
-const PAGES = ['/projects/project-default', '/', '/team'];
+const PAGES = ['/projects/project-default', '/', '/team', '/calendar'];   // V1.2: + global calendar
 const PUBLIC_PAGES = ['/portfolio', '/about'];
 
 // Portfolio MINI: every same-origin link and asset of the case study answers, every image decodes, the video has a poster and a
@@ -149,7 +149,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript((t) => { localStorage.setItem('clearspace-palette', 'flow'); localStorage.setItem('clearspace-theme', t); }, theme);
     await seedAuth(page);
-    for (const path of ['/projects/project-default', '/', '/team', '/about']) {
+    for (const path of ['/projects/project-default', '/', '/team', '/calendar', '/about']) {
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

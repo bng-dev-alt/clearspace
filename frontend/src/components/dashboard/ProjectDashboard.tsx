@@ -252,7 +252,7 @@ export default function ProjectDashboard() {
       </section>
 
       {/* Mřížka projektů */}
-      <main style={{ padding: '0 3rem 3rem 3rem', maxWidth: '1600px', margin: '0 auto', width: '100%' }}>
+      <main className="pl-main" style={{ padding: '0 3rem 3rem 3rem', maxWidth: '1600px', margin: '0 auto', width: '100%' }}>
         <div className="pl-toolbar" role="search" aria-label="Hledání a řazení projektů">
           <label className="pl-search">
             <Search size={14} aria-hidden="true" />

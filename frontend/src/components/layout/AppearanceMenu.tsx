@@ -39,12 +39,15 @@ export function AppearanceButton() {
   useEffect(() => {
     if (!open) return;
     panel.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    // document-level: Safari does not focus a clicked button, so after a mouse choice the key event would not reach the popover
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); btn.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); setOpen(false); btn.current?.focus(); }
-  };
   return (
-    <div className="mg-util-wrap" ref={wrap} onKeyDown={onKey}>
+    <div className="mg-util-wrap" ref={wrap}>
       <button ref={btn} type="button" className="mg-util" aria-haspopup="dialog" aria-expanded={open} aria-controls="mg-appearance"
         onClick={() => setOpen((v) => !v)} title="Vzhled" data-testid="util-appearance">
         <PaletteIcon size={18} aria-hidden="true" />

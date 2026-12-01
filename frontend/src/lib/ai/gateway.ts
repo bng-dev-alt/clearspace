@@ -186,7 +186,7 @@ export async function authenticate(req: NextRequest, opts: { gate?: boolean } = 
   return { user: data.user, tier, db };
 }
 
-async function reserve(
+export async function reserve(
   db: SupabaseClient,
   feature: string,
   projectId: string | null,
@@ -227,7 +227,7 @@ async function reserve(
   }
 }
 
-async function complete(
+export async function complete(
   db: SupabaseClient,
   requestId: string,
   status: 'succeeded' | 'failed',

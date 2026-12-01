@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { DialogFocus } from '../ui/useDialogFocus';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
@@ -13,6 +14,11 @@ import { LogOut, Sun, Moon, Monitor, Menu, X, Sparkles, Plus, LayoutGrid, Calend
 import { MONOGRAPH_ENABLED } from '../../lib/designStyle';
 import { kanbanService } from '../../services/kanbanService';
 import { AppearanceButton, PALETTES, PaletteSwatch } from './AppearanceMenu';
+import { hasSupabaseConfig } from '../../lib/supabase';
+
+// FP-11: the assistant panel is loaded only when opened (no cost, no request before that)
+const AssistantPanel = dynamic(() => import('../assistant/AssistantPanel'), { ssr: false });
+const ASSISTANT_OPEN_KEY = 'assistant_open';
 import { MonographRail, MonographBottomNav, MonographSubNav, type NavEntry, type SubNavItem } from './MonographNav';
 
 // ThemeToggle component...
@@ -189,6 +195,16 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const { profile, logout } = useAuth();
   const [lastProjectId, setLastProjectId] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // FP-11: the panel stays open across page changes in this tab (each page renders its own Navbar); opening never calls the model
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring the panel state after hydration
+    try { if (sessionStorage.getItem(ASSISTANT_OPEN_KEY) === '1') setAssistantOpen(true); } catch { /* storage blocked */ }
+  }, []);
+  const toggleAssistant = (open: boolean) => {
+    setAssistantOpen(open);
+    try { sessionStorage.setItem(ASSISTANT_OPEN_KEY, open ? '1' : '0'); } catch { /* storage blocked */ }
+  };
   const menuPanelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -251,6 +267,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
   };
 
   const displayName = profile?.display_name || profile?.email?.split('@')[0] || 'Uživatel';
+  const isAdminOrOwner = (profile?.workspace_role || 'owner') === 'owner' || profile?.workspace_role === 'admin';
   const displayEmail = profile?.email || '';
 
 
@@ -309,6 +326,13 @@ export default function Navbar({ boardActions }: NavbarProps) {
         items={navItems}
         utilities={
           <>
+            {hasSupabaseConfig && (
+              <button type="button" className="mg-util" onClick={() => toggleAssistant(!assistantOpen)} aria-pressed={assistantOpen}
+                title="AI asistent" data-testid="util-assistant">
+                <Sparkles size={18} aria-hidden="true" />
+                <span className="sr-only">AI asistent</span>
+              </button>
+            )}
             <AppearanceButton />
             <Link href="/about" className="mg-util" title="O aplikaci" data-testid="util-about">
               <Info size={18} aria-hidden="true" />
@@ -494,7 +518,8 @@ export default function Navbar({ boardActions }: NavbarProps) {
     </header>
     {isMonograph && (
       <>
-        <MonographBottomNav items={navItems} />
+        <MonographBottomNav items={navItems} onOpenAssistant={hasSupabaseConfig ? () => toggleAssistant(true) : undefined} />
+        {assistantOpen && <AssistantPanel onClose={() => toggleAssistant(false)} currentProjectId={projectId ?? null} showAiTools={isAdminOrOwner} />}
         {subNav && <MonographSubNav n={subNav.n} label={subNav.label} items={subNav.items} />}
         <span id="mg-content" tabIndex={-1} className="mg-anchor" />
       </>

@@ -2,13 +2,15 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Sparkles, X, Plus, Trash2, Send, CheckSquare, CalendarClock, Folder, History } from 'lucide-react';
+import { Sparkles, X, Plus, Trash2, Send, History, AlignLeft, AlignRight, Maximize2 } from 'lucide-react';
 import { useConfirm } from '../ui/useConfirm';
 import { kanbanService, type Project } from '../../services/kanbanService';
 import {
-  assistantService, AssistantError, sourceHref,
-  type AssistantMessage, type AssistantSourceRef, type ConversationSummary,
+  assistantService, AssistantError,
+  type AssistantMessage, type ConversationSummary,
 } from '../../services/assistantService';
+import { AssistantAnswer } from './AssistantAnswer';
+import { clampWidth, MAX_WIDTH, MIN_WIDTH, usePanelPlacement, type Placement } from './usePanelPlacement';
 
 /**
  * V1.2 FP-11 global assistant panel (read-only). Opening it, restoring history, switching project scope or navigating never calls the model:
@@ -23,13 +25,11 @@ const SUGGESTIONS = [
   'Co se od včerejška změnilo?',
   'Připrav mi souhrn aktivních projektů.',
 ];
-const KIND_LABEL: Record<string, string> = {
-  deterministic: 'Spočítáno z dat aplikace',
-  ai: 'Interpretace AI z ověřených dat · odkazy ověřil server',
-  clarify: 'Upřesnění',
-  limitation: 'Omezení',
-};
-const SOURCE_ICON = { project: Folder, task: CheckSquare, meeting: CalendarClock } as const;
+const PLACEMENTS: { id: Placement; label: string; Icon: typeof AlignLeft }[] = [
+  { id: 'left', label: 'Vlevo', Icon: AlignLeft },
+  { id: 'focused', label: 'Uprostřed', Icon: Maximize2 },
+  { id: 'right', label: 'Vpravo', Icon: AlignRight },
+];
 
 export default function AssistantPanel({ onClose, currentProjectId, showAiTools }: {
   onClose: () => void;
@@ -52,6 +52,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const { placement, setPlacement, width, setWidth } = usePanelPlacement();
 
   /** `keepConversation` = show that one; null = the most recent; 'none' = refresh the list only and stay on an empty new conversation. */
   const reload = useCallback(async (keepConversation: string | null | 'none') => {
@@ -79,9 +80,33 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
     return () => { alive = false; };
   }, [reload]);
 
-  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [messages, pending]);
+  // a new answer can be long: bring the START of the latest turn (its question) into view instead of jumping to the end of the answer
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    if (pending) { el.scrollTop = el.scrollHeight; return; }
+    const q = el.querySelectorAll<HTMLElement>('.as-msg--user');
+    const last = q[q.length - 1];
+    el.scrollTop = last ? Math.max(0, last.offsetTop - el.offsetTop - 24) : 0;
+  }, [messages, pending]);
 
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+
+  // ---- resizing the side panel: pointer drag + keyboard on the separator (the stored width is only a preference; CSS clamps it)
+  const side = placement === 'left' ? 'left' : 'right';
+  const currentWidth = () => panelRef.current?.getBoundingClientRect().width ?? 520;
+  const widthFromPointer = (x: number) => clampWidth(placement === 'left' ? x - (panelRef.current?.getBoundingClientRect().left ?? 0) : window.innerWidth - x, window.innerWidth);
+  const dragging = useRef(false);
+  const moved = useRef(false);
+  const onResizeKey = (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 96 : 32;
+    const grow = (placement === 'left' ? 'ArrowRight' : 'ArrowLeft');
+    if (e.key === grow || e.key === (placement === 'left' ? 'ArrowLeft' : 'ArrowRight')) {
+      e.preventDefault(); e.stopPropagation();
+      setWidth(clampWidth(currentWidth() + (e.key === grow ? step : -step), window.innerWidth));
+    } else if (e.key === 'Home') { e.preventDefault(); setWidth(MIN_WIDTH); }
+    else if (e.key === 'End') { e.preventDefault(); setWidth(clampWidth(MAX_WIDTH, window.innerWidth)); }
+  };
 
   const currentName = currentProjectId ? projects.find((p) => p.id === currentProjectId)?.name : undefined;
   const projectIdForScope = scope === 'all' ? null : scope === 'current' ? currentProjectId : scope;
@@ -97,7 +122,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
       setConversationId(r.conversationId);
       setMessages((prev) => [...prev,
         { id: `q-${now}`, conversationId: r.conversationId, role: 'user', kind: 'question', content: message, sources: [], createdAt: now },
-        { id: `a-${now}`, conversationId: r.conversationId, role: 'assistant', kind: r.answer.kind, content: r.answer.content, sources: r.answer.sources, createdAt: now }]);
+        { id: `a-${now}`, conversationId: r.conversationId, role: 'assistant', kind: r.answer.kind, content: r.answer.content, sources: r.answer.sources, structured: r.answer.structured ?? null, createdAt: now }]);
       setDraft((d) => (d.trim() === message ? '' : d));
       if (!r.persisted) setError('Odpověď se nepodařilo uložit do historie; zůstane jen do zavření panelu.');
       else setConversations((cs) => (cs.some((c) => c.id === r.conversationId) ? cs : [{ id: r.conversationId, title: message.slice(0, 80), lastAt: now }, ...cs]));
@@ -128,16 +153,36 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
   const scopeOptions = useMemo(() => projects.filter((p) => p.id !== currentProjectId), [projects, currentProjectId]);
 
   return (
-    <aside ref={panelRef} className="as-panel" role="dialog" aria-modal="false" aria-labelledby="as-title" onKeyDown={onKeyDown} data-testid="assistant-panel">
+    <aside ref={panelRef} className={`as-panel as-mode-${placement}`} role="dialog" aria-modal="false" aria-labelledby="as-title" onKeyDown={onKeyDown}
+      style={width && placement !== 'focused' ? ({ '--as-w': `${width}px` } as React.CSSProperties) : undefined}
+      data-testid="assistant-panel" data-placement={placement}>
       {confirmDialog}
+      {placement !== 'focused' && (
+        <div className={`as-resize as-resize--${side}`} role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Šířka panelu asistenta (šipky vlevo a vpravo, dvojklik = výchozí)"
+          aria-valuemin={MIN_WIDTH} aria-valuemax={MAX_WIDTH} aria-valuenow={width ? Math.round(width) : undefined} data-testid="assistant-resize"
+          onPointerDown={(e) => { dragging.current = true; moved.current = false; e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); }}
+          onPointerMove={(e) => { if (dragging.current) { moved.current = true; setWidth(widthFromPointer(e.clientX), false); } }}
+          onPointerUp={(e) => { if (!dragging.current) return; dragging.current = false; e.currentTarget.releasePointerCapture(e.pointerId); if (moved.current) setWidth(widthFromPointer(e.clientX)); }}
+          onPointerCancel={() => { dragging.current = false; }}
+          onDoubleClick={() => setWidth(null)} onKeyDown={onResizeKey} />
+      )}
       <header className="as-head">
         <div>
           <h2 id="as-title" className="as-title"><Sparkles size={15} aria-hidden="true" /> AI asistent</h2>
           <p className="as-sub">Jen čtení · odpovídá z projektů, ke kterým máte přístup</p>
         </div>
         <div className="as-head__actions">
-          <button type="button" className="pl-icon-btn" onClick={newConversation} title="Nová konverzace" aria-label="Nová konverzace" data-testid="assistant-new"><Plus size={16} /></button>
-          <button type="button" className="pl-icon-btn" onClick={onClose} title="Zavřít (Esc)" aria-label="Zavřít asistenta" data-testid="assistant-close"><X size={16} /></button>
+          <div className="pi-mode-switch as-pos" role="group" aria-label="Umístění asistenta" data-testid="assistant-position">
+            {PLACEMENTS.map(({ id, label, Icon }) => (
+              <button key={id} type="button" className={`pi-mode-btn ${placement === id ? 'active' : ''}`} onClick={() => setPlacement(id)}
+                aria-pressed={placement === id} aria-label={label} title={label} data-testid={`assistant-pos-${id}`}>
+                <Icon size={14} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <span className="as-head__sep" aria-hidden="true" />
+          <button type="button" className="as-icon-btn" onClick={newConversation} title="Nová konverzace" aria-label="Nová konverzace" data-testid="assistant-new"><Plus size={16} /></button>
+          <button type="button" className="as-icon-btn as-icon-btn--close" onClick={onClose} title="Zavřít (Esc)" aria-label="Zavřít asistenta" data-testid="assistant-close"><X size={16} /></button>
         </div>
       </header>
 
@@ -169,6 +214,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
           </div>
 
           <div className="as-body" ref={listRef} aria-live="polite" data-testid="assistant-messages">
+            <div className="as-col">
             {historyError && <p className="as-error" role="alert">{historyError}</p>}
             {empty && (
               <div className="as-empty">
@@ -180,17 +226,21 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
                 </div>
               </div>
             )}
-            {messages.map((m) => <Bubble key={m.id} m={m} />)}
+            {messages.map((m) => (m.role === 'user'
+              ? <div key={m.id} className="as-msg as-msg--user" data-testid="assistant-question"><p>{m.content}</p></div>
+              : <AssistantAnswer key={m.id} m={m} />))}
             {pending && (
               <>
                 <div className="as-msg as-msg--user"><p>{pending}</p></div>
-                <div className="as-msg as-msg--assistant as-loading" role="status" data-testid="assistant-loading">Hledám v datech projektů…</div>
+                <div className="as-answer as-loading" role="status" data-testid="assistant-loading">Hledám v datech projektů…</div>
               </>
             )}
+            </div>
           </div>
 
           {error && <p className="as-error" role="alert" data-testid="assistant-error">{error}</p>}
           <form className="as-input" onSubmit={(e) => { e.preventDefault(); void send(draft); }}>
+            <div className="as-col as-input__row">
             <label htmlFor="as-q" className="sr-only">Otázka pro asistenta</label>
             <textarea id="as-q" ref={inputRef} className="cs-input" rows={2} maxLength={2000} value={draft} placeholder="Na co se chcete zeptat?"
               onChange={(e) => setDraft(e.target.value)}
@@ -199,6 +249,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
             <button type="submit" className="cs-btn cs-btn--primary cs-btn--sm" disabled={!draft.trim() || Boolean(pending) || allowed === null} data-testid="assistant-send">
               <Send size={14} aria-hidden="true" /> {pending ? 'Odesílám…' : 'Odeslat'}
             </button>
+            </div>
           </form>
           <footer className="as-foot">
             {conversationId && <button type="button" className="as-link" onClick={clearConversation} data-testid="assistant-delete"><Trash2 size={12} aria-hidden="true" /> Smazat konverzaci</button>}
@@ -208,29 +259,5 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
         </>
       )}
     </aside>
-  );
-}
-
-function Bubble({ m }: { m: AssistantMessage }) {
-  if (m.role === 'user') return <div className="as-msg as-msg--user" data-testid="assistant-question"><p>{m.content}</p></div>;
-  return (
-    <div className={`as-msg as-msg--assistant as-kind--${m.kind}`} data-testid="assistant-answer" data-kind={m.kind}>
-      <span className="as-kind">{KIND_LABEL[m.kind] ?? ''}</span>
-      <p className="as-text">{m.content}</p>
-      {m.sources.length > 0 && (
-        <ul className="as-sources" aria-label="Zdroje">
-          {m.sources.map((s: AssistantSourceRef) => {
-            const Icon = SOURCE_ICON[s.type] ?? Folder;
-            return (
-              <li key={`${s.type}-${s.id}`}>
-                <Link href={sourceHref(s)} data-testid={`assistant-source-${s.type}`}>
-                  <span className="as-src-n">[{s.n}]</span> <Icon size={12} aria-hidden="true" /> {s.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
   );
 }

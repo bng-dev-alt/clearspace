@@ -10,6 +10,8 @@ import { meetingPiEnabled } from '../../../../lib/intelligence/context';
 import { aiService } from '../../../../services/ai/aiService';
 import { classifyIntent, clarifyAnswer, deterministicAnswer, mentionedProjects, type Answer, type NamedProject } from '../../../../lib/assistant/core';
 import { listAccessibleProjects, loadActivities, loadBundles, loadHistory, loadLastMeeting, startOfYesterdayPrague } from '../../../../lib/assistant/data';
+import { buildBriefing } from '../../../../lib/assistant/briefing';
+import { fitForStorage, type StructuredAnswer } from '../../../../lib/assistant/structured';
 import { buildAssistantPrompt, factsForModel, validateModelAnswer } from '../../../../lib/assistant/model';
 
 /**
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
     let note: string | null = null;
     let ledgerId: string | null = null;
     let meeting = null;
+    let structured: StructuredAnswer | null = null;
     if (!answer) {
       const bundles = await loadBundles(auth.db, targets, now);
       const ids = targets.map((p) => p.id);
@@ -65,6 +68,8 @@ export async function POST(req: NextRequest) {
       const activities = intent === 'changes' ? await loadActivities(auth.db, ids, since) : [];
       meeting = intent === 'last_meeting' ? await loadLastMeeting(auth.db, ids, now) : null;
       answer = deterministicAnswer({ intent, targets: bundles, allProjects, userId: auth.user.id, today, activities, meeting, since });
+      // structured working output: counted from the same authorised bundles, never model-written (see lib/assistant/structured.ts)
+      structured = answer.kind === 'deterministic' ? buildBriefing({ intent, question: message, targets: bundles, allProjects, userId: auth.user.id, today, now }) : null;
 
       // ---- AI interpretation (only for summary / focus / free questions, only on this explicit request) ----
       if (MODEL_INTENTS.has(intent) && modelConfigured()) {
@@ -96,6 +101,7 @@ export async function POST(req: NextRequest) {
       }
     }
     if (note && answer.kind !== 'ai') answer = { ...answer, content: `${answer.content}\n\n${note}` };
+    if (note && structured) structured = { ...structured, aiNote: note };   // the structured view replaces the text list, so it must carry the notice too
 
     // a deterministic answer costs no tokens but still counts toward the per-minute limit (same rule as feature.precompute)
     if (!ledgerId) {
@@ -103,15 +109,18 @@ export async function POST(req: NextRequest) {
       await complete(auth.db, ledgerId, 'succeeded', { model: 'deterministic', usage: ZERO, startedAt });
     }
 
+    // the structured block is stored as one extra element at the end of `sources` (no schema change; the client splits it off again)
+    if (structured) structured = fitForStorage(structured);
+    const stored = structured ? [...answer.sources, { type: 'structured', v: structured.v, data: structured }] : answer.sources;
     const { error } = await auth.db.rpc('persist_assistant_turn', {
       p_server_secret: aiServerSecret(), p_conversation_id: conversationId, p_question: message, p_answer: answer.content.slice(0, 8000),
-      p_kind: answer.kind, p_sources: answer.sources, p_project_ids: answer.projectIds, p_request_id: ledgerId,
+      p_kind: answer.kind, p_sources: stored, p_project_ids: answer.projectIds, p_request_id: ledgerId,
     });
     if (error) console.error('[assistant] persist failed', error.code);
 
     return NextResponse.json({
       conversationId, intent, persisted: !error, createdAt: new Date().toISOString(),
-      answer: { kind: answer.kind, content: answer.content, sources: answer.sources, projectIds: answer.projectIds },
+      answer: { kind: answer.kind, content: answer.content, sources: answer.sources, projectIds: answer.projectIds, ...(structured ? { structured } : {}) },
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     const gw = err instanceof AiGatewayError ? err : new AiGatewayError('ai_failed', 'Asistent teď neodpověděl. Zkuste to prosím znovu.');

@@ -9,7 +9,7 @@ scope, no new AI subscription, no AI that changes project data. Operational evid
 | FP-08 | Rail = exactly **01 Projekty · 02 Board · 03 Kalendář · 04 Tým**. The numbered AI section and the contextual project layer (Porady, Intel) are gone from the rail; the features are not | `components/layout/MonographNav.tsx`, `Navbar.tsx` |
 | FP-09 | Rail bottom utilities: **AI asistent**, **Vzhled** (the existing theme + palette state), **O aplikaci** (`/about`) | `components/layout/AppearanceMenu.tsx` |
 | FP-10 | Project overview: **Seznam** (default) and **Dlaždice**, search, filter, sort; deterministic statistics | `components/dashboard/ProjectList.tsx`, `lib/workspaceOverview.ts` |
-| FP-11 | Global **AI asistent** BASIC, read-only | `lib/assistant/*`, `app/api/intelligence/assistant`, `components/assistant/AssistantPanel.tsx`, migration 2400 |
+| FP-11 | Global **AI asistent** BASIC, read-only (UX/UI polish: `docs/assistant-ux/README.md`) | `lib/assistant/*`, `app/api/intelligence/assistant`, `components/assistant/AssistantPanel.tsx`, migration 2400 |
 | FP-12 | Global **Kalendář** across accessible projects, read-only | `app/calendar`, `components/calendar/GlobalCalendar.tsx`, `lib/globalCalendar.ts`, `services/globalCalendarService.ts` |
 | FP-13 | Project tabs **02.1 Přehled · 02.2 Board · 02.3 Kalendář · 02.4 Porady**; "Dashboard" is shown as Přehled (internal ids unchanged) | `app/projects/[projectId]/page.tsx` |
 | FP-14 | **Upravit pomocí AI** next to the task description (new-task dialog, task drawer) | `lib/ai/describeCleanup.ts`, `components/ai/DescriptionAiAssist.tsx` |

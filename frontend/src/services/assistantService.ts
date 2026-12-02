@@ -1,5 +1,6 @@
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import { parseAiHttpError } from '../lib/ai/clientErrors';
+import { isEnvelope, parseStructured, type StructuredAnswer } from '../lib/assistant/structured';
 
 /**
  * V1.2 FP-11 client. Reading and clearing the private history are plain database calls under RLS (free, no model). Asking is the ONLY
@@ -14,6 +15,8 @@ export interface AssistantMessage {
   kind: AssistantKind;
   content: string;
   sources: AssistantSourceRef[];
+  /** validated structured working output (absent for text-only and historical answers) */
+  structured?: StructuredAnswer | null;
   createdAt: string;
 }
 export interface ConversationSummary { id: string; title: string; lastAt: string }
@@ -24,10 +27,20 @@ export class AssistantError extends Error {
 
 interface Row { id: string; conversation_id: string; role: 'user' | 'assistant'; kind: AssistantKind; content: string; sources: AssistantSourceRef[] | null; created_at: string }
 
-const map = (r: Row): AssistantMessage => ({
-  id: r.id, conversationId: r.conversation_id, role: r.role, kind: r.kind, content: r.content,
-  sources: Array.isArray(r.sources) ? r.sources : [], createdAt: r.created_at,
-});
+/** `sources` holds the numbered sources and, for newer answers, one trailing `{ type: 'structured', data }` element (split off here). */
+export function splitSources(raw: unknown): { sources: AssistantSourceRef[]; structured: StructuredAnswer | null } {
+  const list = Array.isArray(raw) ? raw : [];
+  const env = list.find(isEnvelope);
+  return {
+    sources: list.filter((x): x is AssistantSourceRef => !isEnvelope(x) && !!x && typeof x === 'object' && typeof (x as AssistantSourceRef).id === 'string'),
+    structured: env ? parseStructured(env.data) : null,
+  };
+}
+
+const map = (r: Row): AssistantMessage => {
+  const { sources, structured } = splitSources(r.sources);
+  return { id: r.id, conversationId: r.conversation_id, role: r.role, kind: r.kind, content: r.content, sources, structured, createdAt: r.created_at };
+};
 
 export function sourceHref(s: AssistantSourceRef): string {
   const p = encodeURIComponent(s.projectId);
@@ -70,6 +83,7 @@ export const assistantService = {
     }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) { const e = parseAiHttpError(res.status, body, 'Asistent teď neodpověděl.'); throw new AssistantError(e.code, e.message); }
+    if (body?.answer) body.answer.structured = parseStructured(body.answer.structured); // never trust the shape; null = plain text answer
     return body;
   },
 

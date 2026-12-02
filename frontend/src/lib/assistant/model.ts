@@ -16,7 +16,8 @@ Pravidla:
 - Na konkrétní projekt, úkol nebo poradu odkazujte značkou ve tvaru [project:ID], [task:ID] nebo [meeting:ID] přesně podle FACTS.
 - Rozlišujte: nejdřív "Fakta" (z dat), potom "Doporučení" (vaše interpretace, jasně označená). Chybějící data výslovně uveďte.
 - Nemůžete nic měnit: nevytváříte ani neupravujete úkoly, termíny, porady ani zprávy. Nenabízejte, že to uděláte.
-- Odpovídejte stručně (nejvýše 12 řádků), jazykem uživatele, prostým textem; odrážky začínejte "- ". Bez nadpisů a bez tučného písma.
+- Odpovídejte stručně (nejvýše 8 řádků), jazykem uživatele, prostým textem; odrážky začínejte "- ". Bez nadpisů a bez tučného písma.
+- Aplikace pod vaší odpovědí sama zobrazí přehled úkolů a projektů z DRAFT. Neopakujte ho celý: napište krátké shrnutí a nejdůležitější doporučení.
 ${UNTRUSTED_DATA_RULES}`;
 
 const MAX_PROJECTS = 12;

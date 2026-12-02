@@ -2,6 +2,7 @@ import type { Column } from '../../types/kanban';
 import { computeProjectFacts, type ProjectFacts } from '../intelligence/facts';
 import { dueDateKey, isDoneColumn } from '../projectIntelligence';
 import { plural } from '../plural';
+import type { StructuredAnswer } from './structured';
 
 /**
  * V1.2 FP-11 global assistant -- the DETERMINISTIC layer (pure, no I/O, no model).
@@ -59,7 +60,7 @@ export function mentionedProjects(message: string, projects: NamedProject[]): Na
 
 // ------------------------------------------------------------------ facts per project
 
-export interface TaskLite { id: string; title: string; due: string | null; assignees: { id: string; name: string; profileId: string | null }[]; done: boolean; blocked: boolean }
+export interface TaskLite { id: string; title: string; due: string | null; priority?: 'High' | 'Medium' | 'Low'; assignees: { id: string; name: string; profileId: string | null }[]; done: boolean; blocked: boolean }
 export interface ProjectBundle {
   id: string;
   name: string;
@@ -74,7 +75,7 @@ export function bundleProject(p: NamedProject, columns: Column[], now: Date): Pr
     for (const c of col.cards) {
       if (c.archived) continue;
       tasks.set(c.id, {
-        id: c.id, title: c.title, due: dueDateKey(c.dueDate), done, blocked: c.tag === 'Blokováno',
+        id: c.id, title: c.title, due: dueDateKey(c.dueDate), priority: c.priority, done, blocked: c.tag === 'Blokováno',
         assignees: (c.assignees ?? []).map((a) => ({ id: a.id, name: a.fullName, profileId: a.profileId ?? null })),
       });
     }
@@ -103,7 +104,7 @@ export interface AnswerInput {
   since?: string;
 }
 
-export interface Answer { kind: 'deterministic' | 'ai' | 'limitation' | 'clarify'; content: string; sources: AssistantSource[]; projectIds: string[] }
+export interface Answer { kind: 'deterministic' | 'ai' | 'limitation' | 'clarify'; content: string; sources: AssistantSource[]; projectIds: string[]; /** structured working output (briefing.ts); never model-written */ structured?: StructuredAnswer }
 
 class Sources {
   list: AssistantSource[] = [];
@@ -117,7 +118,7 @@ class Sources {
 const fmtDay = (key: string) => { const [y, m, d] = key.split('-').map(Number); return `${d}. ${m}. ${y}`; };
 const fmtTime = (iso: string) => new Date(iso).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const names = (t: TaskLite) => (t.assignees.length ? ` · řeší ${t.assignees.map((a) => a.name).join(', ')}` : ' · bez řešitele');
-function endOfWeek(today: string): string {
+export function endOfWeek(today: string): string {
   const [y, m, d] = today.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   dt.setUTCDate(dt.getUTCDate() + ((7 - dt.getUTCDay()) % 7)); // Sunday
@@ -131,7 +132,7 @@ const ACTION_LABEL: Record<string, string> = {
   member_added: 'nový člen', member_removed: 'odebraný člen', project_role_changed: 'změna role', column_created: 'nový sloupec',
 };
 
-function openTasks(b: ProjectBundle) { return [...b.tasks.values()].filter((t) => !t.done); }
+export function openTasks(b: ProjectBundle) { return [...b.tasks.values()].filter((t) => !t.done); }
 
 export function deterministicAnswer(a: AnswerInput): Answer {
   const S = new Sources();

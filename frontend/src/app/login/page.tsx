@@ -182,9 +182,9 @@ export default function LoginPage() {
           </span>
           <h1
             className="lg-in lg-in-2"
-            style={{ marginBottom: '1.5rem' }}
+            style={{ marginBottom: '1.5rem', whiteSpace: 'nowrap' }}
           >
-            {t.h1.map((l) => (<span key={l} style={{ display: 'block', whiteSpace: 'nowrap' }}>{l}</span>))}
+            {t.h1[0]}<br />{t.h1[1]}
           </h1>
           <p
             className="lg-in lg-in-3"

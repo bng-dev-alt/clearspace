@@ -230,7 +230,7 @@ export default function ProjectTeamModal({
                       <>
                         <select
                           className="form-input"
-                          style={{ fontSize: '0.75rem', padding: '0.3rem 0.5rem', width: 'auto' }}
+                          style={{ width: 'auto' }}
                           value={entry.role}
                           aria-label={`Role: ${m.fullName}`}
                           disabled={busy !== null}
@@ -270,13 +270,13 @@ export default function ProjectTeamModal({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--gray-text)' }}>Přidat z workspace</span>
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                <select className="form-input" style={{ flex: '1 1 180px', fontSize: '0.8rem' }} value={addMemberId} onChange={(e) => setAddMemberId(e.target.value)} aria-label="Člen workspace" data-testid="project-team-add-select">
+                <select className="form-input" style={{ flex: '1 1 180px' }} value={addMemberId} onChange={(e) => setAddMemberId(e.target.value)} aria-label="Člen workspace" data-testid="project-team-add-select">
                   <option value="">Vyberte člena…</option>
                   {addable.map((m) => (
                     <option key={m.id} value={m.id}>{m.fullName}{m.profileId ? '' : ' (bez účtu)'}</option>
                   ))}
                 </select>
-                <select className="form-input" style={{ flex: '0 0 auto', width: 'auto', fontSize: '0.8rem' }} value={addRole} onChange={(e) => setAddRole(e.target.value as AssignableRole)} aria-label="Role" data-testid="project-team-add-role">
+                <select className="form-input" style={{ flex: '0 0 auto', width: 'auto' }} value={addRole} onChange={(e) => setAddRole(e.target.value as AssignableRole)} aria-label="Role" data-testid="project-team-add-role">
                   {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                 </select>
                 <Button
@@ -302,13 +302,13 @@ export default function ProjectTeamModal({
                   required
                   className="cs-input"
                   placeholder="kolega@firma.cz"
-                  style={{ flex: '1 1 180px', fontSize: '0.8rem' }}
+                  style={{ flex: '1 1 180px' }}
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   aria-label="E-mail pozvaného"
                   data-testid="project-invite-email"
                 />
-                <select className="form-input" style={{ flex: '0 0 auto', width: 'auto', fontSize: '0.8rem' }} value={inviteRole} onChange={(e) => setInviteRole(e.target.value as AssignableRole)} aria-label="Role pozvaného" data-testid="project-invite-role">
+                <select className="form-input" style={{ flex: '0 0 auto', width: 'auto' }} value={inviteRole} onChange={(e) => setInviteRole(e.target.value as AssignableRole)} aria-label="Role pozvaného" data-testid="project-invite-role">
                   {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                 </select>
                 <Button type="submit" variant="primary" size="sm" disabled={busy !== null} data-testid="project-invite-send">

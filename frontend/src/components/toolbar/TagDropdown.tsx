@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect, useId } from 'react';
 import { Filter, X } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { Column } from '../../types/kanban';
@@ -18,8 +18,21 @@ export default function TagDropdown({ tags, selectedTag, columns, onSelectTag, o
   const [newTagInput, setNewTagInput] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
   const closeDropdown = useCallback(() => setIsOpen(false), []);
   useClickOutside(dropdownRef, closeDropdown);
+
+  // Escape closes the menu and returns focus to its trigger (same contract as the profile menu)
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setIsOpen(false); triggerRef.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen]);
 
   const handleAddTag = () => {
     const trimmed = newTagInput.trim();
@@ -33,8 +46,12 @@ export default function TagDropdown({ tags, selectedTag, columns, onSelectTag, o
     <div className="custom-tag-dropdown-wrapper" ref={dropdownRef}>
       <button
         type="button"
+        ref={triggerRef}
         className="toolbar-select custom-tag-dropdown-btn"
         onClick={() => setIsOpen(!isOpen)}
+        aria-haspopup="true"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? menuId : undefined}
         data-testid="tag-filter"
       >
         <Filter size={14} className="filter-icon" />
@@ -42,10 +59,11 @@ export default function TagDropdown({ tags, selectedTag, columns, onSelectTag, o
       </button>
 
       {isOpen && (
-        <div className="custom-tag-dropdown-menu">
+        <div className="custom-tag-dropdown-menu" id={menuId}>
           <button
             type="button"
             className={`tag-dropdown-item ${selectedTag === '' ? 'active' : ''}`}
+            aria-pressed={selectedTag === ''}
             onClick={() => { onSelectTag(''); setIsOpen(false); }}
           >
             Všechny štítky
@@ -60,6 +78,7 @@ export default function TagDropdown({ tags, selectedTag, columns, onSelectTag, o
                   <button
                     type="button"
                     className={`tag-dropdown-item-btn ${selectedTag === t ? 'active' : ''}`}
+                    aria-pressed={selectedTag === t}
                     onClick={() => { onSelectTag(t); setIsOpen(false); }}
                   >
                     {t}

@@ -485,3 +485,97 @@ html[data-style="monograph"] .saved-ai-status__error { animation: mg-view-in 180
    paint properties only, and a shorter collapse on the entrance curve so the board below is not pushed around for 420 ms */
 html[data-style="monograph"] :is(.checklist-delete-btn, .selected-assignee-badge) { transition: var(--transition-base); }
 html[data-style="monograph"] .app-hero { transition: grid-template-rows 260ms var(--ease-enter), padding 260ms var(--ease-enter), opacity var(--dur-base) var(--ease-out); }
+
+/* ============================================================
+   CONTROLS 1.3 — UX polish of dropdowns, selects and filter toolbars (2026-12). One system, tokens only, no new colours:
+     · one control height (--ctl-h): native <select>, toolbar search, filter toggle, tag-dropdown trigger, view switch, list/calendar filters
+     · one native-select look (ink border, square corner, mono-free sans 14 px, one chevron per theme) -- <select> stays NATIVE on phones
+     · one menu panel (ink rule on top, no glass) and one menu item (36 px, hover step, selected = ink bar) for every popover/menu:
+       profile menu, appearance popover, tag filter, assignee picker, column menu, mention list
+   Touch / phones: 44 px targets and 16 px type (iOS Safari zooms the page on focus below 16 px).
+   ============================================================ */
+html[data-style="monograph"] {
+  --ctl-h: 40px;
+  --mg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%234a4a44' stroke-width='1.6' stroke-linecap='square'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+html[data-style="monograph"][data-theme="dark"] {
+  --mg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23c8c8c8' stroke-width='1.6' stroke-linecap='square'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+@media (max-width: 767px), (pointer: coarse) { html[data-style="monograph"] { --ctl-h: 44px; } }
+
+/* native select + the tag-dropdown trigger (a button that looks and measures like a select) */
+html[data-style="monograph"] :is(select:not([multiple], [size]), button.toolbar-select) {
+  -webkit-appearance: none; appearance: none;
+  box-sizing: border-box; min-height: var(--ctl-h); padding: 0 34px 0 12px;
+  font-family: var(--font-sans); font-size: 0.875rem; font-weight: 500; line-height: 1.25; color: var(--text); text-align: left;
+  background-color: var(--surface); background-image: var(--mg-chevron); background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
+  border: 1px solid var(--mg-input); border-radius: 2px; cursor: pointer; text-overflow: ellipsis;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+/* the Porady pages (.mi-page) set their own field padding + background shorthand with higher specificity: restate the select parts */
+html[data-style="monograph"] .mi-page select:not([multiple], [size]) { padding: 0 34px 0 12px; background-color: var(--surface); background-image: var(--mg-chevron); background-repeat: no-repeat; background-position: right 12px center; background-size: 12px; }
+@media (max-width: 767px) { html[data-style="monograph"] .mi-page select:not([multiple], [size]) { padding: 0 30px 0 10px; background-position: right 10px center; } }
+html[data-style="monograph"] :is(select:not([multiple], [size]), button.toolbar-select):disabled { opacity: 0.5; cursor: not-allowed; }
+html[data-style="monograph"] button.toolbar-select { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+html[data-style="monograph"] button.toolbar-select[aria-expanded='true'] { border-color: var(--text) !important; background-color: var(--surface-2); }
+html[data-style="monograph"] select option { font-family: var(--font-sans); color: var(--text); background-color: var(--surface); }
+@media (max-width: 767px) { html[data-style="monograph"] :is(select:not([multiple], [size]), button.toolbar-select) { font-size: 16px; padding: 0 30px 0 10px; background-position: right 10px center; } }
+
+/* text fields that sit in the same rows as selects (filter toolbars, forms): same height */
+html[data-style="monograph"] :is(.toolbar-search-input, .drawer-date-input, input.cs-input, input.form-input):not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']) { box-sizing: border-box; min-height: var(--ctl-h); padding-block: 0; }
+html[data-style="monograph"] .toolbar-search-input { font-size: 0.875rem; }
+html[data-style="monograph"] .toolbar-search-wrapper .toolbar-search-input { padding-left: 2.25rem; }
+
+/* filter toolbars: the toggle, the view switch and the clear button measure like the fields next to them */
+html[data-style="monograph"] .toolbar-filter-toggle-btn { box-sizing: border-box; min-height: var(--ctl-h); padding: 0 12px; gap: 8px; font-size: 0.875rem; font-weight: 500; background: var(--surface); border-color: var(--mg-input); color: var(--text); }
+html[data-style="monograph"] .toolbar-filter-toggle-btn:hover { background: var(--surface-2); border-color: var(--text-muted); }
+html[data-style="monograph"] .toolbar-filter-toggle-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+html[data-style="monograph"] .toolbar-filter-toggle-btn .active-filter-badge { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+html[data-style="monograph"] .toolbar-clear-filters-btn { min-height: var(--ctl-h); padding: 0 10px; gap: 6px; font-size: 0.8125rem; font-weight: 500; }
+/* filter fields: an equal-width grid (4 per row on desktop, 3 on tablets) instead of ragged auto-width pills */
+html[data-style="monograph"] .toolbar-expanded-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, calc(25% - 8px)), 1fr)); gap: 8px; align-items: center; }
+html[data-style="monograph"] .toolbar-expanded-filters :is(select, .custom-tag-dropdown-wrapper, .custom-tag-dropdown-wrapper > button.toolbar-select) { width: 100%; min-width: 0; }
+html[data-style="monograph"] .custom-tag-dropdown-wrapper { display: block; }
+html[data-style="monograph"] .tag-dropdown-divider { margin: 2px 0; background: var(--border); }
+html[data-style="monograph"] .tag-items-list { gap: 0; }
+html[data-style="monograph"] .pl-viewswitch button { min-height: calc(var(--ctl-h) - 2px); }
+html[data-style="monograph"] .pl-toolbar { gap: 0.75rem; }
+
+/* menu panel: ONE look for every popover (square, ink rule on top, no glass); positioning stays with each component */
+html[data-style="monograph"] :is(.cs-menu, .custom-tag-dropdown-menu, .multi-select-dropdown, .profile-menu__panel, .notifications-panel, .mg-popover, .mention-suggestions) {
+  background: var(--surface); border: 1px solid var(--border-strong); border-top: 2px solid var(--mg-rule); border-radius: 0; box-shadow: var(--shadow-md);
+}
+html[data-style="monograph"] :is(.cs-menu, .custom-tag-dropdown-menu) { display: flex; flex-direction: column; gap: 2px; padding: 4px; }
+html[data-style="monograph"] .custom-tag-dropdown-menu { margin-top: 4px; width: 100%; min-width: 240px; max-width: calc(100vw - 24px); box-sizing: border-box; }
+html[data-style="monograph"] :is(.cs-menu, .custom-tag-dropdown-menu, .multi-select-dropdown) { animation: mg-menu-in 160ms var(--ease-enter); transform-origin: top left; }
+html[data-style="monograph"] .cs-menu { transform-origin: top right; }
+
+/* menu item: ONE look (hover = one surface step, selected = ink bar + weight, keyboard focus = the global olive ring, inset) */
+html[data-style="monograph"] :is(.cs-menu__item, .tag-dropdown-item, .tag-dropdown-item-btn, .profile-menu__item, .mg-popover__item) {
+  display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 36px; padding: 0 12px;
+  background: transparent; border: 0; border-radius: 0; color: var(--text); text-align: left; cursor: pointer;
+  font: 400 0.8125rem/1.25 var(--font-sans); text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) { html[data-style="monograph"] :is(.cs-menu__item, .tag-dropdown-item, .tag-dropdown-item-btn, .profile-menu__item, .mg-popover__item):hover { background: var(--surface-2); color: var(--text); } }
+html[data-style="monograph"] :is(.cs-menu__item, .tag-dropdown-item, .tag-dropdown-item-btn, .profile-menu__item, .mg-popover__item):is(.active, [aria-checked='true'], [aria-selected='true'], [aria-current='true']) { font-weight: 600; color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+html[data-style="monograph"] :is(.cs-menu__item, .tag-dropdown-item, .tag-dropdown-item-btn, .profile-menu__item, .mg-popover__item):focus-visible { outline-offset: -2px; box-shadow: none; }
+html[data-style="monograph"] :is(.cs-menu__item--danger, .profile-menu__item.is-danger) { color: var(--danger); }
+@media (hover: hover) { html[data-style="monograph"] :is(.cs-menu__item--danger, .profile-menu__item.is-danger):hover { background: var(--danger-soft); color: var(--danger); } }
+html[data-style="monograph"] .cs-menu__item svg { flex: none; }
+html[data-style="monograph"] .cs-menu__field { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px 8px; font: 500 0.6875rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+html[data-style="monograph"] .cs-menu__field select { text-transform: none; letter-spacing: 0; min-height: 36px; }
+html[data-style="monograph"] .cs-menu__sep { height: 1px; margin: 2px 0; background: var(--border); }
+html[data-style="monograph"] .tag-dropdown-row { padding-right: 0; border-radius: 0; }
+@media (hover: hover) { html[data-style="monograph"] .tag-dropdown-row:hover { background: var(--surface-2); } }
+html[data-style="monograph"] .tag-dropdown-row .tag-dropdown-item-btn:hover { background: transparent; }
+html[data-style="monograph"] .tag-delete-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 0; }
+@media (max-width: 767px), (pointer: coarse) {
+  html[data-style="monograph"] :is(.cs-menu__item, .tag-dropdown-item, .tag-dropdown-item-btn, .profile-menu__item, .mg-popover__item) { min-height: 44px; }
+  html[data-style="monograph"] .tag-delete-x { width: 44px; height: 44px; }
+}
+/* phones: the expanded filter panel is a grid of equal fields, one column on narrow phones so Czech labels stay whole (the tag filter takes the full row) */
+@media (max-width: 767px) {
+  html[data-style="monograph"] .toolbar-expanded-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+  html[data-style="monograph"] .toolbar-expanded-filters > .custom-tag-dropdown-wrapper { grid-column: 1 / -1; }
+}

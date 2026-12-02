@@ -302,3 +302,14 @@ span.cs-status { display: inline-flex; margin: 0 0 0 0.5rem; padding: 0.25rem 0.
 
 /* RUN 11: links styled as buttons never show the browser underline (systemic, every a.cs-btn) */
 a.cs-btn, a.cs-btn:hover, a.cs-btn:visited { text-decoration: none; }
+
+/* --- Menu (shared popover panel + item: column menu; the Monograph layer unifies it with the profile / tag / assignee panels) --- */
+.cs-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 100; min-width: 180px; display: flex; flex-direction: column; gap: 2px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
+.cs-menu__item { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 36px; padding: 0 0.75rem; background: none; border: 0; border-radius: var(--radius-sm);
+  color: var(--text); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
+.cs-menu__item:hover { background: var(--surface-2); }
+.cs-menu__item--danger { color: var(--danger); }
+.cs-menu__item--danger:hover { background: var(--danger-soft); }
+.cs-menu__field { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px 8px; font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); }
+.cs-menu__sep { height: 1px; margin: 2px 0; background: var(--border); }

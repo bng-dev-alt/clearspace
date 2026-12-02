@@ -99,7 +99,7 @@ export default function LoginPage() {
         style={{
           flex: '1.2',
           backgroundColor: '#0e2833', // Pevná ocean navy -- nezávislá na motivu (var(--text) se v dark mode obracel na světlou -> bílé logo/nadpis mizely)
-          padding: '4rem',
+          padding: 'clamp(2.5rem, 3.4vw, 3rem)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -165,14 +165,15 @@ export default function LoginPage() {
           clearspace<span style={{ color: 'var(--accent-yellow)' }}>.</span>
         </div>
 
-        <div style={{ maxWidth: '680px', zIndex: 10 }}>
+        <div style={{ zIndex: 10 }}>
           <span
             className="lg-in lg-in-1"
             style={{
               color: 'var(--blue-primary)',
-              fontSize: '0.7rem',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
+              fontFamily: 'var(--font-sans, "IBM Plex Sans", system-ui, sans-serif)',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              letterSpacing: '0.06em',
               textTransform: 'uppercase',
               display: 'block',
               marginBottom: '0.5rem',
@@ -190,9 +191,10 @@ export default function LoginPage() {
             className="lg-in lg-in-3"
             style={{
               color: 'var(--text-muted)',
-              fontSize: '0.95rem',
+              fontSize: '1.0625rem',
               fontWeight: 500,
-              lineHeight: '1.5',
+              lineHeight: '1.55',
+              marginTop: '2rem',
             }}
           >
             {t.sub}

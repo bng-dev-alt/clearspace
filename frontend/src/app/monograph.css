@@ -312,7 +312,7 @@ html[data-style="monograph"] .board-view-switch-row { justify-content: flex-star
 html[data-style="monograph"] :is(.login-left-panel, .register-left-panel) { background-color: var(--accent) !important; color: var(--text-on-accent) !important; }
 html[data-style="monograph"] :is(.login-left-panel, .register-left-panel) > [aria-hidden='true'] { display: none; }
 html[data-style="monograph"] :is(.login-left-panel, .register-left-panel) :is(div, span, p, h1) { color: var(--text-on-accent) !important; }
-html[data-style="monograph"] :is(.login-left-panel, .register-left-panel) h1 { font-family: var(--font-display); font-size: clamp(3.5rem, 7.5vw, 7rem) !important; line-height: 0.95 !important; letter-spacing: -0.01em !important; text-transform: uppercase; font-weight: 700; }
+html[data-style="monograph"] :is(.login-left-panel, .register-left-panel) h1 { font-family: var(--font-display); font-size: clamp(3.5rem, 7.4vw, 9rem) !important; line-height: 0.95 !important; letter-spacing: -0.01em !important; text-transform: uppercase; font-weight: 700; }
 html[data-style="monograph"] :is(.login-left-panel, .register-left-panel) :is(p, span) { font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.6875rem !important; }
 html[data-style="monograph"] :is(.login-left-panel, .register-left-panel) p { font-family: var(--font-sans); text-transform: none; letter-spacing: 0; font-size: 1rem !important; opacity: 0.88; }
 html[data-style="monograph"] .auth-card { background: transparent !important; border: 0 !important; border-top: 2px solid var(--mg-rule) !important; border-radius: 0 !important; box-shadow: none !important; padding: 1.5rem 0 0 !important; }

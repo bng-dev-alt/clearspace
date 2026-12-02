@@ -4474,3 +4474,8 @@ html[data-theme='dark'] .gc-chip { border-left-color: hsl(var(--gc-hue) 45% 62%)
 .res-body { padding: 0.25rem 0.15rem 1rem; min-width: 0; }
 .res-body[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .res-chevron { transition: none; } }
+
+/* Public demo visitor: AI is not available to the demo account -> hide its entry points (no "Forbidden" errors). */
+html[data-demo] :is(button, a):has(.lucide-sparkles),
+html[data-demo] [data-testid^="drawer-describe-ai"],
+html[data-demo] [data-testid="bottom-assistant"] { display: none !important; }

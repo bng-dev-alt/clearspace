@@ -5,6 +5,7 @@ import "./design-system.css";
 import "./monograph.css"; // opt-in styl Monograph: celé pod html[data-style="monograph"], jinak inertní
 import { AuthProvider } from "../contexts/AuthContext";
 import { ThemeProvider, themeNoFlashScript } from "../contexts/ThemeContext";
+import DemoFlag from "../components/auth/DemoFlag";
 import ProtectedRoute from "../components/auth/ProtectedRoute";
 
 // Tělo / UI / karty. latin-ext kvůli českým znakům (ř, ů, ě, ...).
@@ -40,6 +41,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <ProtectedRoute>
+              <DemoFlag />
               {children}
             </ProtectedRoute>
           </AuthProvider>

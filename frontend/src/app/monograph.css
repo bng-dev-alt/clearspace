@@ -579,3 +579,4 @@ html[data-style="monograph"] .tag-delete-x { flex: none; width: 28px; height: 28
   html[data-style="monograph"] .toolbar-expanded-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
   html[data-style="monograph"] .toolbar-expanded-filters > .custom-tag-dropdown-wrapper { grid-column: 1 / -1; }
 }
+html[data-style="monograph"] .login-left-panel span.lg-in-1 { font-size: 0.875rem !important; letter-spacing: 0.06em !important; }

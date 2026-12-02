@@ -323,3 +323,16 @@ Ověřeno i v RUN 03 a RUN 03B (2026-11-25, stack `cs-gmail-sb`, po merge `run02
   (RLS returns nothing and an insert would be refused; UX only).
 * **Starter project:** an account with no projects gets "Vývoj MVP" automatically on the next load — moving all projects away from an
   account (as in the demo refresh) creates one; order such operations seed-first.
+
+## Demo refresh closure (2026-12-02)
+* **UNRESOLVED – intermittent WebKit palette-focus test:** `e2e/header-nav.spec.ts` (≈ lines 168–181, the "Hledat karty…" focus outline assertion
+  `rgb(42, 79, 196)`) failed intermittently in WebKit; 2 of 3 isolated reruns passed. The cause was NOT verified (candidates only: focus-ring
+  transition timing, or the assertion reading `outline-color` mid-transition). No product defect was demonstrated and no test was changed or
+  skipped to hide it. Next step if it recurs: capture a trace on the failing run and read computed style after `transitionend`.
+* **Cross-project assistant, one task missing (limitation, cause unverified):** for "Na co se mám dnes soustředit napříč projekty?" the answer
+  cited 8 tasks that all matched the database, but omitted `dmo-p02-t12` (due 5. 12.) that falls inside the same date window. Likely a cap on how
+  many tasks the facts layer includes per answer; not confirmed from code. Nothing is invented — the answer is incomplete, not wrong. The
+  paid-call ledger for this acceptance: 4 of 5 approved calls used.
+* **Google demo content (private, outside the repo):** seeded by `DEMO_REFRESH/google/seeder/seed.mjs` (patched copy; Gmail scopes narrowed to
+  `gmail.insert` + `gmail.readonly`, Calendar inserts paced with back-off because of Google's per-user write quota). Older RUN 06 Corvane
+  content in the same demo account was deliberately left in place.

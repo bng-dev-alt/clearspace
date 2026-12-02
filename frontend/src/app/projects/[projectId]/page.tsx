@@ -1014,7 +1014,6 @@ export default function ProjectBoardPage() {
                   className="form-input"
                   value={transferColumnId}
                   onChange={(e) => setTransferColumnId(e.target.value)}
-                  style={{ backgroundColor: 'var(--surface)', color: 'var(--dark-navy)' }}
                   data-testid="transfer-column-select"
                 >
                   {columns

@@ -271,7 +271,7 @@ export default function GenerateTasksModal({
                 <select
                   value={taskCount}
                   onChange={(e) => setTaskCount(Number(e.target.value))}
-                  style={{ width: '100%', padding: '0.55rem', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '0.85rem' }}
+                  className="form-input"
                 >
                   <option value={3}>3 úkoly (Malý backlog)</option>
                   <option value={5}>5 úkolů (Střední backlog)</option>
@@ -285,7 +285,7 @@ export default function GenerateTasksModal({
                 <select
                   value={detailLevel}
                   onChange={(e) => setDetailLevel(e.target.value)}
-                  style={{ width: '100%', padding: '0.55rem', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '0.85rem' }}
+                  className="form-input"
                 >
                   <option value="Low">Stručná zadání</option>
                   <option value="Medium">Standardní detail</option>

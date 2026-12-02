@@ -2578,8 +2578,23 @@ body {
   background-color: var(--accent-soft) !important;
 }
 
-/* Dropdown slide down */
+/* Dropdown slide down (panel look: Monograph "menu panel" in monograph.css) */
 .multi-select-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 150;
+  width: 100%;
+  min-width: 240px;
+  margin-top: 0.25rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   animation: slideDownDropdown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

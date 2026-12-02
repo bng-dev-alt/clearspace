@@ -230,7 +230,6 @@ export default function GenerateSprintModal({
                   className="form-input"
                   value={sprintLength}
                   onChange={(e) => setSprintLength(e.target.value)}
-                  style={{ backgroundColor: 'var(--surface)', color: 'var(--dark-navy)' }}
                 >
                   <option value="1 week">1 týden</option>
                   <option value="2 weeks">2 týdny (Doporučeno)</option>
@@ -245,7 +244,6 @@ export default function GenerateSprintModal({
                   className="form-input"
                   value={teamCapacity}
                   onChange={(e) => setTeamCapacity(e.target.value)}
-                  style={{ backgroundColor: 'var(--surface)', color: 'var(--dark-navy)' }}
                 >
                   <option value="10">10 Story Pointů (Malý tým)</option>
                   <option value="20">20 Story Pointů (Střední tým)</option>

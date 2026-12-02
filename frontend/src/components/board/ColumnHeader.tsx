@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, MoreHorizontal, ArrowLeft, ArrowRight, Trash2, Edit3 } from 'lucide-react';
 import type { ColumnRole } from '../../types/kanban';
 import { inferColumnRole } from '../../lib/projectIntelligence';
@@ -37,6 +37,17 @@ export default function ColumnHeader({
   onDeleteColumn, onMoveColumn, isFirst, isLast, role, onSetRole,
 }: ColumnHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the column menu and returns focus to its button
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setIsMenuOpen(false); menuBtnRef.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isMenuOpen]);
 
   return (
     <div className="column-header">
@@ -71,9 +82,13 @@ export default function ColumnHeader({
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
           <button
             type="button"
+            ref={menuBtnRef}
             className="column-header-plus"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             title="Možnosti sloupce"
+            aria-label="Možnosti sloupce"
+            aria-haspopup="true"
+            aria-expanded={isMenuOpen}
             data-testid={`column-menu-btn-${columnId}`}
           >
             <MoreHorizontal size={14} />
@@ -93,22 +108,7 @@ export default function ColumnHeader({
                 onClick={() => setIsMenuOpen(false)}
               />
               <div
-                style={{
-                  position: 'absolute',
-                  top: '100%',
-                  right: 0,
-                  backgroundColor: 'var(--surface)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                  padding: '0.4rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.2rem',
-                  minWidth: '150px',
-                  zIndex: 100,
-                  marginTop: '4px',
-                }}
+                className="cs-menu"
                 data-testid={`column-menu-dropdown-${columnId}`}
               >
                 <button
@@ -117,23 +117,7 @@ export default function ColumnHeader({
                     onStartEdit(columnId, columnName);
                     setIsMenuOpen(false);
                   }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.4rem 0.6rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    color: 'var(--dark-navy)',
-                    background: 'none',
-                    border: 'none',
-                    width: '100%',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    borderRadius: '4px',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--surface-2)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                  className="cs-menu__item"
                   data-testid={`column-menu-rename-${columnId}`}
                 >
                   <Edit3 size={12} />
@@ -147,23 +131,7 @@ export default function ColumnHeader({
                       onMoveColumn(columnId, 'left');
                       setIsMenuOpen(false);
                     }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      padding: '0.4rem 0.6rem',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      color: 'var(--dark-navy)',
-                      background: 'none',
-                      border: 'none',
-                      width: '100%',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      borderRadius: '4px',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--surface-2)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                    className="cs-menu__item"
                     data-testid={`column-menu-move-left-${columnId}`}
                   >
                     <ArrowLeft size={12} />
@@ -178,23 +146,7 @@ export default function ColumnHeader({
                       onMoveColumn(columnId, 'right');
                       setIsMenuOpen(false);
                     }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      padding: '0.4rem 0.6rem',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      color: 'var(--dark-navy)',
-                      background: 'none',
-                      border: 'none',
-                      width: '100%',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      borderRadius: '4px',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--surface-2)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                    className="cs-menu__item"
                     data-testid={`column-menu-move-right-${columnId}`}
                   >
                     <ArrowRight size={12} />
@@ -203,13 +155,12 @@ export default function ColumnHeader({
                 )}
 
                 {onSetRole && (
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', padding: '0.3rem 0.6rem', fontSize: '0.7rem', fontWeight: 600, color: 'var(--dark-navy)' }}>
+                  <label className="cs-menu__field">
                     Role sloupce
                     <select
                       value={role ?? ''}
                       onChange={(e) => onSetRole(columnId, (e.target.value || null) as ColumnRole | null)}
                       data-testid={`column-role-${columnId}`}
-                      style={{ fontSize: '0.75rem' }}
                     >
                       <option value="">
                         Automaticky ({inferColumnRole(columnName) ? COLUMN_ROLE_LABELS[inferColumnRole(columnName) as ColumnRole] : 'bez role'})
@@ -221,7 +172,7 @@ export default function ColumnHeader({
                   </label>
                 )}
 
-                <div style={{ height: '1px', backgroundColor: 'var(--border-color)', margin: '0.2rem 0' }} />
+                <div className="cs-menu__sep" role="separator" />
 
                 <button
                   type="button"
@@ -229,23 +180,7 @@ export default function ColumnHeader({
                     if (onDeleteColumn) onDeleteColumn(columnId);
                     setIsMenuOpen(false);
                   }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.4rem 0.6rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    color: 'var(--danger)',
-                    background: 'none',
-                    border: 'none',
-                    width: '100%',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    borderRadius: '4px',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--danger-soft)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                  className="cs-menu__item cs-menu__item--danger"
                   data-testid={`column-menu-delete-${columnId}`}
                 >
                   <Trash2 size={12} />

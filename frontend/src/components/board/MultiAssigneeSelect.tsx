@@ -188,6 +188,8 @@ export default function MultiAssigneeSelect({
             color: 'var(--gray-text)',
             transition: 'var(--transition-base)',
           }}
+          aria-haspopup="true"
+          aria-expanded={isOpen}
           data-testid="multi-assignee-trigger"
         >
           <UserPlus size={12} />
@@ -199,23 +201,6 @@ export default function MultiAssigneeSelect({
       {isOpen && (
         <div
           className="multi-select-dropdown"
-          style={{
-            position: 'absolute',
-            top: '100%',
-            left: 0,
-            zIndex: 150,
-            width: '100%',
-            minWidth: '240px',
-            marginTop: '0.25rem',
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '8px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-            padding: '0.5rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.35rem',
-          }}
           data-testid="multi-assignee-dropdown"
         >
           {/* Search Box */}

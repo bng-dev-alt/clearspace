@@ -165,8 +165,9 @@ export default function LoginPage() {
           clearspace<span style={{ color: 'var(--accent-yellow)' }}>.</span>
         </div>
 
-        <div style={{ maxWidth: '460px', zIndex: 10 }}>
+        <div style={{ maxWidth: '680px', zIndex: 10 }}>
           <span
+            className="lg-in lg-in-1"
             style={{
               color: 'var(--blue-primary)',
               fontSize: '0.7rem',
@@ -180,19 +181,13 @@ export default function LoginPage() {
             {t.eyebrow}
           </span>
           <h1
-            style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: 'clamp(2rem, 3.4vw, 3rem)',
-              fontWeight: 700,
-              lineHeight: '1.12',
-              marginBottom: '1.5rem',
-              letterSpacing: '-0.02em',
-              textWrap: 'balance',
-            }}
+            className="lg-in lg-in-2"
+            style={{ marginBottom: '1.5rem' }}
           >
             {t.h1.map((l) => (<span key={l} style={{ display: 'block', whiteSpace: 'nowrap' }}>{l}</span>))}
           </h1>
           <p
+            className="lg-in lg-in-3"
             style={{
               color: 'var(--text-muted)',
               fontSize: '0.95rem',
@@ -224,7 +219,7 @@ export default function LoginPage() {
         }}
       >
         <div
-          className="auth-card"
+          className="auth-card lg-in lg-in-4"
           style={{
             width: '100%',
             maxWidth: '420px',
@@ -396,6 +391,14 @@ export default function LoginPage() {
 
       {/* Visual responsiveness styling */}
       <style jsx>{`
+        @keyframes lg-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        .lg-in { animation: lg-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .lg-in-1 { animation-delay: 0ms; }
+        .lg-in-2 { animation-delay: 120ms; }
+        .lg-in-3 { animation-delay: 240ms; }
+        .lg-in-4 { animation-delay: 200ms; }
+        :global(.auth-card button), :global(.auth-card a) { transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 200ms ease; }
+        @media (prefers-reduced-motion: reduce) { .lg-in { animation: none; } :global(.auth-card button), :global(.auth-card a) { transition: none; } }
         @media (max-width: 900px) {
           .login-left-panel {
             display: none !important;

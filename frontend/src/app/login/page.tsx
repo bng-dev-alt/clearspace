@@ -19,10 +19,33 @@ const DevLoginButton =
     ? dynamic(() => import('../../components/auth/DevLoginButton'), { ssr: false })
     : null;
 
+const COPY = {
+  cs: { eyebrow: 'DIGITÁLNÍ PRACOVNÍ PROSTOR', h1: ['PROSTOR PRO', 'LEPŠÍ PRÁCI.'], sub: 'Projekty, úkoly, dokumenty a týmová komunikace. Vše na jednom místě.' },
+  en: { eyebrow: 'DIGITAL WORKSPACE', h1: ['SPACE FOR', 'BETTER WORK.'], sub: 'Projects, tasks, documents and team communication. All in one place.' },
+};
+const registerEnabled = process.env.NEXT_PUBLIC_ENABLE_REGISTER === '1';
+const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO === '1';
+
 export default function LoginPage() {
   const { login, loginWithOAuth } = useAuth();
   const router = useRouter();
 
+  const [lang, setLang] = useState<'cs' | 'en'>('cs');
+  React.useEffect(() => { if (/^en/i.test(navigator.language) && !/^cs/i.test(navigator.languages?.[0] ?? '')) setLang('en'); }, []);
+  const t = COPY[lang];
+  const [demoBusy, setDemoBusy] = useState(false);
+  const openDemo = async () => {
+    setDemoBusy(true); setError(null);
+    try {
+      const r = await fetch('/api/demo/enter', { method: 'POST' });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.access_token) throw new Error(j?.message ?? 'Demo je dočasně nedostupné.');
+      const { supabase } = await import('../../lib/supabase');
+      const { error: e } = await supabase.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+      if (e) throw e;
+      router.push('/');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Demo je dočasně nedostupné.'); setDemoBusy(false); }
+  };
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -154,19 +177,20 @@ export default function LoginPage() {
               marginBottom: '0.5rem',
             }}
           >
-            SaaS Kanban Board
+            {t.eyebrow}
           </span>
           <h1
             style={{
               fontFamily: 'var(--font-serif)',
-              fontSize: '3rem',
+              fontSize: 'clamp(2rem, 3.4vw, 3rem)',
               fontWeight: 700,
-              lineHeight: '1.2',
+              lineHeight: '1.12',
               marginBottom: '1.5rem',
               letterSpacing: '-0.02em',
+              textWrap: 'balance',
             }}
           >
-            Pracujte s lehkostí.
+            {t.h1.map((l) => (<span key={l} style={{ display: 'block', whiteSpace: 'nowrap' }}>{l}</span>))}
           </h1>
           <p
             style={{
@@ -176,7 +200,7 @@ export default function LoginPage() {
               lineHeight: '1.5',
             }}
           >
-            Jednoduchá, rychlá a přehledná správa vašich týmových projektů v moderním designovém prostředí.
+            {t.sub}
           </p>
         </div>
 
@@ -306,6 +330,15 @@ export default function LoginPage() {
             </Button>
           </form>
 
+          {demoEnabled && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'center' }}>
+              <Button type="button" variant="secondary" size="lg" block onClick={openDemo} disabled={demoBusy} data-testid="open-demo">
+                {demoBusy ? 'Otevírám…' : 'OTEVŘÍT DEMO'}
+              </Button>
+              <span style={{ color: 'var(--gray-text)', fontSize: '0.75rem', fontWeight: 500 }}>Vyzkoušejte ClearSpace bez registrace.</span>
+            </div>
+          )}
+
           {DevLoginButton && <DevLoginButton onError={setError} />}
 
           {oauthEnabled && (
@@ -339,6 +372,7 @@ export default function LoginPage() {
           </>
           )}
 
+          {registerEnabled && (
           <div style={{ display: 'flex', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 500, color: 'var(--gray-text)' }}>
             Nemáte účet?&nbsp;
             <Link
@@ -352,6 +386,7 @@ export default function LoginPage() {
               Zaregistrujte se
             </Link>
           </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', fontSize: '0.72rem', fontWeight: 500 }}>
             <Link href="/about" style={{ color: 'var(--gray-text)' }}>O aplikaci</Link>
             <Link href="/privacy" style={{ color: 'var(--gray-text)' }} data-testid="privacy-link">Ochrana osobních údajů</Link>

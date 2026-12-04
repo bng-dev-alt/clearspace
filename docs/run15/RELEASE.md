@@ -1,8 +1,10 @@
-# RUN 15 + 15.1 release (prepared, NOT deployed)
+# RUN 15 + 15.1 release (DEPLOYED 2026-12-04)
 
-**Status:** merged into local `main` (fast-forward), tag `run15-1-complete`. Not pushed, not deployed. Production deployment waits for the
-owner's explicit approval. Git deployments are disabled (`frontend/vercel.json`), so a push alone deploys nothing; it is still left to the
-owner together with the deploy.
+**Status:** in production since 2026-12-04 ~18:27 CET after the owner's approval: `https://clearspace.luffast.com` → `dpl_3v9Jkg96tvGo25hhfEWNMtBqQEYF`
+= `7906e12` (tag `run15-1-complete`, pushed). Preflight 27× ok; staged build `check-deployment.sh` **152/152**; after promote **152/152** on the
+domain; production protections unchanged (firewall on, sign-up off, Realtime private-only, 23 migration markers, hub cron and webhooks in place).
+Rollback: `vercel promote dpl_4vAjQkd4bwk6YQZkh19cVJecpcsg --scope bng-dev-alt-webadvisor --yes` (`7b60055`); no DB rollback needed.
+Not done: `hosted-verify.sh` (writes accounts into production) and a signed-in check of Přehled in production (owner's manual acceptance).
 
 ## What ships
 * 01 Přehled at `/` (RUN 15), project list at `/projects`, rail 01–05, project tabs 03.x.

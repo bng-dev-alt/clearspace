@@ -19,11 +19,14 @@ const isDone = (c: { role: string | null; name: string }) => isDoneColumn({ name
 
 export interface InternalCalendar { events: GEvent[]; attachedExternalIds: Set<string>; truncated: boolean }
 
-export async function loadInternalCalendar(start: Date, end: Date): Promise<InternalCalendar> {
+/** `tasks: false` (RUN 15 Přehled): meetings and attached events only -- the dashboard takes task deadlines from the boards it already read. */
+export async function loadInternalCalendar(start: Date, end: Date, opts: { tasks?: boolean } = {}): Promise<InternalCalendar> {
+  const withTasks = opts.tasks !== false;
   const today = todayInTz(new Date());
   const fromKey = localKey(start);
   const toKey = localKey(end); // exclusive
   if (!hasSupabaseConfig) {
+    if (!withTasks) return { events: [], attachedExternalIds: new Set(), truncated: false };
     // demo mode: local boards only (no meetings or Google data exist there)
     const projects = await kanbanService.fetchProjects();
     const rows: TaskRow[] = [];
@@ -42,7 +45,7 @@ export async function loadInternalCalendar(start: Date, end: Date): Promise<Inte
 
   // cards.due_date is TEXT 'YYYY-MM-DD[...]': a lexical range on the day keys is exact for valid dates; taskEvents() drops invalid ones
   const [tasks, meetings, links] = await Promise.all([
-    supabase.from('cards')
+    !withTasks ? Promise.resolve({ data: [] as unknown[], error: null }) : supabase.from('cards')
       .select('id, title, due_date, archived, project_id, columns(role, name), card_assignees(member:workspace_members(id, full_name, profile_id))')
       .eq('archived', false).gte('due_date', fromKey).lt('due_date', toKey).order('due_date').limit(LIMIT),
     supabase.from('meetings').select('id, project_id, title, occurred_at, ends_at, conference_url')

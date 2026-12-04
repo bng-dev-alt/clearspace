@@ -10,30 +10,31 @@ const ITEMS = [
   entry('team', 'Tým', '/team'),
   entry('board', 'Board', '/projects/p1?view=board', true),
   entry('calendar', 'Kalendář', '/calendar'),
-  entry('projects', 'Projekty', '/'),
+  entry('projects', 'Projekty', '/projects'),
+  entry('overview', 'Přehled', '/'),
 ];
 
-describe('V1.2 FP-08 Monograph navigace', () => {
-  it('přesně čtyři číslované sekce v pevném pořadí: 01 Projekty, 02 Board, 03 Kalendář, 04 Tým (Board se nepřekládá)', () => {
-    expect(buildGroups(ITEMS).map((g) => `${g.n} ${g.label}`)).toEqual(['01 Projekty', '02 Board', '03 Kalendář', '04 Tým']);
+describe('Monograph navigace (V1.2 FP-08, RUN 15 Přehled)', () => {
+  it('přesně pět číslovaných sekcí v pevném pořadí: 01 Přehled, 02 Projekty, 03 Board, 04 Kalendář, 05 Tým (Board se nepřekládá)', () => {
+    expect(buildGroups(ITEMS).map((g) => `${g.n} ${g.label}`)).toEqual(['01 Přehled', '02 Projekty', '03 Board', '04 Kalendář', '05 Tým']);
     // unknown keys (the old AI section) never get a number
-    expect(buildGroups([...ITEMS, entry('ai-studio', 'AI Studio', '/ai-control-center')]).length).toBe(4);
+    expect(buildGroups([...ITEMS, entry('ai-studio', 'AI Studio', '/ai-control-center')]).length).toBe(5);
   });
   it('rejstřík: skip link, aria-current na aktivní sekci, žádná projektová podvrstva, nástroje dole', () => {
     render(<MonographRail items={ITEMS} utilities={<button type="button">Vzhled</button>} />);
     expect(screen.getByText('Přeskočit na obsah').getAttribute('href')).toBe('#mg-content');
     const nav = screen.getByRole('navigation', { name: 'Hlavní navigace' });
-    expect(Array.from(nav.querySelectorAll('a.mg-tab')).map((a) => a.getAttribute('href'))).toEqual(['/', '/projects/p1?view=board', '/calendar', '/team']);
+    expect(Array.from(nav.querySelectorAll('a.mg-tab')).map((a) => a.getAttribute('href'))).toEqual(['/', '/projects', '/projects/p1?view=board', '/calendar', '/team']);
     expect(nav.querySelector('[aria-current="page"]')?.textContent).toContain('Board');
     expect(screen.queryByTestId('rail-project-layer')).toBeNull();
     expect(screen.queryByText('Porady')).toBeNull();
     expect(screen.queryByText('Intel')).toBeNull();
     expect(screen.getByRole('group', { name: 'Nástroje' }).textContent).toContain('Vzhled');
   });
-  it('spodní pruh: stejné čtyři cíle; tlačítko AI jen když je asistent k dispozici', () => {
+  it('spodní pruh: stejných pět cílů; tlačítko AI jen když je asistent k dispozici', () => {
     const { unmount } = render(<MonographBottomNav items={ITEMS} />);
     const nav = screen.getByRole('navigation', { name: 'Hlavní navigace (mobil)' });
-    expect(nav.querySelectorAll('a').length).toBe(4);
+    expect(nav.querySelectorAll('a').length).toBe(5);
     expect(nav.querySelector('button')).toBeNull();
     unmount();
     const open = vi.fn();
@@ -45,7 +46,7 @@ describe('V1.2 FP-08 Monograph navigace', () => {
     const { unmount } = render(<MonographSubNav label="AI" items={[{ label: 'AI Studio', href: '/ai-control-center', active: true }]} />);
     expect(screen.getByRole('navigation', { name: 'AI' }).textContent).toBe('AI Studio');
     unmount();
-    render(<MonographSubNav n="02" label="Zobrazení projektu" items={[{ label: 'Přehled', href: '/p?view=dashboard', active: false }, { label: 'Board', href: '/p?view=board', active: false }]} />);
-    expect(screen.getByRole('navigation', { name: 'Zobrazení projektu' }).textContent).toBe('02.1Přehled02.2Board');
+    render(<MonographSubNav n="03" label="Zobrazení projektu" items={[{ label: 'Přehled', href: '/p?view=dashboard', active: false }, { label: 'Board', href: '/p?view=board', active: false }]} />);
+    expect(screen.getByRole('navigation', { name: 'Zobrazení projektu' }).textContent).toBe('03.1Přehled03.2Board');
   });
 });

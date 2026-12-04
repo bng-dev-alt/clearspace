@@ -182,7 +182,7 @@ html[data-style="monograph"] .theme-toggle-btn.active { background: var(--text);
 html[data-style="monograph"] .style-toggle .theme-toggle-btn { width: auto; padding: 0 10px; font: 500 0.6875rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 html[data-style="monograph"] .navbar-burger { border-radius: 2px; border-color: var(--text); background: transparent; }
 
-/* podnabídka 02.x / 04.x: stránka s vlastním přepínačem (.view-switch) ji dostane přečíslováním, ostatní trasy z MonographSubNav */
+/* podnabídka 03.x (projekt pod 03 Board, RUN 15) / AI: stránka s vlastním přepínačem (.view-switch) ji dostane přečíslováním, ostatní trasy z MonographSubNav */
 html[data-style="monograph"] .mg-subnav, html[data-style="monograph"] .board-view-switch-row { display: flex; gap: 0; padding: 0 var(--page-pad); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; background: var(--bg-page); margin: 0; width: 100%; max-width: none; }
 html[data-style="monograph"] .mg-subnav::-webkit-scrollbar, html[data-style="monograph"] .board-view-switch-row::-webkit-scrollbar { display: none; }
 html[data-style="monograph"] .app-container > .app-navbar { order: -3; }
@@ -194,7 +194,7 @@ html[data-style="monograph"] .mg-subnav a[aria-current='page'], html[data-style=
 html[data-style="monograph"] .mg-subnav .num { color: var(--accent); }
 html[data-style="monograph"] .view-switch { display: flex; gap: 0; background: transparent; border: 0; padding: 0; border-radius: 0; counter-reset: mgview; }
 html[data-style="monograph"] .view-switch-btn { counter-increment: mgview; }
-html[data-style="monograph"] .view-switch-btn::before { content: '02.' counter(mgview); color: var(--accent); }
+html[data-style="monograph"] .view-switch-btn::before { content: '03.' counter(mgview); color: var(--accent); }
 html[data-style="monograph"] .view-switch-btn svg { display: none; }
 @media (max-width: 767px) {
   /* na mobilu je přepínač zobrazení v menu; Monograph ho nechá jako číslovanou podnabídku (jediná cesta k Poradám) */

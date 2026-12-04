@@ -13,6 +13,8 @@ je uzavřená a integrace i placené služby má jen pilotní účet.
 **Roadmapa:** [docs/ROADMAP.md](docs/ROADMAP.md) · **Technický dluh:** [docs/TECH_DEBT.md](docs/TECH_DEBT.md)
 
 ## Co je implementováno
+- **Přehled (RUN 15):** výchozí stránka po přihlášení – co je po termínu, dnes a v příštích 7 dnech, co vyžaduje pozornost, porady
+  a události projektů, stav nejdůležitějších projektů a poslední změny napříč projekty; Priority Briefing spočítaný z dat bez AI.
 - **Projekty:** nástěnka (kanban), kalendář a přehled projektu, detail úkolu s kontrolním seznamem, komentáři se @zmínkami, přílohami a historií.
 - **Spolupráce:** role vlastník, správce, člen a čtenář vynucované v databázi; pozvánky e-mailem; změny, přítomnost a komentáře v reálném čase.
 - **Google:** k projektu nebo úkolu lze připojit vybrané soubory z Disku (`drive.file`), vybrané e-maily (`gmail.readonly`) a události

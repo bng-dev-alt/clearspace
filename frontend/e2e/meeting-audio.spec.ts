@@ -387,7 +387,7 @@ test('C2: deleting a PROJECT removes its audio from Storage first (nothing is le
   const listP2 = async () => ((await sb(request, '/storage/v1/object/list/meeting-audio', { method: 'POST', token: SERVICE, data: { prefix: `${P2}/${mid}` } })).json as unknown[]).length;
   expect(await listP2()).toBe(2);
   await loginUi(page, ownerEmail);
-  await page.goto('/');
+  await page.goto('/projects');
   // a Storage failure must keep the project (nothing is deleted half-way)
   await page.route(`${SB}/storage/v1/object/meeting-audio`, (route) => (route.request().method() === 'DELETE' ? route.fulfill({ status: 500, body: '{}' }) : route.continue()));
   await page.getByTestId(`delete-project-btn-${P2}`).click();
@@ -397,7 +397,7 @@ test('C2: deleting a PROJECT removes its audio from Storage first (nothing is le
   expect(await listP2()).toBe(2);
   // with Storage working the audio disappears BEFORE the project
   await page.unroute(`${SB}/storage/v1/object/meeting-audio`);
-  await page.goto('/');
+  await page.goto('/projects');
   await page.getByTestId(`delete-project-btn-${P2}`).click();
   await page.getByTestId('delete-project-confirm-btn').click();
   await expect.poll(async () => (await rest(request, owner.token, `projects?id=eq.${P2}&select=id`)).json.length, { timeout: 15_000 }).toBe(0);

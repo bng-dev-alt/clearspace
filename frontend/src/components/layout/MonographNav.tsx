@@ -3,7 +3,7 @@
 /**
  * Navigace designového stylu Monograph (renderuje se JEN když je styl aktivní, viz Navbar).
  * Nemá vlastní data: dostává stejné položky (navItems) jako mobilní menu, jen je seskupuje a čísluje.
- *   V1.2 (FP-08): 01 Projekty · 02 Board · 03 Kalendář · 04 Tým. Porady a Project Intelligence jsou v projektu (záložka 02.4 Porady,
+ *   RUN 15: 01 Přehled · 02 Projekty · 03 Board · 04 Kalendář · 05 Tým (V1.2 FP-08 had the four sections without Přehled). Porady a Project Intelligence jsou v projektu (záložka 03.4 Porady,
  *   tlačítko Intelligence na nástěnce), AI Studio a Historie AI z panelu AI asistenta.
  *   FP-09: dole v rejstříku nástroje (AI asistent, Vzhled, O aplikaci); předává je Navbar jako `utilities`.
  * Desktop >= 901px: 64px svislý rejstřík. <= 900px: číslovaný spodní pruh. Přepínání řeší CSS (monograph.css).
@@ -28,6 +28,7 @@ interface Group {
 }
 
 const ORDER: { key: string; label: string }[] = [
+  { key: 'overview', label: 'Přehled' },
   { key: 'projects', label: 'Projekty' },
   { key: 'board', label: 'Board' },
   { key: 'calendar', label: 'Kalendář' },
@@ -93,7 +94,7 @@ export interface SubNavItem {
   testId?: string;
 }
 
-/** Podnabídka pro trasy, kde stránka sama přepínač nemá (porady: 02.x; AI stránky bez čísla). */
+/** Podnabídka pro trasy, kde stránka sama přepínač nemá (porady: 03.x; AI stránky bez čísla). */
 export function MonographSubNav({ n, label, items }: { n?: string; label: string; items: SubNavItem[] }) {
   return (
     <nav className="mg-subnav" aria-label={label}>

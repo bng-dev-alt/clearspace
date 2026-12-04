@@ -215,7 +215,7 @@ test('calendar, dashboard and Project Intelligence render from the real database
 test('create a project from the dashboard -> persisted with its owner as member', async ({ page, request }) => {
   watch(page);
   await loginAs(page, A_EMAIL);
-  await page.goto('/');
+  await page.goto('/projects');
   await page.getByTestId('classic-new-project-cta').click();
   await page.getByTestId('project-name-input').fill(`Hosted project ${run}`);
   await page.getByTestId('project-submit-btn').click();

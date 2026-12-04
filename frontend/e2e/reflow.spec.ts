@@ -25,7 +25,7 @@ async function seedAuth(page: Page) {
   }, MOCK_UID);
 }
 
-const PAGES = ['/projects/project-default', '/', '/team', '/ai-control-center', '/ai-history'];
+const PAGES = ['/projects/project-default', '/', '/projects', '/team', '/ai-control-center', '/ai-history'];   // RUN 15: '/' = Přehled, '/projects' = list
 const WIDTHS = [320, 375, 768, 1024, 1440];
 
 for (const width of WIDTHS) {

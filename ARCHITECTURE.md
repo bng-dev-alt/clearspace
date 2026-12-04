@@ -58,8 +58,11 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
   zobrazí bez volání modelu; čerstvost určuje otisk serverového kontextu. Podrobnosti: `docs/final-polish/README.md`.
 
 ## Práce s více projekty (V1.2)
-- **Navigace:** rejstřík 01 Projekty · 02 Board · 03 Kalendář · 04 Tým, dole nástroje AI asistent, Vzhled, O aplikaci; záložky projektu
-  02.1 Přehled · 02.2 Board · 02.3 Kalendář · 02.4 Porady.
+- **Navigace (od RUN 15):** rejstřík 01 Přehled (`/`) · 02 Projekty (`/projects`) · 03 Board · 04 Kalendář · 05 Tým, dole nástroje
+  AI asistent, Vzhled, O aplikaci; záložky projektu 03.1 Přehled · 03.2 Board · 03.3 Kalendář · 03.4 Porady.
+- **Přehled / Command Center (RUN 15):** jen čtení v prohlížeči nad stejnými dotazy pod RLS jako seznam projektů a globální kalendář
+  (sloupce + odlehčené karty, porady + připojené události) a jeden dotaz na `activity_logs`; výpočty v `lib/overview.ts` (čisté funkce),
+  Priority Briefing = existující deterministický `buildBriefing`. Bez volání modelu, bez Googlu, bez nové trasy a migrace. `docs/run15/README.md`.
 - **Souhrny přes projekty** (`lib/workspaceOverview.ts`): dva dotazy pod RLS pro všechny dostupné projekty (sloupce, odlehčené karty podle
   `cards.project_id`); postup, stav a termíny podle stejných pravidel jako nástěnka (role sloupců, bez archivovaných). Používá je seznam
   projektů v prohlížeči i asistent na serveru, vždy s identitou volajícího.

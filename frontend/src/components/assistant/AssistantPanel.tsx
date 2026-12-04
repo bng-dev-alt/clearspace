@@ -31,12 +31,14 @@ const PLACEMENTS: { id: Placement; label: string; Icon: typeof AlignLeft }[] = [
   { id: 'right', label: 'Vpravo', Icon: AlignRight },
 ];
 
-export default function AssistantPanel({ onClose, currentProjectId, showAiTools }: {
+export default function AssistantPanel({ onClose, currentProjectId, showAiTools, initialDraft }: {
   onClose: () => void;
   /** The project page you are on (offered as "Aktuální projekt"). */
   currentProjectId: string | null;
   /** owner/admin: links to the existing AI Studio and AI history pages. */
   showAiTools: boolean;
+  /** RUN 15: a prepared question placed in the input (never sent: only "Odeslat" asks the server). */
+  initialDraft?: string;
 }) {
   const [allowed, setAllowed] = useState<boolean | null>(() => (assistantService.available ? null : false));
   const [projects, setProjects] = useState<Project[]>([]);
@@ -44,7 +46,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [scope, setScope] = useState<string>(() => (currentProjectId ? 'current' : 'all'));
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(initialDraft ?? '');
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);

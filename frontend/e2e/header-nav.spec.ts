@@ -34,7 +34,7 @@ test('header: no appearance or style switch in the bar; the account menu is keyb
   // outside click closes
   await btn.click();
   await expect(menu).toBeVisible();
-  await page.mouse.click(10, 600);
+  await page.mouse.click(640, 28);   // empty part of the top bar (RUN 15: the rail is taller, (10, 600) is now 05 Tým)
   await expect(menu).toBeHidden();
   // every link of the menu lands on an existing page (no dead ends)
   await btn.click();
@@ -63,13 +63,13 @@ test('appearance: Light by default, the choice in the menu persists; Monograph i
   expect(await page.evaluate(() => localStorage.getItem('clearspace-theme'))).toBe('system');
 });
 
-test('V1.2 rail: exactly 01 Projekty · 02 Board · 03 Kalendář · 04 Tým, utilities at the bottom; Porady and Intelligence stay in the project', async ({ page }) => {
+test('rail: exactly 01 Přehled · 02 Projekty · 03 Board · 04 Kalendář · 05 Tým (RUN 15), utilities at the bottom; Porady and Intelligence stay in the project', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seed(page);
   await page.goto('/team');
   const rail = page.getByRole('navigation', { name: 'Hlavní navigace' });
-  await expect(rail.locator('a.mg-tab')).toHaveText(['01Projekty', '02Board', '03Kalendář', '04Tým']);
-  await expect(rail.locator('a.mg-tab[aria-current="page"]')).toHaveText('04Tým');
+  await expect(rail.locator('a.mg-tab')).toHaveText(['01Přehled', '02Projekty', '03Board', '04Kalendář', '05Tým']);
+  await expect(rail.locator('a.mg-tab[aria-current="page"]')).toHaveText('05Tým');
   await expect(page.getByTestId('rail-project-layer')).toHaveCount(0);
   await expect(rail.getByText('AI Studio')).toHaveCount(0);
   // utilities: Vzhled uses the same appearance state as the account menu; O aplikaci is the public About page
@@ -98,11 +98,11 @@ test('V1.2 rail: exactly 01 Projekty · 02 Board · 03 Kalendář · 04 Tým, ut
   await rail.getByTestId('navbar-board-link').click();
   await expect(page).toHaveURL(/\/projects\/project-default$/);
   await expect(page.getByTestId('view-switch-board')).toHaveAttribute('aria-pressed', 'true');
-  // a remembered project that no longer exists is forgotten: Board lands on the overview
+  // a remembered project that no longer exists is forgotten: Board lands on the project list
   await page.evaluate(() => localStorage.setItem('last_opened_project_id', 'project-deleted-meanwhile'));
   await page.goto('/team');
   await rail.getByTestId('navbar-board-link').click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/projects$/);
   expect(await page.evaluate(() => localStorage.getItem('last_opened_project_id'))).toBeNull();
   // 03 Kalendář = the global calendar
   await rail.getByTestId('navbar-calendar-link').click();
@@ -112,7 +112,7 @@ test('V1.2 rail: exactly 01 Projekty · 02 Board · 03 Kalendář · 04 Tým, ut
 
 test('V1.2 project overview: list by default, tiles on request (remembered), search survives the switch', async ({ page }) => {
   await seed(page);
-  await page.goto('/');
+  await page.goto('/projects');
   await expect(page.getByTestId('project-list')).toBeVisible();
   await expect(page.getByTestId('projects-view-list')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('project-search').fill('mvp');
@@ -162,7 +162,7 @@ test('phone: bar fits, menu reachable, no horizontal overflow', async ({ page })
   await expect(page.getByTestId('mobile-menu-about')).toHaveAttribute('href', '/informace');
   await page.getByTestId('mobile-menu-close').click();
   // the same four sections in the bottom bar (no assistant button in demo mode: AI needs a real account)
-  await expect(page.getByRole('navigation', { name: 'Hlavní navigace (mobil)' }).locator('a')).toHaveText(['01Projekty', '02Board', '03Kalendář', '04Tým']);
+  await expect(page.getByRole('navigation', { name: 'Hlavní navigace (mobil)' }).locator('a')).toHaveText(['01Přehled', '02Projekty', '03Board', '04Kalendář', '05Tým']);
 });
 
 test('palette (FINAL POLISH 1.1): Original by default, Flow chosen in the account menu with a swatch, independent of the theme, survives reload and sign-out / sign-in', async ({ page }) => {
@@ -178,7 +178,8 @@ test('palette (FINAL POLISH 1.1): Original by default, Flow chosen in the accoun
   expect(bg).toBe('rgb(244, 244, 243)');                                         // Flowcraft --bg (light)
   await page.keyboard.press('Escape');
   await page.getByPlaceholder('Hledat karty...').focus();
-  expect(await page.getByPlaceholder('Hledat karty...').evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(42, 79, 196)');   // focus = Flowcraft --wire
+  // focus = Flowcraft --wire; polled: outline-color has a 150 ms transition (a single read was flaky, also before RUN 15)
+  await expect.poll(() => page.getByPlaceholder('Hledat karty...').evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(42, 79, 196)');
   await page.getByTestId('navbar-avatar-btn').click();
   await page.getByRole('menuitemradio', { name: 'Tmavý' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -262,7 +263,7 @@ test('V1.2 FP-15: Vzhled popover sits next to its button above every layer, work
 test('V1.2 FP-16: O aplikaci opens one in-app view with three tabs; shell and session stay; back to projects', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seed(page);
-  await page.goto('/');
+  await page.goto('/projects');
   await expect(page.getByTestId('project-list')).toBeVisible();
   // keyboard activation (also: in `next dev` the framework's dev badge covers the bottom-left corner; it does not exist in production)
   await page.getByTestId('util-about').focus();
@@ -286,7 +287,7 @@ test('V1.2 FP-16: O aplikaci opens one in-app view with three tabs; shell and se
   await page.getByRole('link', { name: 'Zpět na O aplikaci' }).click();
   await expect(page).toHaveURL(/\/informace\?tab=o-aplikaci$/);
   await page.getByTestId('navbar-projects-link').click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByTestId('project-list')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('kanban_mock_session'))).not.toBeNull();
 });
@@ -332,7 +333,7 @@ test('V1.2 FP-17: public and in-app information pages use one centred column (he
 
 test('demo refresh: app pages share one centred column on wide screens (Porady, Tým, Propojené účty, AI Studio, Historie AI)', async ({ page }) => {
   await seed(page);
-  const PAGES: [string, string][] = [['/', '.pl-main'], ['/calendar', '.gc-main'], ['/projects/project-default/meetings', '.mi-page'], ['/team', '.team-main'],
+  const PAGES: [string, string][] = [['/', '.ov-main'], ['/projects', '.pl-main'], ['/calendar', '.gc-main'], ['/projects/project-default/meetings', '.mi-page'], ['/team', '.team-main'],
     ['/settings', 'main.settings-page'], ['/ai-control-center', 'main[style*="max-width"]'], ['/ai-history', 'main[style*="max-width"]']];
   for (const width of [2560, 1920, 1366, 820, 390]) {
     await page.setViewportSize({ width, height: 900 });

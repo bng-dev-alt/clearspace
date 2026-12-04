@@ -271,7 +271,7 @@ export default function ProjectBoardPage() {
   }, []);
 
   // FP-13: an explicit ?view= deep link wins (and becomes the stored choice, like a click on the tab); otherwise the stored choice;
-  // with nothing stored the project opens on 02.1 Přehled.
+  // with nothing stored the project opens on 03.1 Přehled.
   useEffect(() => {
     const isView = (v: string | null): v is 'board' | 'calendar' | 'dashboard' => v === 'board' || v === 'calendar' || v === 'dashboard';
     const sp = new URLSearchParams(window.location.search);
@@ -672,7 +672,7 @@ export default function ProjectBoardPage() {
         <div className="collab-notice collab-notice--warning" role="alert" data-testid="access-revoked">
           <span>K tomuto projektu už nemáte přístup. Vlastník vás mohl z projektu odebrat.</span>
           <div className="collab-notice-actions">
-            <button type="button" className="cs-btn cs-btn--secondary cs-btn--sm" onClick={() => router.push('/')}>Zpět na projekty</button>
+            <button type="button" className="cs-btn cs-btn--secondary cs-btn--sm" onClick={() => router.push('/projects')}>Zpět na projekty</button>
           </div>
         </div>
       )}
@@ -719,7 +719,7 @@ export default function ProjectBoardPage() {
 
       <div className="board-view-switch-row">
         <div className="view-switch" role="group" aria-label="Přepínač zobrazení">
-          {/* FP-13: 02.1 Přehled · 02.2 Board · 02.3 Kalendář · 02.4 Porady (numbers come from the CSS counter) */}
+          {/* FP-13 (RUN 15 numbering): 03.1 Přehled · 03.2 Board · 03.3 Kalendář · 03.4 Porady (numbers come from the CSS counter) */}
           <button
             type="button"
             className={`view-switch-btn ${viewMode === 'dashboard' ? 'active' : ''}`}

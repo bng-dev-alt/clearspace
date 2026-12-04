@@ -19,6 +19,8 @@ import { hasSupabaseConfig } from '../../lib/supabase';
 // FP-11: the assistant panel is loaded only when opened (no cost, no request before that)
 const AssistantPanel = dynamic(() => import('../assistant/AssistantPanel'), { ssr: false });
 const ASSISTANT_OPEN_KEY = 'assistant_open';
+/** RUN 15: any page can open the panel with a prepared (NOT sent) question: window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_EVENT, { detail: { question } })). */
+export const ASSISTANT_OPEN_EVENT = 'cs:assistant-open';
 import { MonographRail, MonographBottomNav, MonographSubNav, type NavEntry, type SubNavItem } from './MonographNav';
 
 // ThemeToggle component...
@@ -197,6 +199,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // FP-11: the panel stays open across page changes in this tab (each page renders its own Navbar); opening never calls the model
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantDraft, setAssistantDraft] = useState<string | undefined>(undefined);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring the panel state after hydration
     try { if (sessionStorage.getItem(ASSISTANT_OPEN_KEY) === '1') setAssistantOpen(true); } catch { /* storage blocked */ }
@@ -206,6 +209,16 @@ export default function Navbar({ boardActions }: NavbarProps) {
     try { sessionStorage.setItem(ASSISTANT_OPEN_KEY, open ? '1' : '0'); } catch { /* storage blocked */ }
   };
   const menuPanelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const q = (e as CustomEvent<{ question?: string }>).detail?.question;
+      setAssistantDraft(typeof q === 'string' ? q.slice(0, 500) : undefined);
+      setAssistantOpen(true);
+      try { sessionStorage.setItem(ASSISTANT_OPEN_KEY, '1'); } catch { /* storage blocked */ }
+    };
+    window.addEventListener(ASSISTANT_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(ASSISTANT_OPEN_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -233,7 +246,9 @@ export default function Navbar({ boardActions }: NavbarProps) {
   }, [isMenuOpen]);
 
   // Rozpoznání aktivní sekce podle aktuální adresy
-  const isProjectsActive = pathname === '/' || pathname === '/projects';
+  // RUN 15: '/' = 01 Přehled (Command Center), '/projects' = 02 Projekty (the list that used to live at '/')
+  const isOverviewActive = pathname === '/';
+  const isProjectsActive = pathname === '/projects';
   const isBoardActive = pathname.startsWith('/projects/');
 
   const closeMenu = () => setIsMenuOpen(false);
@@ -257,7 +272,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
       const ok = await kanbanService.fetchProjectById(target).catch(() => null);
       if (!ok) { try { localStorage.removeItem('last_opened_project_id'); } catch { /* ignore */ } setLastProjectId(null); target = null; }
     }
-    router.push(target ? `/projects/${target}?view=board` : '/');
+    router.push(target ? `/projects/${target}?view=board` : '/projects');
   };
 
   const handleTeamClick = (e: React.MouseEvent) => {
@@ -271,13 +286,14 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const displayEmail = profile?.email || '';
 
 
-  // Jediná definice navigace -- používá ji desktop lišta i mobilní menu (FP-08: čtyři sekce).
+  // Jediná definice navigace -- používá ji desktop lišta i mobilní menu (FP-08 čtyři sekce; RUN 15 přidává 01 Přehled).
   const navItems: NavEntry[] = [
-    { key: 'projects', label: 'Projekty', href: '/', onClick: closeMenu, active: isProjectsActive, testId: 'navbar-projects-link' },
+    { key: 'overview', label: 'Přehled', href: '/', onClick: closeMenu, active: isOverviewActive, testId: 'navbar-overview-link' },
+    { key: 'projects', label: 'Projekty', href: '/projects', onClick: closeMenu, active: isProjectsActive, testId: 'navbar-projects-link' },
     {
       key: 'board',
       label: 'Board',
-      href: lastProjectId ? `/projects/${lastProjectId}?view=board` : '/',
+      href: lastProjectId ? `/projects/${lastProjectId}?view=board` : '/projects',
       onClick: handleBoardClick,
       active: isBoardActive,
       testId: 'navbar-board-link',
@@ -298,9 +314,9 @@ export default function Navbar({ boardActions }: NavbarProps) {
   let subNav: { n?: string; label: string; items: SubNavItem[] } | null = null;
   if (isMonograph && projectId && !boardActions && pathname.includes('/meetings')) {
     const base = `/projects/${projectId}`;
-    // FP-13: the same project tabs, in the same order, as the project page itself (02.1 Přehled · 02.2 Board · 02.3 Kalendář · 02.4 Porady)
+    // FP-13: the same project tabs, in the same order, as the project page itself (03.1 Přehled · 03.2 Board · 03.3 Kalendář · 03.4 Porady; 03 = Board since RUN 15)
     subNav = {
-      n: '02',
+      n: '03',
       label: 'Zobrazení projektu',
       items: [
         { label: 'Přehled', href: `${base}?view=dashboard`, active: false, onClick: setStoredView('dashboard'), testId: 'subnav-dashboard' },
@@ -519,7 +535,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
     {isMonograph && (
       <>
         <MonographBottomNav items={navItems} onOpenAssistant={hasSupabaseConfig ? () => toggleAssistant(true) : undefined} />
-        {assistantOpen && <AssistantPanel onClose={() => toggleAssistant(false)} currentProjectId={projectId ?? null} showAiTools={isAdminOrOwner} />}
+        {assistantOpen && <AssistantPanel onClose={() => { setAssistantDraft(undefined); toggleAssistant(false); }} currentProjectId={projectId ?? null} showAiTools={isAdminOrOwner} initialDraft={assistantDraft} />}
         {subNav && <MonographSubNav n={subNav.n} label={subNav.label} items={subNav.items} />}
         <span id="mg-content" tabIndex={-1} className="mg-anchor" />
       </>

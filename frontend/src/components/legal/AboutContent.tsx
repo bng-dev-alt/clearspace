@@ -13,12 +13,20 @@ export default function AboutContent({ variant }: { variant: InfoVariant }) {
       <section className="settings-card">
         <h2>Co ClearSpace umí</h2>
         <ul>
+          <li>Přehled po přihlášení: co je po termínu, co má termín dnes a v příštích 7 dnech, co vyžaduje pozornost, které projekty potřebují zásah a co se v nich změnilo – napříč všemi vašimi projekty.</li>
           <li>Projekty a kanbanové tabule s úkoly, termíny, kontrolními seznamy a komentáři.</li>
           <li>Spolupráce v týmu: pozvánky, role (vlastník, správce, člen, čtenář) a změny v reálném čase.</li>
           <li>Přílohy k úkolům a volitelné propojení s Google Diskem.</li>
-          <li>Práce s více projekty najednou: přehled projektů v seznamu nebo dlaždicích s postupem, stavem a nejbližším termínem a společný kalendář všech projektů, ke kterým máte přístup.</li>
+          <li>Práce s více projekty najednou: seznam projektů (nebo dlaždice) s postupem, stavem a nejbližším termínem a společný kalendář všech projektů, ke kterým máte přístup.</li>
           <li>U účtů s povolenou AI: AI asistent jen pro čtení, který odpovídá na otázky o vašich projektech s odkazy na zdroje, a úprava popisu úkolu pomocí AI s náhledem před použitím.</li>
         </ul>
+      </section>
+      <section className="settings-card" id="prehled" data-testid="about-overview">
+        <h2>Přehled: co dnes řešit</h2>
+        <p>Seznam projektů říká, na čem pracujete. Přehled, který se otevře po přihlášení, říká, co máte řešit teď: kolik úkolů je po termínu, co má termín dnes a v příštích 7 dnech, co vyžaduje pozornost, jaké porady a události projektů vás čekají, které projekty potřebují zásah a co se v projektech naposledy změnilo.</p>
+        <p style={{ marginTop: '0.5rem' }}>Všechna čísla se počítají z úkolů, porad a historie změn projektů, ke kterým máte přístup, stejným výpočtem jako seznam projektů. Pořadí v bloku Vyžaduje pozornost je pevné a uvedené přímo na stránce: úkoly po termínu, blokované úkoly, termíny do dvou dnů s vysokou prioritou nebo bez řešitele a nakonec projekty v ohrožení. Volba Jen moje úkoly zúží úkoly na ty, u kterých jste uvedeni jako řešitel.</p>
+        <p style={{ marginTop: '0.5rem' }}>Priority Briefing navrhuje, čím začít. Počítá se z dat aplikace podle pevných pravidel, bez AI. Otázku pro AI asistenta si z Přehledu můžete připravit, odešlete ji ale sami: samotné otevření Přehledu AI nevolá.</p>
+        <p style={{ marginTop: '0.5rem' }}>Omezení: Přehled nečte váš osobní Google Kalendář, Gmail, Slack ani Telegram a ukazuje jen porady a události připojené k projektům. Dny se počítají podle pražského času. Označení „nové od poslední návštěvy“ si pamatuje jen tento prohlížeč.</p>
       </section>
       <section className="settings-card" id="google">
         <h2>Propojení s Google Diskem</h2>

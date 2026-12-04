@@ -19,6 +19,7 @@ import ProjectList, { DeadlineCell, ProgressCell, StatusTag } from './ProjectLis
 
 /** FP-10: the person's preferred overview (same mechanism as the board's view switch: a per-browser preference). */
 const VIEW_KEY = 'projects_view_mode';
+const URL_FILTER: Record<string, OverviewFilter> = { pozornost: 'attention', 'po-terminu': 'overdue' };
 type ProjectsView = 'list' | 'tiles';
 
 // AI generátor projektu -- lazy load (těžký, otevírá se zřídka)
@@ -49,6 +50,9 @@ export default function ProjectDashboard() {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reading a stored preference after hydration
       if (localStorage.getItem(VIEW_KEY) === 'tiles') setView('tiles');
     } catch { /* storage blocked: default view */ }
+    // RUN 15: links from Přehled open the list already filtered (?filtr=pozornost | po-terminu); anything else = all projects
+    const f = URL_FILTER[new URLSearchParams(window.location.search).get('filtr') ?? ''];
+    if (f) setFilter(f);
   }, []);
   const changeView = (v: ProjectsView) => {
     setView(v);

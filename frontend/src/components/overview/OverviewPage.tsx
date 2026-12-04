@@ -72,6 +72,7 @@ export default function OverviewPage() {
   const [lastVisit, setLastVisit] = useState<string | null>(null);
   const [overdueOnly, setOverdueOnly] = useState(false);
   const lastLoad = useRef(0);
+  const loadSeq = useRef(0);   // only the latest load may write state (a refresh can overlap a slower earlier load)
   // phones: shorter lists by default (the rest is one tap away); read once, the page is client-only
   const [compact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches);
   const lim = (n: number) => (compact ? Math.min(n, 4) : n);
@@ -90,14 +91,17 @@ export default function OverviewPage() {
 
   const load = useCallback(async (uid: string) => {
     lastLoad.current = Date.now();
+    const my = ++loadSeq.current;
+    const live = <T,>(set: (v: T) => void) => (v: T) => { if (my === loadSeq.current) set(v); };
+    const [setP, setB, setE, setA] = [live(setProjects), live(setBoards), live(setEvents), live(setActivity)];
     const n = new Date();
     setNow(n);
     let list: Project[];
     try {
       list = await kanbanService.fetchProjects(uid);
-      setProjects(list);
+      setP(list);
     } catch {
-      setProjects('error');
+      setP('error');
       return;
     }
     const ids = list.map((p) => p.id);
@@ -106,43 +110,43 @@ export default function OverviewPage() {
         try {
           if (hasSupabaseConfig) {
             const r = await loadOverviewBoards(supabase, ids);
-            setBoards({ map: r.boards, partial: r.partial });
+            setB({ map: r.boards, partial: r.partial });
           } else {
             const e = await Promise.all(list.map(async (p) => [p.id, await kanbanService.fetchBoardData(p.id)] as const));
-            setBoards({ map: new Map(e), partial: false });
+            setB({ map: new Map(e), partial: false });
           }
-        } catch { setBoards('error'); }
+        } catch { setB('error'); }
       })(),
       (async () => {
         try {
           const start = new Date(n.getFullYear(), n.getMonth(), n.getDate());
           const end = new Date(n.getFullYear(), n.getMonth(), n.getDate() + AGENDA_DAYS + 1);
-          setEvents((await loadInternalCalendar(start, end, { tasks: false })).events);
-        } catch { setEvents('error'); }
+          setE((await loadInternalCalendar(start, end, { tasks: false })).events);
+        } catch { setE('error'); }
       })(),
       (async () => {
         try {
-          if (!hasSupabaseConfig || ids.length === 0) { setActivity([]); return; }
+          if (!hasSupabaseConfig || ids.length === 0) { setA([]); return; }
           // ponytail: one `in` list of every accessible project id (same as the project list); a very large workspace needs an RPC
           const { data, error } = await supabase.from('activity_logs')
             .select('id, project_id, card_id, actor_id, actor_name, action_type, entity_type, details, created_at')
             .in('project_id', ids).in('action_type', [...SIGNIFICANT_ACTIONS]).order('created_at', { ascending: false }).limit(ACTIVITY_FETCH);
           if (error) throw error;
-          setActivity(significantActivity(((data ?? []) as DbActivityRow[]).map(mapActivityRow)).slice(0, ACTIVITY_ROWS));
-        } catch { setActivity('error'); }
+          setA(significantActivity(((data ?? []) as DbActivityRow[]).map(mapActivityRow)).slice(0, ACTIVITY_ROWS));
+        } catch { setA('error'); }
       })(),
     ]);
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- async load; state is set after the requests
-    void load(user.id);
+    void load(userId);
     // no polling: refresh only when the person comes back to the tab after a while (no entrance animation on a refresh)
-    const onVisible = () => { if (document.visibilityState === 'visible' && Date.now() - lastLoad.current > REFRESH_AFTER_MS) void load(user.id); };
+    const onVisible = () => { if (document.visibilityState === 'visible' && Date.now() - lastLoad.current > REFRESH_AFTER_MS) void load(userId); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [user, load]);
+    return () => { document.removeEventListener('visibilitychange', onVisible); loadSeq.current += 1; };   // a late answer after leaving is dropped
+  }, [userId, load]);
 
   const changeScope = (s: Scope) => {
     setScope(s);

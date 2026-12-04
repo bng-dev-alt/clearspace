@@ -7,6 +7,7 @@ import Navbar, { ASSISTANT_OPEN_EVENT } from '../layout/Navbar';
 import StatusMessage from '../ui/StatusMessage';
 import { DeadlineCell, ProgressCell, StatusTag } from '../dashboard/ProjectList';
 import { useAuth } from '../../hooks/useAuth';
+import { useScrollRestore } from '../../hooks/useScrollRestore';
 import type { DbActivityRow } from '../../hooks/useRealtimeBoard';
 import { kanbanService, type Project } from '../../services/kanbanService';
 import { loadInternalCalendar } from '../../services/globalCalendarService';
@@ -175,6 +176,7 @@ export default function OverviewPage() {
   // a failed meetings/events read still shows the task deadlines (the error is reported above the list)
   const agenda = tasks && events !== 'loading' ? buildAgenda(tasks, ready(events) ? events : [], names, today) : null;
   const topProjects = rows ? pickProjects(rows, lim(5)) : null;
+  useScrollRestore('overview', !!rows && activity !== 'loading' && events !== 'loading');
 
   const noProjects = ready(projects) && projects.length === 0;
   const boardsFailed = boards === 'error';
@@ -190,6 +192,8 @@ export default function OverviewPage() {
 
   let i = 0; // entrance order (stagger index)
   const seq = () => ({ '--i': i++ } as React.CSSProperties);
+  // the two column stacks enter row by row (top-left, top-right, then the lower pair), not column by column
+  const gridAt = (k: number) => ({ '--i': i + k } as React.CSSProperties);
 
   return (
     <div className="app-container" style={{ overflowY: 'auto' }}>
@@ -251,75 +255,81 @@ export default function OverviewPage() {
 
             <Briefing briefing={briefing} loading={!briefing && !boardsFailed} style={seq()} onAsk={hasSupabaseConfig ? openAssistant : undefined} max={compact ? 3 : 4} />
 
+            {/* RUN 15.1: two independent column stacks, so a short list never leaves a hole beside a tall one.
+                Left = what needs action (tasks, projects), right = time (today and upcoming, recent activity). DOM order = visual order. */}
             <div className="ov-grid">
-              <section id="ov-attention" className="ov-sec" aria-labelledby="ov-attention-h" style={seq()} data-testid="overview-attention">
-                <SecHead id="ov-attention-h" title="Vyžaduje pozornost" count={shownAttention?.length}
-                  note="Po termínu → blokované → termín do 2 dnů s vysokou prioritou nebo bez řešitele → projekty v ohrožení">
-                  {overdueOnly && (
-                    <button type="button" className="ov-chip" onClick={() => setOverdueOnly(false)} data-testid="attention-filter-clear">
-                      Jen po termínu <X size={12} aria-hidden="true" /><span className="sr-only">, zrušit filtr</span>
-                    </button>
-                  )}
-                </SecHead>
-                {!shownAttention ? (boardsFailed ? <p className="ov-muted">Bez úkolů nelze určit, co vyžaduje pozornost.</p> : <Skeleton rows={4} />)
-                  : shownAttention.length === 0 ? (
-                    <p className="ov-calm" data-testid="attention-empty">{overdueOnly ? 'Žádný úkol není po termínu.'
-                      : scope === 'mine' ? 'Žádný z vašich úkolů není po termínu, blokovaný ani s kritickým termínem.'
-                      : 'Nic nevyžaduje pozornost: žádný úkol po termínu, blokovaný ani s kritickým termínem a žádný projekt v ohrožení.'}</p>
-                  ) : (
-                    <Expandable items={shownAttention} limit={lim(ATTENTION_ROWS)} testId="attention-list" moreTestId="attention-more" noun={['položku', 'položky', 'položek']}
-                      render={(a) => <AttentionRow key={a.key} a={a} />} resetKey={`${scope}|${overdueOnly}`} />
-                  )}
-              </section>
-
-              <section id="ov-agenda" className="ov-sec" aria-labelledby="ov-agenda-h" style={seq()} data-testid="overview-agenda">
-                <SecHead id="ov-agenda-h" title="Dnes a nadcházející" count={agenda?.reduce((s, d) => s + d.items.length, 0)}
-                  note={`Termíny úkolů, porady a události projektů do ${formatDay(addDaysKey(today, AGENDA_DAYS))}`}>
-                  <Link href="/calendar" className="ov-link">Kalendář <ArrowUpRight size={12} aria-hidden="true" /></Link>
-                </SecHead>
-                {events === 'error' && <StatusMessage kind="error" testId="agenda-error">Porady a události se nepodařilo načíst; termíny úkolů se zobrazují dál.</StatusMessage>}
-                {!tasks || events === 'loading' ? (boardsFailed ? <p className="ov-muted">Termíny úkolů chybí.</p> : <Skeleton rows={4} />)
-                  : <Agenda days={agenda ?? buildAgenda(tasks, [], names, today)} today={today} limit={lim(AGENDA_ROWS)} />}
-              </section>
-
-              <section className="ov-sec" aria-labelledby="ov-projects-h" style={seq()} data-testid="overview-projects">
-                <SecHead id="ov-projects-h" title="Stav projektů" count={rows?.length}
-                  note="Stejný výpočet postupu a stavu jako seznam projektů; nejdřív projekty, které potřebují zásah">
-                  <Link href="/projects" className="ov-link" data-testid="overview-all-projects">Všechny projekty <ArrowUpRight size={12} aria-hidden="true" /></Link>
-                </SecHead>
-                {!topProjects ? (boardsFailed ? <p className="ov-muted">Stav projektů nelze spočítat.</p> : <Skeleton rows={4} />) : (
-                  <>
-                    <table className="pl-table ov-ptable" data-testid="overview-project-table">
-                      <caption className="sr-only">Nejdůležitější projekty</caption>
-                      <thead><tr><th scope="col">Projekt</th><th scope="col">Postup</th><th scope="col">Stav</th><th scope="col">Nejbližší termín</th></tr></thead>
-                      <tbody>
-                        {topProjects.map((r) => (
-                          <tr key={r.id} data-testid={`overview-project-${r.id}`}>
-                            <th scope="row" className="pl-name"><Link href={projectHref(r.id)}>{r.name}</Link></th>
-                            <td data-label="Postup"><ProgressCell row={r} /></td>
-                            <td data-label="Stav"><StatusTag row={r} /></td>
-                            <td data-label="Termín"><DeadlineCell row={r} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {rows && (rows.length > topProjects.length || needing > 0) && (
-                      <p className="ov-foot">
-                        {rows.length > topProjects.length && <>Zobrazeno {topProjects.length} z {rows.length}. </>}
-                        {needing > 0 && (
-                          <Link href="/projects?filtr=pozornost" className="ov-link" data-testid="overview-needing-link">
-                            {needing} {plural(needing, 'projekt vyžaduje', 'projekty vyžadují', 'projektů vyžaduje')} pozornost
-                          </Link>
-                        )}
-                      </p>
+              <div className="ov-col">
+                <section id="ov-attention" className="ov-sec" aria-labelledby="ov-attention-h" style={gridAt(0)} data-testid="overview-attention">
+                  <SecHead id="ov-attention-h" title="Vyžaduje pozornost" count={shownAttention?.length}
+                    note="Po termínu → blokované → termín do 2 dnů s vysokou prioritou nebo bez řešitele → projekty v ohrožení">
+                    {overdueOnly && (
+                      <button type="button" className="ov-chip" onClick={() => setOverdueOnly(false)} data-testid="attention-filter-clear">
+                        Jen po termínu <X size={12} aria-hidden="true" /><span className="sr-only">, zrušit filtr</span>
+                      </button>
                     )}
-                  </>
-                )}
-              </section>
+                  </SecHead>
+                  {!shownAttention ? (boardsFailed ? <p className="ov-muted">Bez úkolů nelze určit, co vyžaduje pozornost.</p> : <Skeleton rows={4} />)
+                    : shownAttention.length === 0 ? (
+                      <p className="ov-calm" data-testid="attention-empty">{overdueOnly ? 'Žádný úkol není po termínu.'
+                        : scope === 'mine' ? 'Žádný z vašich úkolů není po termínu, blokovaný ani s kritickým termínem.'
+                        : 'Nic nevyžaduje pozornost: žádný úkol po termínu, blokovaný ani s kritickým termínem a žádný projekt v ohrožení.'}</p>
+                    ) : (
+                      <Expandable items={shownAttention} limit={lim(ATTENTION_ROWS)} testId="attention-list" moreTestId="attention-more" noun={['položku', 'položky', 'položek']}
+                        render={(a) => <AttentionRow key={a.key} a={a} />} resetKey={`${scope}|${overdueOnly}`} />
+                    )}
+                </section>
 
-              <section className="ov-sec" aria-labelledby="ov-activity-h" style={seq()} data-testid="overview-activity">
-                <ActivityBlock activity={activity} names={names} lastVisit={lastVisit} userId={userId} limit={lim(ACTIVITY_ROWS)} />
-              </section>
+                <section className="ov-sec" aria-labelledby="ov-projects-h" style={gridAt(2)} data-testid="overview-projects">
+                  <SecHead id="ov-projects-h" title="Stav projektů" count={rows?.length}
+                    note="Stejný výpočet postupu a stavu jako seznam projektů; nejdřív projekty, které potřebují zásah">
+                    <Link href="/projects" className="ov-link" data-testid="overview-all-projects">Všechny projekty <ArrowUpRight size={12} aria-hidden="true" /></Link>
+                  </SecHead>
+                  {!topProjects ? (boardsFailed ? <p className="ov-muted">Stav projektů nelze spočítat.</p> : <Skeleton rows={4} />) : (
+                    <>
+                      <table className="pl-table ov-ptable" data-testid="overview-project-table">
+                        <caption className="sr-only">Nejdůležitější projekty</caption>
+                        <thead><tr><th scope="col">Projekt</th><th scope="col">Postup</th><th scope="col">Stav</th><th scope="col">Nejbližší termín</th></tr></thead>
+                        <tbody>
+                          {topProjects.map((r) => (
+                            <tr key={r.id} data-testid={`overview-project-${r.id}`}>
+                              <th scope="row" className="pl-name"><Link href={projectHref(r.id)}>{r.name}</Link></th>
+                              <td data-label="Postup"><ProgressCell row={r} /></td>
+                              <td data-label="Stav"><StatusTag row={r} /></td>
+                              <td data-label="Termín"><DeadlineCell row={r} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {rows && (rows.length > topProjects.length || needing > 0) && (
+                        <p className="ov-foot">
+                          {rows.length > topProjects.length && <>Zobrazeno {topProjects.length} z {rows.length}. </>}
+                          {needing > 0 && (
+                            <Link href="/projects?filtr=pozornost" className="ov-link" data-testid="overview-needing-link">
+                              {needing} {plural(needing, 'projekt vyžaduje', 'projekty vyžadují', 'projektů vyžaduje')} pozornost
+                            </Link>
+                          )}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </section>
+
+              </div>
+              <div className="ov-col ov-col--time">
+                <section id="ov-agenda" className="ov-sec" aria-labelledby="ov-agenda-h" style={gridAt(1)} data-testid="overview-agenda">
+                  <SecHead id="ov-agenda-h" title="Dnes a nadcházející" count={agenda?.reduce((s, d) => s + d.items.length, 0)}
+                    note={`Termíny úkolů, porady a události projektů do ${formatDay(addDaysKey(today, AGENDA_DAYS))}`}>
+                    <Link href="/calendar" className="ov-link">Kalendář <ArrowUpRight size={12} aria-hidden="true" /></Link>
+                  </SecHead>
+                  {events === 'error' && <StatusMessage kind="error" testId="agenda-error">Porady a události se nepodařilo načíst; termíny úkolů se zobrazují dál.</StatusMessage>}
+                  {!tasks || events === 'loading' ? (boardsFailed ? <p className="ov-muted">Termíny úkolů chybí.</p> : <Skeleton rows={4} />)
+                    : <Agenda days={agenda ?? buildAgenda(tasks, [], names, today)} today={today} limit={lim(AGENDA_ROWS)} />}
+                </section>
+
+                <section className="ov-sec" aria-labelledby="ov-activity-h" style={gridAt(3)} data-testid="overview-activity">
+                  <ActivityBlock activity={activity} names={names} lastVisit={lastVisit} userId={userId} limit={lim(ACTIVITY_ROWS)} />
+                </section>
+              </div>
             </div>
           </>
         )}

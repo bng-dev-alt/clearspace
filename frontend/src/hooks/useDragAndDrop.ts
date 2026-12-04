@@ -3,6 +3,8 @@ import { useState, useRef, useCallback } from 'react';
 export function useDragAndDrop(moveCard: (cardId: string, sourceColumnId: string, destinationColumnId: string) => void) {
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [draggedOverColumnId, setDraggedOverColumnId] = useState<string | null>(null);
+  // RUN 15.1: the card that just landed in another column (one short settle animation where it arrived; cleared by the next drag)
+  const [landedCardId, setLandedCardId] = useState<string | null>(null);
   const draggedCardRef = useRef<{ cardId: string; sourceColumnId: string } | null>(null);
 
   const handleDragStart = useCallback((e: React.DragEvent, cardId: string, sourceColumnId: string) => {
@@ -13,6 +15,7 @@ export function useDragAndDrop(moveCard: (cardId: string, sourceColumnId: string
     e.stopPropagation();
     draggedCardRef.current = { cardId, sourceColumnId };
     setDraggingCardId(cardId);
+    setLandedCardId(null);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', cardId);
   }, []);
@@ -38,11 +41,13 @@ export function useDragAndDrop(moveCard: (cardId: string, sourceColumnId: string
     draggedCardRef.current = null;
 
     moveCard(cardId, sourceColumnId, destinationColumnId);
+    if (sourceColumnId !== destinationColumnId) setLandedCardId(cardId);
   }, [moveCard]);
 
   return {
     draggingCardId,
     draggedOverColumnId,
+    landedCardId,
     handleDragStart,
     handleDragEnd,
     handleDragOverColumn,

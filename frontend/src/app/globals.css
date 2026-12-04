@@ -128,11 +128,23 @@
   --bg-column: var(--surface-2);
   --border-color: var(--border);
 
-  /* --- Motion (Design Bible: 150-250ms, ease-out) --- */
+  /* --- Motion: ONE token scale for the whole app (RUN 15.1; docs/MOTION.md). Monograph only narrows --transition-base to
+         paint/composite properties. Respond at once, arrive softly, leave faster than you came. --- */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);         /* state changes: hover, colour, press release */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);   /* arrivals: menus, views, dialogs settle without overshoot */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);        /* departures: accelerate away */
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);   /* large surfaces (drawers, side panels): a longer, calmer glide */
+  --dur-press: 90ms;   /* press feedback */
+  --dur-fast: 150ms;   /* hover, colour, focus */
+  --dur-base: 200ms;   /* small state changes, chevrons, expand */
+  --dur-menu: 160ms;   /* menus and popovers (open from their trigger; quick) */
+  --dur-enter: 220ms;  /* dialogs, inline panels */
+  --dur-view: 240ms;   /* page and view content settling in */
+  --dur-panel: 300ms;  /* drawers and side panels */
+  --dur-exit: 160ms;   /* anything leaving */
+  --dur-hold: 160ms;   /* loading indicators stay invisible this long (no flash on a fast load) */
+  --stagger: 45ms;     /* sequenced entrances (first visit of Přehled only) */
   --spring-transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
-  --dur-fast: 150ms;
-  --dur-base: 220ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --transition-base: all var(--dur-base) var(--ease-out);
 
   /* --- Type --- */
@@ -4200,6 +4212,12 @@ html[data-style="monograph"] .dash-catalog__on { font-family: var(--font-mono); 
 @keyframes mg-view-in { from { transform: translateY(6px); } }
 @keyframes mg-fade-in { from { opacity: 0; } }
 @keyframes mg-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
+/* RUN 15.1 (motion system v2) */
+@keyframes mg-panel-in-right { from { transform: translateX(100%); } }
+@keyframes mg-panel-in-left { from { transform: translateX(-100%); } }
+@keyframes mg-land-settle { from { transform: translateY(-4px); } }
+@keyframes mg-land-mark { from { border-left-color: var(--accent); background-color: var(--accent-soft); } }
+@keyframes mg-hold { from, to { visibility: hidden; } }
 
 /* ============================================================
    V1.2 Workspace Intelligence -- project list (FP-10). Tokens only (Monograph Original/Flow, light/dark); no new colours.
@@ -4522,6 +4540,8 @@ html[data-demo] [data-testid="bottom-assistant"] { display: none !important; }
 .ov-brief__ai { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 
 .ov-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.25rem 2.75rem; align-items: start; }
+/* RUN 15.1: each column stacks on its own (no shared row heights -> no hole under a short list) */
+.ov-col { display: flex; flex-direction: column; gap: 2.25rem; min-width: 0; }
 .ov-sec { min-width: 0; scroll-margin-top: 72px; padding-top: 12px; border-top: 2px solid var(--mg-rule, var(--text)); }
 .ov-sec__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
 .ov-sec__head h2 { margin: 0; display: flex; align-items: baseline; gap: 10px; font: 600 1.375rem/1.1 var(--font-display, inherit); text-transform: uppercase; letter-spacing: 0.01em; }
@@ -4581,10 +4601,10 @@ html[data-demo] [data-testid="bottom-assistant"] { display: none !important; }
 .ov-skel--line { display: inline-block; width: min(28rem, 80vw); height: 1em; margin: 0; vertical-align: middle; }
 @keyframes ov-pulse { to { opacity: 0.45; } }
 @keyframes ov-rise { from { opacity: 0; transform: translateY(8px); } }
-.ov-intro > :not(.ov-grid), .ov-intro .ov-grid > * { animation: ov-rise 380ms var(--ease-enter, cubic-bezier(0.22, 1, 0.36, 1)) both; animation-delay: calc(var(--i, 0) * 45ms); }
-.ov-list--more > li { animation: ov-rise 220ms var(--ease-enter, cubic-bezier(0.22, 1, 0.36, 1)) both; }
+.ov-intro > :not(.ov-grid), .ov-intro .ov-col > * { animation: ov-rise 380ms var(--ease-enter, cubic-bezier(0.22, 1, 0.36, 1)) both; animation-delay: calc(var(--i, 0) * var(--stagger, 45ms)); }
+.ov-list--more > li { animation: ov-rise var(--dur-enter, 220ms) var(--ease-enter, cubic-bezier(0.22, 1, 0.36, 1)) both; }
 @media (prefers-reduced-motion: reduce) {
-  .ov-intro > :not(.ov-grid), .ov-intro .ov-grid > *, .ov-list--more > li, .ov-skel { animation: none; }
+  .ov-intro > :not(.ov-grid), .ov-intro .ov-col > *, .ov-list--more > li, .ov-skel { animation: none; }
 }
 
 @media (max-width: 1100px) {

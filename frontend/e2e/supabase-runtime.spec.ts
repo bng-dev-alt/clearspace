@@ -97,15 +97,15 @@ test('default board is seeded in the DATABASE with project-scoped ids, per user,
   for (const email of [`seed1-${run}@example.test`, `seed2-${run}@example.test`]) {
     const login = await sb(request, '/auth/v1/token?grant_type=password', { method: 'POST', data: { email, password: PASSWORD } });
     const token = login.json.access_token as string;
-    const cols = await sb(request, '/rest/v1/columns?select=id,project_id', { token });
-    expect(cols.json.length).toBe(5);
+    // the default board is written in the background after the board is shown: wait for the write, do not race it
+    let cols = await sb(request, '/rest/v1/columns?select=id,project_id', { token });
+    await expect.poll(async () => (cols = await sb(request, '/rest/v1/columns?select=id,project_id', { token })).json.length).toBe(5);
     for (const c of cols.json) {
       expect(c.id).toBe(`${c.project_id}-${c.id.slice(c.project_id.length + 1)}`);
       expect(c.id.startsWith('project-default-')).toBe(true);
       expect(c.id).not.toMatch(/^column-\d$/);
     }
-    const cards = await sb(request, '/rest/v1/cards?select=id', { token });
-    expect(cards.json.length).toBe(7);
+    await expect.poll(async () => (await sb(request, '/rest/v1/cards?select=id', { token })).json.length).toBe(7);
   }
   await ctx2.close();
 });

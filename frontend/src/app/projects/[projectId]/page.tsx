@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useConfirm } from '../../../components/ui/useConfirm';
 import { plural } from '../../../lib/plural';
 import { DialogFocus } from '../../../components/ui/useDialogFocus';
-import dynamic from 'next/dynamic';
+import { preloadable, usePreloadOnIdle } from '../../../lib/preloadable';
 import { useParams, useRouter } from 'next/navigation';
 import Navbar from '../../../components/layout/Navbar';
 import HeroSection from '../../../components/layout/HeroSection';
@@ -17,24 +17,24 @@ import AddCardModal from '../../../components/AddCardModal';
 import TaskDetailDrawer from '../../../components/board/TaskDetailDrawer';
 
 // Zřídka otevírané AI modaly -- lazy load (menší initial bundle boardu)
-const GenerateTasksModal = dynamic(() => import('../../../components/board/GenerateTasksModal'), { ssr: false });
-const GenerateSprintModal = dynamic(() => import('../../../components/board/GenerateSprintModal'), { ssr: false });
-const RiskAnalysisModal = dynamic(() => import('../../../components/board/RiskAnalysisModal'), { ssr: false });
-const ProjectIntelligenceDrawer = dynamic(() => import('../../../components/board/ProjectIntelligenceDrawer'), { ssr: false });
-const AiProjectManagerModal = dynamic(() => import('../../../components/board/AiProjectManagerModal'), { ssr: false });
-const AiDailyBriefModal = dynamic(() => import('../../../components/board/AiDailyBriefModal'), { ssr: false });
-const AiCapacityPlannerModal = dynamic(() => import('../../../components/board/AiCapacityPlannerModal'), { ssr: false });
-const GlobalSearchModal = dynamic(() => import('../../../components/search/GlobalSearchModal'), { ssr: false });
-const ProjectIntegrationsModal = dynamic(() => import('../../../components/hub/ProjectIntegrationsModal'), { ssr: false });
+const GenerateTasksModal = preloadable(() => import('../../../components/board/GenerateTasksModal'));
+const GenerateSprintModal = preloadable(() => import('../../../components/board/GenerateSprintModal'));
+const RiskAnalysisModal = preloadable(() => import('../../../components/board/RiskAnalysisModal'));
+const ProjectIntelligenceDrawer = preloadable(() => import('../../../components/board/ProjectIntelligenceDrawer'));
+const AiProjectManagerModal = preloadable(() => import('../../../components/board/AiProjectManagerModal'));
+const AiDailyBriefModal = preloadable(() => import('../../../components/board/AiDailyBriefModal'));
+const AiCapacityPlannerModal = preloadable(() => import('../../../components/board/AiCapacityPlannerModal'));
+const GlobalSearchModal = preloadable(() => import('../../../components/search/GlobalSearchModal'));
+const ProjectIntegrationsModal = preloadable(() => import('../../../components/hub/ProjectIntegrationsModal'));
 import { hubService } from '../../../services/hubService';
-const ActivityFeedDrawer = dynamic(() => import('../../../components/activity/ActivityFeedDrawer'), { ssr: false });
-const DriveLinksPanel = dynamic(() => import('../../../components/drive/DriveLinksPanel'), { ssr: false });
-const GmailLinksPanel = dynamic(() => import('../../../components/gmail/GmailLinksPanel'), { ssr: false });
-const CalendarLinksPanel = dynamic(() => import('../../../components/calendar/CalendarLinksPanel'), { ssr: false });
+const ActivityFeedDrawer = preloadable(() => import('../../../components/activity/ActivityFeedDrawer'));
+const DriveLinksPanel = preloadable(() => import('../../../components/drive/DriveLinksPanel'));
+const GmailLinksPanel = preloadable(() => import('../../../components/gmail/GmailLinksPanel'));
+const CalendarLinksPanel = preloadable(() => import('../../../components/calendar/CalendarLinksPanel'));
 import ModalShell from '../../../components/ui/ModalShell';
 import { RETURN_TEXT } from '../../../components/drive/GoogleConnectionCard';
-const ProjectDashboardView = dynamic(() => import('../../../components/dashboardStats/ProjectDashboardView'), { ssr: false });
-const AiVoiceCopilotBar = dynamic(() => import('../../../components/ai/AiVoiceCopilotBar'), { ssr: false });
+const ProjectDashboardView = preloadable(() => import('../../../components/dashboardStats/ProjectDashboardView'));
+const AiVoiceCopilotBar = preloadable(() => import('../../../components/ai/AiVoiceCopilotBar'));
 
 import { useKanbanBoard } from '../../../hooks/useKanbanBoard';
 import { useDragAndDrop } from '../../../hooks/useDragAndDrop';
@@ -53,6 +53,8 @@ import Link from 'next/link';
 import { Plus, X, LayoutGrid, CalendarDays, LayoutDashboard, CalendarClock } from 'lucide-react';
 
 export default function ProjectBoardPage() {
+  // RUN 15.1: the views and drawers people open most are fetched while the browser is idle, so their first open is immediate
+  usePreloadOnIdle(ProjectDashboardView.preload, ProjectIntelligenceDrawer.preload, ActivityFeedDrawer.preload, GlobalSearchModal.preload);
   const params = useParams();
   const router = useRouter();
   const projectId = params?.projectId as string;
@@ -145,6 +147,7 @@ export default function ProjectBoardPage() {
   const {
     draggingCardId,
     draggedOverColumnId,
+    landedCardId,
     handleDragStart,
     handleDragEnd,
     handleDragOverColumn,
@@ -794,6 +797,7 @@ export default function ProjectBoardPage() {
             column={col}
             draggedOverColumnId={draggedOverColumnId}
             draggingCardId={draggingCardId}
+            landedCardId={landedCardId}
             editingColumnId={editingColumnId}
             editNameText={editNameText}
             onEditNameTextChange={setEditNameText}

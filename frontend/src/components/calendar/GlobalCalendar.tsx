@@ -234,7 +234,7 @@ export default function GlobalCalendar() {
           {(internal?.truncated || mine?.truncated) && <StatusMessage kind="info">Zobrazení je omezené na první položky období (nejvýše 1 000 z každého zdroje, 250 vlastních událostí).</StatusMessage>}
 
           {loading ? (
-            <p className="gc-empty" role="status">Načítání kalendáře…</p>
+            <p className="gc-empty mg-loading" role="status">Načítání kalendáře…</p>
           ) : view === 'agenda' ? (
             <div className="gc-agenda" data-testid="gc-agenda">
               {range.days.filter((d) => d.getMonth() === anchor.getMonth() && (byDay.get(localKey(d))?.length ?? 0) > 0).map((d) => (

@@ -184,7 +184,7 @@ export default function MeetingDetail({ projectId, meetingId }: { projectId: str
   }
 
   if (meeting === undefined) {
-    return <p className="mi-muted" role="status" style={{ padding: 16 }}>Načítám poradu…</p>;
+    return <p className="mi-muted mg-loading" role="status" style={{ padding: 16 }}>Načítám poradu…</p>;
   }
   if (meeting === null) {
     return (

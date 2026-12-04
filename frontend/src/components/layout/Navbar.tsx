@@ -2,7 +2,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { DialogFocus } from '../ui/useDialogFocus';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
@@ -15,9 +14,11 @@ import { MONOGRAPH_ENABLED } from '../../lib/designStyle';
 import { kanbanService } from '../../services/kanbanService';
 import { AppearanceButton, PALETTES, PaletteSwatch } from './AppearanceMenu';
 import { hasSupabaseConfig } from '../../lib/supabase';
+import { preloadable, usePreloadOnIdle } from '../../lib/preloadable';
 
-// FP-11: the assistant panel is loaded only when opened (no cost, no request before that)
-const AssistantPanel = dynamic(() => import('../assistant/AssistantPanel'), { ssr: false });
+// FP-11: the assistant panel's data loads only when opened (no request before that). RUN 15.1: its CODE is fetched while the browser is
+// idle and rendered without Suspense, so the first open answers at once (was ~300 ms, see lib/preloadable).
+const AssistantPanel = preloadable(() => import('../assistant/AssistantPanel'));
 const ASSISTANT_OPEN_KEY = 'assistant_open';
 /** RUN 15: any page can open the panel with a prepared (NOT sent) question: window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_EVENT, { detail: { question } })). */
 export const ASSISTANT_OPEN_EVENT = 'cs:assistant-open';
@@ -208,6 +209,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
     setAssistantOpen(open);
     try { sessionStorage.setItem(ASSISTANT_OPEN_KEY, open ? '1' : '0'); } catch { /* storage blocked */ }
   };
+  usePreloadOnIdle(hasSupabaseConfig ? AssistantPanel.preload : () => Promise.resolve());
   const menuPanelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onOpen = (e: Event) => {

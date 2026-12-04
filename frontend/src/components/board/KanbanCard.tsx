@@ -8,6 +8,7 @@ interface KanbanCardProps {
   card: Card;
   columnId: string;
   isDragging: boolean;
+  landed?: boolean;
   onDragStart: (e: React.DragEvent, cardId: string, columnId: string) => void;
   onDragEnd: () => void;
   onEdit: (columnId: string, card: Card) => void;
@@ -15,12 +16,12 @@ interface KanbanCardProps {
 }
 
 function KanbanCard({
-  card, columnId, isDragging,
+  card, columnId, isDragging, landed,
   onDragStart, onDragEnd, onEdit, onDelete,
 }: KanbanCardProps) {
   return (
     <div
-      className={`card ${isDragging ? 'dragging' : ''}`}
+      className={`card${isDragging ? ' dragging' : ''}${landed ? ' card--landed' : ''}`}
       draggable
       onDragStart={(e) => onDragStart(e, card.id, columnId)}
       onDragEnd={onDragEnd}

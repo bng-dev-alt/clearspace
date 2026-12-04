@@ -55,9 +55,7 @@ html[data-style="monograph"] {
   /* FINAL POLISH 1.1 motion (after Flowcraft Experiment B): standard curve for state changes, an entrance curve that settles
      without overshoot, a short press step. The shared transition tokens list the PAINT/COMPOSITE properties only -- the old
      `all 120ms` also animated width, padding and max-height on every hover (layout work each frame, a snappy jump). */
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-press: 90ms; --dur-fast: 150ms; --dur-base: 200ms; --dur-enter: 220ms; --dur-exit: 140ms;
+  /* RUN 15.1: the token scale (--ease-*, --dur-*) lives once in globals.css :root; Monograph narrows only the transition lists */
   --transition-base: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out),
@@ -445,46 +443,97 @@ html[data-style="monograph"][data-palette="flow"][data-theme="dark"] {
 }
 
 /* ============================================================
-   FINAL POLISH 1.1 — motion refinement (Flowcraft Experiment B rules): transform + opacity only, 90-240 ms, ease-out or the
-   entrance curve, nothing tied to scroll. Text-bearing panels arrive by transform only (full contrast from the first frame);
-   opacity only for overlays, menus and scrims. Reduced motion: the existing rule above turns every animation and transition off.
+   MOTION SYSTEM v2 (RUN 15.1; replaces FINAL POLISH 1.1 values, same rules). Full rules: docs/MOTION.md.
+   · tokens only (globals.css :root): --ease-out state, --ease-enter arrivals, --ease-exit departures, --ease-panel large surfaces;
+     --dur-press 90 / fast 150 / menu 160 / base 200 / enter 220 / view 240 / panel 300 / exit 160 ms
+   · transform + opacity; text-bearing panels arrive by transform only (full contrast from the first frame); opacity for scrims,
+     menus and popovers. Nothing tied to scroll, nothing infinite in view, no animated numbers.
+   · the input answers at once (press <= 90 ms); content never waits for an animation; exits are faster than entrances.
+   · Reduced motion: the rule near the top of this file turns every animation and transition off.
    ============================================================ */
-/* keyframes mg-menu-in / mg-view-in / mg-fade-in / mg-dialog-in live in globals.css (monograph.css holds no global at-rules) */
-/* menus and popovers open from their trigger */
-html[data-style="monograph"] :is(.profile-menu__panel, .notifications-panel, .multi-select-dropdown) { animation: mg-menu-in 160ms var(--ease-enter); transform-origin: top right; }
+/* keyframes mg-* live in globals.css (monograph.css holds no global at-rules) */
+
+/* pages and views: ONE settle for every page change and every project view (board, calendar, dashboard, integrations).
+   The first visit of Přehled has its own staggered intro instead (.ov-intro). Transform only -> no layout work, interruptible:
+   a fast click on the next page simply starts the next page's settle. */
+html[data-style="monograph"] :is(.app-container > main:not(.ov-intro), .board-container, .calendar-panel:not(.gc-panel), .dash-wrap, .dash-catalog, .ic-panel:not([hidden])) {
+  animation: mg-view-in var(--dur-view) var(--ease-enter);
+}
+/* inline panels that open in place (filters, expandable sections, a saved-AI error) */
+html[data-style="monograph"] :is(.settings-details, .settings-explainer, .cs-details)[open] > :not(summary),
+html[data-style="monograph"] :is(.toolbar-expanded-filters, .saved-ai-status__error) { animation: mg-view-in var(--dur-enter) var(--ease-enter); }
+
+/* menus and popovers: open from their trigger */
+html[data-style="monograph"] :is(.profile-menu__panel, .notifications-panel, .multi-select-dropdown, .mg-popover) { animation: mg-menu-in var(--dur-menu) var(--ease-enter); transform-origin: top right; }
+html[data-style="monograph"] :is(.cs-menu, .custom-tag-dropdown-menu, .mention-suggestions) { animation: mg-menu-in var(--dur-menu) var(--ease-enter); transform-origin: top left; }
+html[data-style="monograph"] .cs-menu { transform-origin: top right; }
+html[data-style="monograph"] .dash-edit { animation: mg-menu-in var(--dur-menu) var(--ease-enter); transform-origin: top; }
+/* the rail popover sits at the bottom of the rail and opens upward-right; it is placed in the same frame it mounts */
+html[data-style="monograph"] .mg-popover { transform-origin: bottom left; }
+
 /* dialogs: the scrim fades, the panel rises; no backdrop blur (no glass in Monograph, and a blurred full-screen layer repaints every frame) */
-html[data-style="monograph"] .cs-modal-overlay, html[data-style="monograph"] [data-legacy-modal] { backdrop-filter: none; -webkit-backdrop-filter: none; animation: mg-fade-in 180ms var(--ease-out); }
+html[data-style="monograph"] .cs-modal-overlay, html[data-style="monograph"] [data-legacy-modal] { backdrop-filter: none; -webkit-backdrop-filter: none; animation: mg-fade-in var(--dur-enter) var(--ease-out); }
 html[data-style="monograph"] .cs-modal, html[data-style="monograph"] [data-legacy-modal] > div { animation: mg-dialog-in var(--dur-enter) var(--ease-enter); }
 html[data-style="monograph"] .modal-content { animation-duration: var(--dur-enter); animation-timing-function: var(--ease-enter); }
-/* switching a panel / view: the new content settles 6 px (Integration Center category, dashboard view, expandable sections) */
-html[data-style="monograph"] .ic-panel:not([hidden]) { animation: mg-view-in var(--dur-enter) var(--ease-enter); }
-html[data-style="monograph"] .dash-wrap, html[data-style="monograph"] .dash-catalog { animation: mg-view-in var(--dur-enter) var(--ease-enter); }
-html[data-style="monograph"] :is(.settings-details, .settings-explainer, .cs-details)[open] > :not(summary) { animation: mg-view-in 180ms var(--ease-enter); }
-html[data-style="monograph"] :is(.settings-details, .settings-explainer) > summary::before { transition: transform var(--dur-base) var(--ease-out); }
-/* side drawer (task detail): enters on the entrance curve, leaves a little faster than it came */
-html[data-style="monograph"] .drawer-content:not(.closing) { animation-duration: 260ms; animation-timing-function: var(--ease-enter); }
-html[data-style="monograph"] .drawer-content.closing, html[data-style="monograph"] .drawer-overlay.closing { animation-duration: 180ms; }
-/* buttons: hover steps 1 px up only with a fine pointer (no sticky hover on touch); press sinks quickly */
+
+/* drawers and side panels (task detail, AI assistant): ONE glide on the panel curve; the panel is solid from the first frame (transform
+   only, the old keyframes also faded the whole panel in); the scrim fades; closing accelerates away in --dur-exit */
+html[data-style="monograph"] .drawer-overlay:not(.closing) { animation: mg-fade-in var(--dur-enter) var(--ease-out); }
+html[data-style="monograph"] :is(.drawer-content.mode-right, .as-mode-right):not(.closing) { animation: mg-panel-in-right var(--dur-panel) var(--ease-panel); }
+html[data-style="monograph"] :is(.drawer-content.mode-left, .as-mode-left):not(.closing) { animation: mg-panel-in-left var(--dur-panel) var(--ease-panel); }
+html[data-style="monograph"] :is(.drawer-content.mode-focused, .as-mode-focused):not(.closing) { animation: mg-dialog-in var(--dur-enter) var(--ease-enter); }
+html[data-style="monograph"] :is(.drawer-content, .drawer-overlay).closing { animation-duration: var(--dur-exit); animation-timing-function: var(--ease-exit); }
+/* the drawer's mode switch (right / left / focused) morphs on the same curve; nothing else on it transitions */
+html[data-style="monograph"] .drawer-content { transition-duration: var(--dur-panel); transition-timing-function: var(--ease-panel); }
+
+/* press: every pressable answers within --dur-press; hover lifts only with a fine pointer (no sticky hover on touch) */
 html[data-style="monograph"] .cs-btn--primary:hover:not(:disabled) { transform: none; }
 @media (hover: hover) and (pointer: fine) {
   html[data-style="monograph"] :is(.cs-btn--primary, .cs-btn--secondary):hover:not(:disabled) { transform: translateY(-1px); }
 }
 html[data-style="monograph"] .cs-btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); transition-duration: var(--dur-press); }
+html[data-style="monograph"] :is(.mg-tab, .mg-util, .view-switch-btn, .ov-kpi, .pl-row, .ov-row):active { background-color: var(--surface-2); transition-duration: var(--dur-press); }
+html[data-style="monograph"] .mg-tab { transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+html[data-style="monograph"] .mg-util { transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 /* menu rows and list rows: colour only */
 html[data-style="monograph"] .profile-menu__item { transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+
+/* disclosure chevrons: one rotation */
+html[data-style="monograph"] :is(.settings-details, .settings-explainer) > summary::before,
+html[data-style="monograph"] :is(.as-group__chev, .res-chevron) { transition: transform var(--dur-base) var(--ease-out); }
+
+/* board. Columns light up as a drop target in one step; the dragged card fades in place; a card that landed in another column
+   settles 4 px and its ink bar glows once (so the eye finds where it went); card details open on a RESTING pointer only
+   (hover intent 200 ms): sweeping across the board no longer pushes the cards below up and down. No hover reveal on touch. */
+html[data-style="monograph"] .column { transition: background-color var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
+html[data-style="monograph"] .card { transition: var(--transition-base); }
+html[data-style="monograph"] .card.dragging { opacity: 0.35; transform: scale(0.98); }
+html[data-style="monograph"] .card--landed { animation: mg-land-settle var(--dur-view) var(--ease-enter), mg-land-mark 1100ms var(--ease-out); }
+html[data-style="monograph"] .card-details { transition: max-height var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out), margin var(--dur-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  html[data-style="monograph"] .card:hover .card-details { transition-delay: 200ms; }
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  html[data-style="monograph"] .card:hover .card-details { max-height: 0; opacity: 0; margin-top: 0; }
+}
+/* status dots: draw attention once, then rest (an endless pulse in peripheral vision reads as an alarm) */
+html[data-style="monograph"] .pi-chip-dot { animation-iteration-count: 2; }
+
 /* dashboard edit mode: the dashed frames and the edit strip arrive, dragging fades the source, the drop target is outlined smoothly */
 html[data-style="monograph"] .dash-widget { transition: opacity var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
-html[data-style="monograph"] .dash-edit { animation: mg-menu-in 160ms var(--ease-enter); transform-origin: top; }
 html[data-style="monograph"] .dash-edit button { transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 html[data-style="monograph"] .dash-edit button:active:not(:disabled) { transform: scale(0.94); }
-/* kanban card details on hover: one calm curve instead of three mismatched timings */
-html[data-style="monograph"] .card-details { transition: max-height var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out) 40ms, margin var(--dur-base) var(--ease-out); }
-/* saved AI status: the error arrives instead of popping in */
-html[data-style="monograph"] .saved-ai-status__error { animation: mg-view-in 180ms var(--ease-enter); }
-/* the last `transition: all` rules of the base layer, and the hero collapse (a deliberate height animation on toggle only):
-   paint properties only, and a shorter collapse on the entrance curve so the board below is not pushed around for 420 ms */
+
+/* loading: indicators appear only if the wait is longer than --dur-hold (a fast load shows no flash of "Načítání…");
+   their space is kept from the first frame (visibility, not display) so nothing shifts when they show up or go */
+html[data-style="monograph"] :is(.mg-loading, .ov-skel-list, .dash-loading) { animation: mg-hold var(--dur-hold); }
+html[data-style="monograph"] .ov-skel--line { animation: mg-hold var(--dur-hold), ov-pulse 1.4s ease-in-out var(--dur-hold) infinite alternate; }
+/* one spinner speed */
+html[data-style="monograph"] :is(.ai-spinner, .hub-spinner, .saved-ai-status .spin) { animation-duration: 900ms; }
+
+/* the last `transition: all` rules of the base layer, and the hero collapse (a deliberate height animation on toggle only) */
 html[data-style="monograph"] :is(.checklist-delete-btn, .selected-assignee-badge) { transition: var(--transition-base); }
-html[data-style="monograph"] .app-hero { transition: grid-template-rows 260ms var(--ease-enter), padding 260ms var(--ease-enter), opacity var(--dur-base) var(--ease-out); }
+html[data-style="monograph"] .app-hero { transition: grid-template-rows var(--dur-panel) var(--ease-panel), padding var(--dur-panel) var(--ease-panel), opacity var(--dur-base) var(--ease-out); }
 
 /* ============================================================
    CONTROLS 1.3 — UX polish of dropdowns, selects and filter toolbars (2026-12). One system, tokens only, no new colours:
@@ -547,8 +596,6 @@ html[data-style="monograph"] :is(.cs-menu, .custom-tag-dropdown-menu, .multi-sel
 }
 html[data-style="monograph"] :is(.cs-menu, .custom-tag-dropdown-menu) { display: flex; flex-direction: column; gap: 2px; padding: 4px; }
 html[data-style="monograph"] .custom-tag-dropdown-menu { margin-top: 4px; width: 100%; min-width: 240px; max-width: calc(100vw - 24px); box-sizing: border-box; }
-html[data-style="monograph"] :is(.cs-menu, .custom-tag-dropdown-menu, .multi-select-dropdown) { animation: mg-menu-in 160ms var(--ease-enter); transform-origin: top left; }
-html[data-style="monograph"] .cs-menu { transform-origin: top right; }
 
 /* menu item: ONE look (hover = one surface step, selected = ink bar + weight, keyboard focus = the global olive ring, inset) */
 html[data-style="monograph"] :is(.cs-menu__item, .tag-dropdown-item, .tag-dropdown-item-btn, .profile-menu__item, .mg-popover__item) {

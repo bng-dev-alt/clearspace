@@ -50,6 +50,17 @@ Operational evidence (screenshots, logs, the local data set) is in the private r
 * AI cost: opening the overview calls no model; *Zeptat se AI asistenta* only opens the existing panel with a prepared question (E2E proves
   zero model calls against the fake Gemini). The assistant keeps its allowlist, quotas and rate limits.
 
+## RUN 15.1 – layout fix and global motion polish
+* **Přehled layout:** the four lower sections now sit in two independent column stacks (left: Vyžaduje pozornost + Stav projektů = what needs
+  action; right: Dnes a nadcházející + Poslední aktivita = time). A short attention list no longer leaves a hole beside a tall agenda. DOM order
+  = visual order = keyboard order; below 1100 px the same order in one column (attention, projects, agenda, activity).
+* **Motion system v2 for the whole app:** one token scale, one rule set, catalogue and measurements in [`docs/MOTION.md`](../MOTION.md).
+* **Performance fixes found by runtime measurement:** the first open of every code-split surface waited ~300 ms (React reveals suspended
+  content no sooner than that); `preloadable()` renders the loaded code directly and fetches it when the browser is idle (assistant
+  305 → 14 ms, project dashboard 308 → 9 ms, Project Intelligence 315 → 13 ms). Back to a list restores its scroll position (was always the top).
+* Tests: `e2e/motion.spec.ts` (6), `src/__tests__/scrollRestore.test.tsx`, a landed-card case in `dragAndDrop.test.tsx`; one race in
+  `supabase-runtime.spec.ts` (read-back before the background write finished) now waits for the write.
+
 ## Motion
 One entrance per tab session (sections rise 8 px and fade in, 45 ms stagger, 380 ms, the Monograph `--ease-enter`); nothing on refreshes.
 Rows added by *Zobrazit další* fade up (220 ms). Hover only where a pointer can hover (`@media (hover: hover)`), the whole attention / agenda

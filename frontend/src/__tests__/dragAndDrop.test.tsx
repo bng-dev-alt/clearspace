@@ -146,4 +146,17 @@ describe('Drag & Drop -- card vs column routing', () => {
 
     expect(moveCard).toHaveBeenCalledExactlyOnceWith('card-1', 'colA', 'colB');
   });
+
+  test('RUN 15.1: a card that moved to another column is marked as landed; a drop in its own column or the next drag clears it', () => {
+    const moveCard = vi.fn();
+    const { result } = renderHook(() => useDragAndDrop(moveCard));
+    const ev = () => ({ stopPropagation: vi.fn(), preventDefault: vi.fn(), dataTransfer: new MockDataTransfer() }) as unknown as React.DragEvent;
+    act(() => { result.current.handleDragStart(ev(), 'card-1', 'colA'); });
+    act(() => { result.current.handleDrop(ev(), 'colB'); });
+    expect(result.current.landedCardId).toBe('card-1');
+    act(() => { result.current.handleDragStart(ev(), 'card-2', 'colB'); });
+    expect(result.current.landedCardId).toBeNull();
+    act(() => { result.current.handleDrop(ev(), 'colB'); });
+    expect(result.current.landedCardId).toBeNull();
+  });
 });

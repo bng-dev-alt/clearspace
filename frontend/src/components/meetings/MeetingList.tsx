@@ -124,7 +124,7 @@ export default function MeetingList({ projectId }: { projectId: string }) {
       )}
 
       {meetings === null ? (
-        <p className="mi-muted" role="status">Načítám porady…</p>
+        <p className="mi-muted mg-loading" role="status">Načítám porady…</p>
       ) : meetings.length === 0 && !error ? (
         <EmptyState
           icon={<CalendarClock size={28} />}

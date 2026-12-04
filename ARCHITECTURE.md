@@ -61,6 +61,7 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
 - **Navigace (od RUN 15):** rejstřík 01 Přehled (`/`) · 02 Projekty (`/projects`) · 03 Board · 04 Kalendář · 05 Tým, dole nástroje
   AI asistent, Vzhled, O aplikaci; záložky projektu 03.1 Přehled · 03.2 Board · 03.3 Kalendář · 03.4 Porady.
 - **Přehled / Command Center (RUN 15):** jen čtení v prohlížeči nad stejnými dotazy pod RLS jako seznam projektů a globální kalendář
+- **Motion a líně načítané plochy (RUN 15.1):** jedna sada motion tokenů (`globals.css`) a pravidel (`monograph.css`), popis v `docs/MOTION.md`; panely, drawery a pohledy rozdělené do vlastních chunků používají `lib/preloadable.tsx` (kód se stáhne v nečinnosti, první otevření bez Suspense); seznamy obnovují pozici scrollu při Zpět (`hooks/useScrollRestore.ts`).
   (sloupce + odlehčené karty, porady + připojené události) a jeden dotaz na `activity_logs`; výpočty v `lib/overview.ts` (čisté funkce),
   Priority Briefing = existující deterministický `buildBriefing`. Bez volání modelu, bez Googlu, bez nové trasy a migrace. `docs/run15/README.md`.
 - **Souhrny přes projekty** (`lib/workspaceOverview.ts`): dva dotazy pod RLS pro všechny dostupné projekty (sloupce, odlehčené karty podle

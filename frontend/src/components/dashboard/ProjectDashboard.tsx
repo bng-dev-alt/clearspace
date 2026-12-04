@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { DialogFocus } from '../ui/useDialogFocus';
 import StatusMessage from '../ui/StatusMessage';
-import dynamic from 'next/dynamic';
+import { preloadable } from '../../lib/preloadable';
 import { useRouter } from 'next/navigation';
 import { Plus, Folder, ArrowRight, X, Clock, Trash2, Sparkles, List, LayoutGrid, Search } from 'lucide-react';
 import Navbar from '../layout/Navbar';
 import { kanbanService, Project } from '../../services/kanbanService';
 import { useAuth } from '../../hooks/useAuth';
+import { useScrollRestore } from '../../hooks/useScrollRestore';
 import { EmptyState } from '../ui';
 import type { GenerateProjectResponse } from '../board/GenerateProjectModal';
 import { Card, Column } from '../../types/kanban';
@@ -23,7 +24,7 @@ const URL_FILTER: Record<string, OverviewFilter> = { pozornost: 'attention', 'po
 type ProjectsView = 'list' | 'tiles';
 
 // AI generátor projektu -- lazy load (těžký, otevírá se zřídka)
-const GenerateProjectModal = dynamic(() => import('../board/GenerateProjectModal'), { ssr: false });
+const GenerateProjectModal = preloadable(() => import('../board/GenerateProjectModal'));
 import { aiHistoryService } from '../../services/ai/aiHistoryService';
 
 export default function ProjectDashboard() {
@@ -31,6 +32,7 @@ export default function ProjectDashboard() {
   const { user } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  useScrollRestore('projects', !isLoading);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
@@ -380,7 +382,7 @@ export default function ProjectDashboard() {
         )}
 
         {isLoading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem 0', color: 'var(--gray-text)', fontSize: '0.9rem', fontWeight: 600 }}>
+          <div className="mg-loading" role="status" style={{ display: 'flex', justifyContent: 'center', padding: '4rem 0', color: 'var(--gray-text)', fontSize: '0.9rem', fontWeight: 600 }}>
             Načítání projektů...
           </div>
         ) : projects.length === 0 ? (

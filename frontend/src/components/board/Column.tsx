@@ -7,6 +7,7 @@ interface ColumnProps {
   column: ColumnType;
   draggedOverColumnId: string | null;
   draggingCardId: string | null;
+  landedCardId?: string | null;
   editingColumnId: string | null;
   editNameText: string;
   onEditNameTextChange: (value: string) => void;
@@ -34,6 +35,7 @@ export default function Column({
   column,
   draggedOverColumnId,
   draggingCardId,
+  landedCardId,
   editingColumnId,
   editNameText,
   onEditNameTextChange,
@@ -103,6 +105,7 @@ export default function Column({
             card={card}
             columnId={column.id}
             isDragging={draggingCardId === card.id}
+            landed={landedCardId === card.id}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
             onEdit={onOpenEditModal}

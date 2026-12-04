@@ -1,7 +1,8 @@
 # RUN 15 + 15.1 release (prepared, NOT deployed)
 
 **Status:** merged into local `main` (fast-forward), tag `run15-1-complete`. Not pushed, not deployed. Production deployment waits for the
-owner's explicit approval (a push of `main` may trigger a Vercel build if the Git integration is on, so the push belongs to the deploy step).
+owner's explicit approval. Git deployments are disabled (`frontend/vercel.json`), so a push alone deploys nothing; it is still left to the
+owner together with the deploy.
 
 ## What ships
 * 01 Přehled at `/` (RUN 15), project list at `/projects`, rail 01–05, project tabs 03.x.
@@ -28,7 +29,7 @@ owner's explicit approval (a push of `main` may trigger a Vercel build if the Gi
 
 ## Deploy steps (after approval) — same procedure as V1.2
 1. `git push origin main --follow-tags` (from the `V1` checkout).
-2. Staged build of `main` on Vercel (not promoted).
+2. Staged build from a clean `git archive` of `main` (procedure in `docs/RELEASE_PLAN.md`), not promoted.
 3. `MODE=vercel DEPLOYMENT=<staged-url> frontend/scripts/check-deployment.sh <staged-url>` → all ok.
 4. Manual look at the staged URL: Přehled (light / dark), a project board, the assistant; physical iPad / Safari if available.
 5. Promote; `frontend/scripts/check-deployment.sh https://clearspace.luffast.com` → all ok.

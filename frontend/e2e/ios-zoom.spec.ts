@@ -79,12 +79,13 @@ test.describe('iOS: pole nesmí spouštět auto-zoom', () => {
 });
 
 test.describe('Desktop: velikosti písma zůstávají původní', () => {
-  test('přihlašovací pole má na desktopu dál 0.85rem', async ({ page }) => {
+  // RUN 02: the unified login uses the Monograph control size (14 px) on desktop; the 16 px rule applies to phones only (tested above)
+  test('přihlašovací pole má na desktopu velikost ovládacích prvků (14 px), ne mobilních 16 px', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/login');
     const fs = await page
       .locator('#email')
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(fs).toBeCloseTo(13.6, 1);
+    expect(fs).toBeCloseTo(14, 1);
   });
 });

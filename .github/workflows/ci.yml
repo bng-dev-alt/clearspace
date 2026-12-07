@@ -35,7 +35,7 @@ jobs:
 
       # `next build` typuje jen produkční kód; tohle projde i testy.
       - name: Typecheck (včetně testů)
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit   # typegen: globální typy rout (RouteContext) před tsc
 
       # Gemini i Supabase jsou v testech mockované: žádné klíče, žádné kredity.
       - name: Unit testy

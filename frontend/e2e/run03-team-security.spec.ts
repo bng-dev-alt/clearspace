@@ -163,3 +163,22 @@ test('project list: only the owner gets a delete button (viewer and demo get non
     await page.context().close();
   }
 });
+
+test('public demo: one visitor signing out does not sign out another (shared account)', async ({ browser, request }) => {
+  const other = await token(request, 'demo@collab.test');   // a second visitor's session
+  const refresh = await request.post(`${SB}/auth/v1/token?grant_type=password`, { headers: { apikey: ANON, 'Content-Type': 'application/json' }, data: { email: 'demo@collab.test', password: PW } });
+  const otherRefresh = (await refresh.json()).refresh_token as string;
+  expect(other).toBeTruthy();
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/login?login=manual');
+  await page.getByPlaceholder('jmeno@firma.cz').fill('demo@collab.test');
+  await page.getByPlaceholder('••••••••').fill(PW);
+  await page.getByRole('button', { name: 'Přihlásit se' }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  await page.getByRole('button', { name: 'Prozkoumat demo' }).click();
+  await page.getByTestId('navbar-avatar-btn').click();
+  await page.getByRole('menuitem', { name: 'Odhlásit se' }).click();
+  await page.waitForURL(/\/login/);
+  const again = await request.post(`${SB}/auth/v1/token?grant_type=refresh_token`, { headers: { apikey: ANON, 'Content-Type': 'application/json' }, data: { refresh_token: otherRefresh } });
+  expect(again.status(), 'the other visitor keeps their session').toBe(200);
+});

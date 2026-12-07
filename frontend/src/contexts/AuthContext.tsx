@@ -325,7 +325,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         (await import('../lib/devAutoLogin')).disableAutoLoginForTab(); // logout stays logged out in this tab (explicit-login mode)
       }
       if (hasSupabaseConfig) {
-        const { error } = await supabase.auth.signOut();
+        // RUN 03: the public demo is ONE shared account -- a global sign-out would sign out every other visitor too
+        const { error } = await supabase.auth.signOut((user?.user_metadata as { demo?: boolean } | undefined)?.demo === true ? { scope: 'local' } : undefined);
         if (error) throw error;
       } else {
         localStorage.removeItem('kanban_mock_session');

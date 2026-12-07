@@ -4532,6 +4532,9 @@ html[data-theme='dark'] .gc-chip { border-left-color: hsl(var(--gc-hue) 45% 62%)
 html[data-demo] :is(button, a):has(.lucide-sparkles):not([data-testid="util-assistant"]):not([data-testid="bottom-assistant"]),
 html[data-demo] [data-testid^="drawer-describe-ai"],
 html[data-demo] :is([data-testid="classic-new-project-cta"], [data-testid="ai-generate-project-cta"]) { display: none !important; }
+/* RUN 03: destructive / create controls the database refuses for the demo account are not offered either */
+html[data-demo] :is([data-testid^="delete-card-"], [data-testid^="delete-member-"], [data-testid^="delete-resource-"], [data-testid^="edit-member-"],
+  [data-testid="team-add-member"], [data-testid="meeting-new"], [data-testid="meeting-delete"]) { display: none !important; }
 
 /* ============================================================
    RUN 15 -- 01 PŘEHLED (Command Center), components/overview/OverviewPage.tsx. Tokens only (Monograph Original / Flow, light / dark):

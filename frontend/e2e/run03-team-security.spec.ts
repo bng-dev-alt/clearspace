@@ -152,6 +152,14 @@ test('project list: only the owner gets a delete button (viewer and demo get non
     await expect(page.getByTestId('project-row-r2-corvane')).toBeVisible();
     const n = await page.getByTestId('delete-project-btn-r2-corvane').count();
     expect(n, `${email} delete buttons on a project of alice`).toBe(expected ? 1 : 0);
+    if (email === 'demo@collab.test') {   // the public demo offers no write control either (board cards, team, meetings)
+      for (const url of ['/projects/r2-corvane?view=board', '/team', '/projects/r2-corvane/meetings']) {
+        await page.goto(url);
+        await expect(page.locator('html')).toHaveAttribute('data-demo', '1');
+        await page.waitForTimeout(1500);
+        await expect(page.locator('[data-testid^="delete-card-"], [data-testid^="delete-member-"], [data-testid^="edit-member-"], [data-testid="team-add-member"], [data-testid="meeting-new"]').filter({ visible: true }), url).toHaveCount(0);
+      }
+    }
     await page.context().close();
   }
 });

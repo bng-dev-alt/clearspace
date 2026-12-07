@@ -31,7 +31,7 @@ export default function DemoFlag() {
   }, [demo, pathname]);
 
   useEffect(() => {
-    // RUN 02: the demo visitor sees the public palette (D1); another account signing in in this tab gets its own palette back
+    // the demo visitor has its own palette choice (starts with the public one); another account signing in in this tab gets its own back
     const set = (demo: unknown) => {
       setDemo(demo === true);
       try { if (demo === true) sessionStorage.setItem(DEMO_SESSION_KEY, '1'); else sessionStorage.removeItem(DEMO_SESSION_KEY); } catch { /* storage blocked */ }

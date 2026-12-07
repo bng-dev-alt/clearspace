@@ -20,7 +20,7 @@ const html = () => document.documentElement;
 
 describe('palette', () => {
   beforeEach(() => {
-    localStorage.clear(); html().removeAttribute('data-palette'); html().removeAttribute('data-theme'); html().removeAttribute('data-style');
+    localStorage.clear(); sessionStorage.clear(); delete html().dataset.demo; html().removeAttribute('data-palette'); html().removeAttribute('data-theme'); html().removeAttribute('data-style');
     window.matchMedia = vi.fn().mockImplementation((q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
     window.requestAnimationFrame = ((cb: FrameRequestCallback) => { cb(0); return 0; }) as typeof window.requestAnimationFrame;
   });
@@ -58,6 +58,30 @@ describe('palette', () => {
     expect(screen.getByTestId('pal').textContent).toBe('flow');
     expect(screen.getByTestId('theme').textContent).toBe('dark');
     act(() => screen.getByText('orig').click());
+    expect(html().hasAttribute('data-palette')).toBe(false);
+  });
+
+  it('the demo visitor starts in Flow, may switch both ways, keeps the choice, and never touches the signed-in preference', async () => {
+    const m = await loadTheme('1');
+    const head = () => { html().removeAttribute('data-palette'); new Function(m.themeNoFlashScript)(); return html().getAttribute('data-palette'); };
+    localStorage.setItem('clearspace-palette', 'original');                // a member's own choice in the same browser
+    sessionStorage.setItem('clearspace-demo', '1');
+    expect(head()).toBe('flow');
+    const first = render(<m.ThemeProvider><Probe useTheme={m.useTheme} /></m.ThemeProvider>);
+    expect(screen.getByTestId('pal').textContent).toBe('flow');            // the menu shows what is on screen
+    act(() => screen.getByText('orig').click());
+    expect(html().hasAttribute('data-palette')).toBe(false);
+    expect(localStorage.getItem('clearspace-demo-palette')).toBe('original');
+    first.unmount();
+    expect(head()).toBeNull();                                             // reload / next demo entry
+    render(<m.ThemeProvider><Probe useTheme={m.useTheme} /></m.ThemeProvider>);
+    expect(screen.getByTestId('pal').textContent).toBe('original');
+    act(() => screen.getByText('flow').click());
+    expect(html().getAttribute('data-palette')).toBe('flow');
+    expect(localStorage.getItem('clearspace-palette')).toBe('original');
+    // another account signs in in this tab (what DemoFlag does): its own palette and menu state come back
+    act(() => { sessionStorage.removeItem('clearspace-demo'); m.refreshPalette(); });
+    expect(screen.getByTestId('pal').textContent).toBe('original');
     expect(html().hasAttribute('data-palette')).toBe(false);
   });
 

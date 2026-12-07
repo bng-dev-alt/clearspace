@@ -285,4 +285,11 @@ describe('RUN 02 extras contract + demo', () => {
     const ids = new Set(['p1', 'k1', 'k2', 'k3', 'k4', 'i4', 'i1', 'i2', 'i3', 'i5', 'i6', M1.id]);
     for (const src of s.sources) expect(ids.has(src.id)).toBe(true);
   });
+  it('a briefing / search showcase stays within the projects of that answer (RUN 03 production demo); an empty search gets none', () => {
+    const det = risksAnswer({ ...base(), items: ITEMS });
+    const focused = { ...det, extras: { ...det.extras!, focus: { projectIds: ['p2'] } } };
+    const s = withShowcase(focused, 'prepare_meeting', [P, OTHER], TODAY, 'u-me');       // the focus project has no tasks
+    expect(s.sources.filter((x) => x.projectId === 'p1')).toEqual(det.sources.filter((x) => x.projectId === 'p1'));   // nothing added from p1
+    expect(withShowcase({ ...det, sources: [] }, 'search', [P], TODAY, 'u-me').extras?.showcase).toBeFalsy();
+  });
 });

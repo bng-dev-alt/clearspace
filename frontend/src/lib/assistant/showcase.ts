@@ -19,6 +19,10 @@ function cite(list: AssistantSource[], type: SourceType, id: string, projectId: 
 
 export function withShowcase(answer: Answer, intent: Intent, targets: ProjectBundle[], today: string, userId: string): Answer {
   if (answer.kind !== 'deterministic' || !SHOWCASE_INTENTS.has(intent) || !targets.length) return answer;
+  // RUN 03 production demo: a briefing / search is about its own projects (same scoping as the real model path); an empty search gets nothing
+  if (intent === 'search' && !answer.sources.length) return answer;
+  const about = intent === 'prepare_meeting' || intent === 'search' ? answer.extras?.focus?.projectIds : undefined;
+  if (about?.length) targets = targets.filter((b) => about.includes(b.id));
   const sources = [...answer.sources];
   const lines: string[] = [];
   const all = targets.flatMap((b) => openTasks(b).map((t) => ({ b, t })));

@@ -115,3 +115,49 @@ fake-provider suites; a US request with the EU key is refused (401), there is no
 ClearSpace key. Consequence: shared billing and revocation; creating a separate ClearSpace key in the same EU project later is recommended.
 The previous US key stays stored in Vercel (target moved from Production to Preview), so it can be moved back.
 
+
+## 6. Deployment record (2026-12-07)
+
+Production `https://clearspace.luffast.com` → **`dpl_A7DsysoLYaEBB1rt33peqMjD3FAj` = `ee94010`**, tag `v1.3-assistant-unification-complete`.
+Staged build from a clean `git archive`, `check-deployment.sh` before and after every promote (156 / 156 with the demo open; 157 / 157 while
+it was closed), `prod-state` unchanged (firewall on, sign-up off, Realtime private-only, 25 migration markers).
+`origin/main` carries one squashed commit for RUN 02 + 03 plus the fixes below (account identifiers stay out of this public repository).
+
+Soniox switched together with the build: `SONIOX_REGION=eu`, new `SONIOX_API_KEY` (Production); previous US key kept under the Preview target.
+
+Found by walking the production demo and fixed in the same run (each: unit / E2E check, staged build, checks, promote):
+
+| Commit | Fix |
+|---|---|
+| `2be5122` | the demo's prepared interpretation of a briefing cited tasks of other projects |
+| `4f7d705` | the project list offered "delete project" to everyone; now only the owner |
+| `ffe19ba` | the demo offered card / team / meeting write buttons the database refuses |
+| `ee94010` | leaving the demo signed out **every** demo visitor (global sign-out of the shared account) |
+
+## 7. Public demo reactivation
+
+Order: migrations + registration → deploy → 11 write attempts under the demo identity in ROLLBACK-only transactions (all refused) →
+unban → real-session checks (`PRODUCTION DEMO CHECKS PASSED`: read-only identity, exactly the 14 demo projects, REST / RPC / Storage /
+GoTrue writes refused, invitation / integration / AI / transcription routes 403, assistant deterministic and not stored, no task action).
+The first pass stopped on three probes that sent an invalid body to routes which validate before authenticating; the account was re-banned
+automatically, the probe corrected (valid body, exactly 403) and everything repeated. Counts and data outside the demo projects unchanged;
+demo dates shifted by 6 days. Visitor journey verified in a browser: login → open demo → welcome → overview → projects → assistant →
+meeting briefing → source → sign out. GoTrue answers 500 (the database trigger) to a refused account change.
+
+## 8. Not verified / known limitations
+
+* **No authenticated production acceptance as a team member** (no authorized member identity): dashboard, board, integrations, the
+  assistant with the real model, Meeting Intelligence and a browser recording in production remain for the owner. Real Gemini and Soniox
+  EU were verified on a local app with synthetic data; the production Gemini key / model value is a hidden Vercel secret and was not exercised.
+* Real (non-demo) viewers still see some write buttons (archive card, team, meeting delete); the database refuses them (pre-existing).
+* English search words are matched literally against the stored (Czech) text; answers are Czech; UI Czech only.
+* Occasional small language slips by the model. Physical iPad / Safari / VoiceOver not tested. Supabase request logs of the demo not reviewed.
+* Soniox key shared with MicroCRM (billing and revocation); a separate ClearSpace key in the same EU project is recommended.
+
+## 9. Rollback
+
+* **Application** (previous build, its own US Soniox configuration): first ban the demo account (Supabase Auth), then
+  `vercel promote dpl_3v9Jkg96tvGo25hhfEWNMtBqQEYF --scope bng-dev-alt-webadvisor --yes`. The database protections stay in force.
+* **Soniox only** (keep the new code): move the Preview `SONIOX_API_KEY` back to Production (remove the EU one), `SONIOX_REGION=us`,
+  redeploy.
+* **Database**: not needed for an application rollback. §2 for 2600 → 2500 (demo banned first) and the encrypted backup.

@@ -1,4 +1,8 @@
-# ClearSpace V1 – roadmapa (stav k 2026-12-01: V1.2 Workspace Intelligence, potom znovu FEATURE FREEZE)
+# ClearSpace V1 – roadmapa (stav k 2026-12-07: V1.3 v produkci, FEATURE FREEZE)
+
+## V1.3 Login & Assistant Unification (2026-12-07, parita s MicroCRM, RUN 01–03)
+**V produkci**, tag `v1.3-assistant-unification-complete`: jednotný login, kontextový asistent, ochrana veřejného dema v databázi i na serveru,
+Soniox EU. Záznam a otevřené body: `docs/run03-release/README.md`. Další: RUN 04 (stránky O aplikaci, prezentace produktu) jen na pokyn vlastníka.
 
 | RUN | Téma | Stav | Odkaz |
 |---|---|---|---|

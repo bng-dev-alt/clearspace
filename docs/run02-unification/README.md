@@ -92,7 +92,8 @@ questions to ask (unblock X, status of overdue commitment Y, decide Z, reschedul
 Deterministic answers from the demo data + **prepared AI showcases** (`showcase.ts`): for interpretation intents a 1–3 line interpretation is
 composed by rules from the same live demo rows with the same citations, labelled "Ukázka · v ostrém provozu formuluje AI…, v demu připraveno
 pravidly bez volání AI". Because it is computed (not hand-written with frozen ids) it cannot cite a missing record or drift after the date
-refresh. Panel in demo: note "Ukázkový režim…", no history picker, no delete, no AI tools links, no task actions; Flow palette.
+refresh. Panel in demo: note "Ukázkový režim…", no history picker, no delete, no AI tools links, no task actions; Flow palette as the starting default, switchable by the visitor
+(RUN 03 hotfix, `docs/run03-release/README.md` §10).
 
 **Date refresh** (migration 2500, `refresh_demo_dates(p_server_secret)`): called by `/api/demo/enter` right after signing the visitor in.
 Shifts, by the days since the anchor (first anchor = project `created_at` day): `cards.due_date` (+`updated_at`), `meetings.occurred_at`,

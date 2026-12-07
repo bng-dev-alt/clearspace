@@ -44,6 +44,9 @@ Soniox EU. Záznam a otevřené body: `docs/run03-release/README.md`. Další: R
 | další | **Product Training Hub BASIC** → **Final Release** (portfoliové vydání; omezený pilot, ne veřejný SaaS) | další velká fáze; zatím nezahájena | soukromý handoff RUN 13 |
 | později (LATER z RUN 07) | Plnohodnotní klienti chatu, kontakty, soukromé konverzace, celoworkspace indexace, historický import, hovory, zrcadlení souborů, autonomní AI odpovědi, další poskytovatelé (Teams, Discord, e-mail), volitelný ingest bot pro Telegram, přehled kanálů pro výběr (`channels:read`) | návrh | `docs/run07/DECISIONS.md` |
 
+**Hotfix 7. 12. 2026 – vzhled ve veřejném demu:** návštěvník dema začíná ve Flow a může přepnout paletu i režim; volba zůstává jen
+v jeho prohlížeči (`docs/run03-release/README.md` §10, produkce `dpl_2h8hYTUo…` = `327b22b`).
+
 ## V1.2 a obnovený feature freeze (2026-12-01)
 * Vlastník po freeze schválil jedno ohraničené rozšíření **V1.2 Workspace Intelligence** (`docs/v1.2/README.md`). Po jeho dokončení platí
   feature freeze znovu se stejnými pravidly jako níže; release gates se nemění (Google OAuth Testing, TD-4, živé limity Soniox, fyzický iPad).

@@ -161,3 +161,37 @@ meeting briefing → source → sign out. GoTrue answers 500 (the database trigg
 * **Soniox only** (keep the new code): move the Preview `SONIOX_API_KEY` back to Production (remove the EU one), `SONIOX_REGION=us`,
   redeploy.
 * **Database**: not needed for an application rollback. §2 for 2600 → 2500 (demo banned first) and the encrypted backup.
+
+## 10. Acceptance hotfix: appearance in the public demo (2026-12-07)
+
+**Reported:** changing the appearance did not work under the public demo account.
+**Root cause:** the RUN 02 rule "public pages **and the demo visitor** show Flow" was applied on every palette change, so choosing
+Monograph Original moved the check mark and stored the value but changed nothing on screen. The same click also overwrote
+`clearspace-palette`, the key of a signed-in user of that browser. Light / Dark / System already worked.
+
+**Required behaviour (binding; the default palette is not the only allowed one):**
+
+| Who / where | Palette | Stored in this browser as |
+|---|---|---|
+| signed-out public pages (`/login`, `/register`, `/accept-invite`, `/about`, `/privacy`) | Flow, fixed | not stored |
+| new demo visitor | Flow (default) | nothing until a choice is made |
+| demo visitor after a choice | Monograph Original or Monograph Flow, applied at once | `clearspace-demo-palette` |
+| signed-in user | own choice, default Monograph Original (unchanged) | `clearspace-palette` |
+| everyone | Světlý / Tmavý / Podle systému | `clearspace-theme` |
+
+Preferences survive reload, sign-out and a repeated visit. They live only in `localStorage`: visitors are isolated from each other, nothing
+is written to the shared demo account or the database, and no write permission was added. Light / Dark / System stays one value per browser.
+
+**Verification:** unit 1816 / 1816; `e2e/run03-demo-appearance.spec.ts` (two independent contexts, both palettes x light / dark / system,
+rail popover, account menu and phone menu, reload, repeated visit, no non-GET request while switching, signed-in member unaffected) 3 / 3 in
+Chromium and WebKit on the local stack; the same spec failed on the previous production build. Regression on the stack: `run02` 14 / 14
+(1 skipped), demo welcome 8 / 8, team security 12 / 12 (AI budget of the local ledger raised for the run: the day's earlier tests had used
+it up); default suite 62 passed, 212 skipped (need other stacks).
+
+**Deployment:** `dpl_2h8hYTUopZM1FMgoxCRoga9x8nzc` = `327b22b`, no migration, no environment change. `check-deployment.sh` 156 / 156 staged
+and on the domain; on the domain the appearance spec passed (Chromium 2 / 2, WebKit 1 / 1; the member case needs a local account) and the
+real-session demo check passed 38 / 38 (read-only identity, writes refused).
+**Rollback:** `vercel promote dpl_A7DsysoLYaEBB1rt33peqMjD3FAj --scope bng-dev-alt-webadvisor --yes` (database protections unchanged).
+
+**Limitation:** a returning demo visitor who opens a new tab can see the signed-in default for a moment before the session is recognised
+as the demo (the demo marker is per tab; this was already so before the hotfix). Physical Safari / iPad not tested.

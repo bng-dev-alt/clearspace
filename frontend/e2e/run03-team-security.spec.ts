@@ -139,3 +139,19 @@ test('the model never receives raw transcripts or records the caller cannot read
   for (const p of TRANSCRIPT_ONLY) expect(mine, `transcript phrase reached the model: ${p}`).not.toContain(p);
   for (const m of [...MARKERS['r2-olga'], ...MARKERS['r2-bob-private']]) expect(mine, `foreign record reached the model: ${m}`).not.toContain(m);
 });
+
+test('project list: only the owner gets a delete button (viewer and demo get none)', async ({ browser }) => {
+  for (const [email, expected] of [['alice@collab.test', true], ['vera@collab.test', false], ['demo@collab.test', false]] as const) {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto('/login?login=manual');
+    await page.getByPlaceholder('jmeno@firma.cz').fill(email);
+    await page.getByPlaceholder('••••••••').fill(PW);
+    await page.getByRole('button', { name: 'Přihlásit se' }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+    await page.goto('/projects');
+    await expect(page.getByTestId('project-row-r2-corvane')).toBeVisible();
+    const n = await page.getByTestId('delete-project-btn-r2-corvane').count();
+    expect(n, `${email} delete buttons on a project of alice`).toBe(expected ? 1 : 0);
+    await page.context().close();
+  }
+});

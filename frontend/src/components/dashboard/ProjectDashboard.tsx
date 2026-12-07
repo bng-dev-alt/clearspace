@@ -198,6 +198,8 @@ export default function ProjectDashboard() {
     [rows, query, filter, sort, statsReady, user]
   );
   const byId = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
+  // RUN 03: only the owner can delete (RLS refuses everyone else), so only the owner gets the button -- not viewers or the demo visitor
+  const canDelete = (r: { id: string; ownerId: string | null }) => r.id !== 'project-default' && (!r.ownerId || r.ownerId === user?.id);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -394,7 +396,7 @@ export default function ProjectDashboard() {
         ) : visibleRows.length === 0 ? (
           <EmptyState icon={<Search size={28} />} title="Nic neodpovídá" description="Žádný projekt neodpovídá hledání nebo filtru." />
         ) : view === 'list' ? (
-          <ProjectList rows={visibleRows} statsReady={statsReady} canDelete={(r) => r.id !== 'project-default'}
+          <ProjectList rows={visibleRows} statsReady={statsReady} canDelete={canDelete}
             onDelete={(r) => { const p = byId.get(r.id); if (p) { setDeleteError(null); setProjectToDelete(p); } }} />
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' }}>
@@ -411,7 +413,7 @@ export default function ProjectDashboard() {
                       <Folder size={18} />
                       <span style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase' }}>PROJEKT</span>
                     </div>
-                    {project.id !== 'project-default' && (
+                    {canDelete(row) && (
                       <button
                         type="button"
                         className="project-delete-btn"

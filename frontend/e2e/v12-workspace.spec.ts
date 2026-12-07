@@ -67,6 +67,9 @@ test.beforeAll(async ({ request }) => {
   await project(request, B.token, PB, NB, [{ title: `TAJNÉ ${run}`, due: today() }]);
 });
 
+// the rail button on desktop, the bottom-bar button at <= 900 px (tablet / phone layout)
+const assistantButton = (page: Page) => page.locator('[data-testid="util-assistant"], [data-testid="bottom-assistant"]').filter({ visible: true }).first();
+
 test('assistant: anonymous 401, a foreign project 403, nothing of another user ever appears', async ({ request }) => {
   expect((await ask(request, null, { message: 'Hoří termíny?' })).status()).toBe(401);
   expect((await describeReq(request, null, { text: 'x' })).status()).toBe(401);
@@ -108,7 +111,7 @@ test('assistant: AI summary has only validated sources; an invented number falls
 test('assistant panel: opening and restoring the conversation never calls the model; history survives a reload; delete works', async ({ page, request }) => {
   await loginUi(page, A.email);
   const before = await calls(request);
-  await page.getByTestId('util-assistant').click();
+  await assistantButton(page).click();
   await expect(page.getByTestId('assistant-panel')).toBeVisible();
   await expect(page.getByTestId('assistant-answer').first()).toBeVisible();     // the stored conversation
   await page.getByTestId('assistant-scope').selectOption(P1);

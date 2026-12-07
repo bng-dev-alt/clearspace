@@ -8,6 +8,7 @@ import { buildProjectContext, type ContextPurpose, type ProjectContext } from '.
 import { AiGatewayError, AiProviderError } from './errors';
 import { aiServerSecret, aiTier, type AiTier } from './owner';
 import { policyFor, type AiPolicy } from './policy';
+import { isDemoVisitor } from '../assistant/demo';
 
 /**
  * AI gateway -- jediná cesta k Gemini.
@@ -154,7 +155,7 @@ export interface Authenticated {
  * `gate: false` jen pro dotaz "mám přístup?" (/api/intelligence/access); všechny ostatní cesty ověřují seznam vlastníků ZDE, na serveru,
  * po ověření JWT. Žádný klientský příznak o oprávnění nerozhoduje.
  */
-export async function authenticate(req: NextRequest, opts: { gate?: boolean } = {}): Promise<Authenticated> {
+export async function authenticate(req: NextRequest, opts: { gate?: boolean; allowDemo?: boolean } = {}): Promise<Authenticated> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (process.env.NEXT_PUBLIC_FORCE_DEMO === '1' || !url || !anon) {
@@ -178,6 +179,12 @@ export async function authenticate(req: NextRequest, opts: { gate?: boolean } = 
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) {
     throw new AiGatewayError('unauthenticated', 'Přihlášení vypršelo nebo je neplatné. Přihlaste se prosím znovu.');
+  }
+  // RUN 02 security: the shared public demo account never reaches an AI / transcription route (paid providers, ledger). Only the two
+  // routes that serve the demo on purpose (assistant in its deterministic mode, the access question) opt in. The database refuses its
+  // ledger rows as well (migration 2600).
+  if (isDemoVisitor(data.user) && !opts.allowDemo) {
+    throw new AiGatewayError('forbidden', 'V ukázkovém účtu nejsou AI funkce dostupné.');
   }
   const tier = aiTier(data.user.id);
   if (opts.gate !== false && !tier) {

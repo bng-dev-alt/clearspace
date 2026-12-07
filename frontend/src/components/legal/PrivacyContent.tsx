@@ -8,7 +8,7 @@ import { infoHref, type InfoVariant } from './infoLinks';
 // The controller's identity and contact come from SERVER env (PRIVACY_CONTROLLER, PRIVACY_CONTACT_EMAIL): never hard-coded in the
 // public repository, never invented. Unset = the page says so plainly (and the rollout gate treats it as a blocker).
 // Shared by the public /privacy page and the in-app Informace view (FP-16): one text, no copies.
-export const PRIVACY_VERSION = '1. prosince 2026';
+export const PRIVACY_VERSION = '7. prosince 2026';
 export const PRIVACY_META = { label: 'PRÁVNÍ INFORMACE', title: 'Ochrana osobních údajů', lead: `Jak ClearSpace nakládá s vašimi údaji, včetně dat z Google Disku. Verze z ${PRIVACY_VERSION}.` };
 
 export default function PrivacyContent({ variant }: { variant: InfoVariant }) {
@@ -24,6 +24,8 @@ export default function PrivacyContent({ variant }: { variant: InfoVariant }) {
   const telegram = telegramFeatureEnabled();
   // V1.2: meeting summaries reach the assistant's model only where meeting ingestion for Project Intelligence is switched on
   const meetingSummaries = meetingPiEnabled();
+  // RUN 03: where Soniox processes meeting audio follows the configured region of THIS server (SONIOX_REGION), so the text cannot drift
+  const sonioxEu = (process.env.SONIOX_REGION ?? '').trim().toLowerCase() === 'eu';
   const contact = email && /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(email) ? email : null;
 
   return (
@@ -132,7 +134,8 @@ export default function PrivacyContent({ variant }: { variant: InfoVariant }) {
         <ul data-testid="privacy-ai">
           <li><strong>Kdo je může použít:</strong> jen účty, kterým je AI na serveru výslovně povolená (pilotní provoz). Ostatním účtům server AI požadavky odmítne.</li>
           <li><strong>AI asistent jen čte:</strong> odpovídá na otázky o projektech, ke kterým máte přístup (oprávnění se ověřují na serveru u každého dotazu), a nic v nich nevytváří, nemění ani nemaže. Údaje z Google Disku, Gmailu, Google Kalendáře, Slacku ani Telegramu nepoužívá.</li>
-          <li><strong>Co se posílá poskytovateli AI:</strong> většinu odpovědí (stav projektu, termíny, vytížení, změny, poslední porada) spočítá aplikace sama a nic se nikam neposílá. U souhrnu, doporučení a volných otázek pošle server poskytovateli Google (Gemini) vaši otázku, nejvýše čtyři předchozí zprávy konverzace a omezený výtah z dat projektů: názvy projektů a úkolů, termíny, počty a stav úkolů, jména řešitelů{meetingSummaries ? ' a uložené AI shrnutí poslední porady' : ''}. <strong>Neposílá</strong> popisy úkolů, komentáře, přílohy, soubory, e-maily ani přepisy porad.</li>
+          <li><strong>Co se posílá poskytovateli AI:</strong> většinu odpovědí (priority, stav projektu, termíny, vytížení, změny, porady, závazky a rozhodnutí z porad, koncepty zpráv) spočítá aplikace sama a nic se nikam neposílá. U souhrnu, doporučení, vyhledávání, přípravy na poradu a volných otázek pošle server poskytovateli Google (Gemini) vaši otázku, nejvýše čtyři předchozí zprávy konverzace a omezený výtah z dat projektů, ke kterým máte přístup: názvy projektů a úkolů, termíny, počty a stav úkolů, jména řešitelů, schválené či navržené závěry porad (rozhodnutí, úkoly, rizika, otevřené otázky){meetingSummaries ? ', uložené AI shrnutí porady' : ''} a u vyhledávání krátké úryvky popisů úkolů a komentářů, které hledanému výrazu odpovídají. <strong>Neposílá</strong> přepisy porad, přílohy, obsah souborů ani e-maily. Pokud se otázka nepodaří zařadit pravidly, server nejdřív pošle jen samotnou otázku (a dvě předchozí otázky) ke krátkému zařazení do kategorie.</li>
+          <li><strong>Veřejné demo:</strong> v ukázkovém účtu asistent odpovídá jen z ukázkových dat, bez volání AI; dotazy ani odpovědi se neukládají.</li>
           <li><strong>Konverzace s asistentem</strong> ukládáme, aby šla po zavření a znovu otevření obnovit. Vidíte je jen vy. Uchováváme nejvýše 90 dní a nejvýše 400 posledních zpráv; v panelu asistenta můžete kdykoli smazat jednu konverzaci nebo celou historii. Jakmile ztratíte přístup k projektu, ze kterého odpověď vycházela, odpověď se vám přestane zobrazovat.</li>
           <li><strong>Úprava popisu úkolu („Upravit pomocí AI“):</strong> až po kliknutí pošle poskytovateli Google (Gemini) jen rozepsaný popis a název úkolu. Výsledek je návrh: do úkolu se dostane, jen když ho použijete a úkol uložíte. Návrh ani text, který jste k úpravě poslali, ClearSpace neukládá.</li>
           <li><strong>Evidence požadavků:</strong> o každém AI požadavku ukládáme jen technický záznam (funkce, čas, počet tokenů, výsledek), bez textu otázky a odpovědi. Slouží k omezení počtu a nákladů požadavků.</li>
@@ -160,7 +163,7 @@ export default function PrivacyContent({ variant }: { variant: InfoVariant }) {
           <li>Google – propojení s Google Diskem{gmail ? ', Gmailem' : ''}{calendar ? ' a Google Kalendářem' : ''} (jen pokud ho zapnete).</li>
           <li>Resend – odesílání e-mailů (potvrzení účtu, pozvánky do projektů).</li>
           {(slack || telegram) && <li>{[slack && 'Slack', telegram && 'Telegram'].filter(Boolean).join(' a ')} – doručení oznámení, která si sami zapnete (bod 3c).</li>}
-          <li>U volitelných AI funkcí a přepisu záznamů porad (jsou-li pro váš účet zapnuté) zpracovávají text nebo zvuk, který do nich sami vložíte, poskytovatelé Google (Gemini) a Soniox; u AI asistenta navíc omezený výtah z dat projektů popsaný v bodě 3e. Obsah souborů z Google Disku se jim neposílá.</li>
+          <li>U volitelných AI funkcí a přepisu záznamů porad (jsou-li pro váš účet zapnuté) zpracovávají text nebo zvuk, který do nich sami vložíte, poskytovatelé Google (Gemini) a Soniox; u AI asistenta navíc omezený výtah z dat projektů popsaný v bodě 3e. Obsah souborů z Google Disku se jim neposílá. <span data-testid="privacy-soniox-region">{sonioxEu ? 'Zvuk a přepis porad zpracovává Soniox v datovém centru v EU (region EU projektu Soniox). ' : 'Zvuk a přepis porad zpracovává Soniox v datovém centru v USA. '}Ostatní zpracovatelé mají vlastní regiony uvedené výše, ClearSpace jako celek proto netvrdí zpracování výhradně v EU.</span></li>
         </ul>
       </section>
 

@@ -16,7 +16,7 @@ vi.mock('../../services/assistantService', async (orig) => {
     ...real,
     assistantService: {
       available: true,
-      access: async () => true,
+      access: async () => ({ allowed: true, demo: false }),
       recent: async () => {
         const messages = state.messages as AssistantMessage[];
         return { messages, conversations: messages.length ? [{ id: 'c1', title: 'Test', lastAt: '2026-12-02T10:00:00Z' }] : [] };

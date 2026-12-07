@@ -14,13 +14,15 @@ interface ModalShellProps {
   testId?: string;
   /** 'alertdialog' for confirmations of destructive actions. */
   role?: 'dialog' | 'alertdialog';
+  /** Extra class on the dialog card (a dialog with its own typography). */
+  className?: string;
 }
 
 /**
  * Sdílený obal dialogu (overlay + karta + header). RUN 11: focus jde dovnitř, Tab zůstává v dialogu, po zavření se vrací na prvek,
  * který dialog otevřel; titulek je přístupný název dialogu. Zavření: Esc, křížek, klik mimo. Třídy .cs-modal.
  */
-export default function ModalShell({ isOpen, onClose, title, icon, children, maxWidth, testId, role = 'dialog' }: ModalShellProps) {
+export default function ModalShell({ isOpen, onClose, title, icon, children, maxWidth, testId, role = 'dialog', className }: ModalShellProps) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useDialogFocus(ref, isOpen);
@@ -40,7 +42,7 @@ export default function ModalShell({ isOpen, onClose, title, icon, children, max
     <div className="cs-modal-overlay" onClick={onClose} data-testid={testId ? `${testId}-overlay` : undefined}>
       <div
         ref={ref}
-        className="cs-modal"
+        className={className ? `cs-modal ${className}` : 'cs-modal'}
         style={maxWidth ? { maxWidth } : undefined}
         onClick={(e) => e.stopPropagation()}
         role={role}

@@ -26,7 +26,9 @@ describe('config from the environment', () => {
   test('regions pick the regional host (data residency)', () => {
     expect(sonioxConfigFromEnv({ SONIOX_API_KEY: 'k', SONIOX_REGION: 'eu' }).baseUrl).toBe('https://api.eu.soniox.com/v1');
     expect(sonioxConfigFromEnv({ SONIOX_API_KEY: 'k', SONIOX_REGION: 'jp' }).baseUrl).toBe('https://api.jp.soniox.com/v1');
-    expect(sonioxConfigFromEnv({ SONIOX_API_KEY: 'k', SONIOX_REGION: 'zz' }).baseUrl).toBe('https://api.soniox.com/v1');
+    // RUN 02: an unknown region fails closed (no silent fallback to the US host)
+    expect(() => sonioxConfigFromEnv({ SONIOX_API_KEY: 'k', SONIOX_REGION: 'zz' })).toThrow();
+    expect(sonioxConfigFromEnv({ SONIOX_API_KEY: 'k' }).baseUrl).toBe('https://api.soniox.com/v1');
   });
   test('the test seam SONIOX_BASE_URL works outside production and is IGNORED in production (the key can never be sent elsewhere)', () => {
     const dev = sonioxConfigFromEnv({ SONIOX_API_KEY: 'k', SONIOX_BASE_URL: 'http://127.0.0.1:9/v1/', NODE_ENV: 'test' });

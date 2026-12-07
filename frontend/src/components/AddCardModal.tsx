@@ -22,6 +22,9 @@ interface AddCardModalProps {
   columnName: string;
   availableTags: string[];
   teamMembers: TeamMember[];
+  /** RUN 02: text proposed by the assistant (a suggestion only; nothing is saved until the user confirms the form). */
+  initialTitle?: string;
+  initialDetails?: string;
 }
 
 export default function AddCardModal({
@@ -31,9 +34,11 @@ export default function AddCardModal({
   columnName,
   availableTags,
   teamMembers,
+  initialTitle,
+  initialDetails,
 }: AddCardModalProps) {
-  const [title, setTitle] = useState('');
-  const [details, setDetails] = useState('');
+  const [title, setTitle] = useState(initialTitle ?? '');
+  const [details, setDetails] = useState(initialDetails ?? '');
   const [tag, setTag] = useState<string>('');
   const [priority, setPriority] = useState<string>('Medium');
   const [selectedAssignees, setSelectedAssignees] = useState<TeamMember[]>([]);

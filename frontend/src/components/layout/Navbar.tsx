@@ -200,15 +200,32 @@ export default function Navbar({ boardActions }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // FP-11: the panel stays open across page changes in this tab (each page renders its own Navbar); opening never calls the model
   const [assistantOpen, setAssistantOpen] = useState(false);
+  // RUN 02: minimized = hidden but still mounted (conversation, input and scroll position stay); Alt+J toggles
+  const [assistantMin, setAssistantMin] = useState(false);
   const [assistantDraft, setAssistantDraft] = useState<string | undefined>(undefined);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring the panel state after hydration
-    try { if (sessionStorage.getItem(ASSISTANT_OPEN_KEY) === '1') setAssistantOpen(true); } catch { /* storage blocked */ }
+    try {
+      const v = sessionStorage.getItem(ASSISTANT_OPEN_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring the panel state after hydration
+      if (v === '1' || v === 'min') { setAssistantOpen(true); setAssistantMin(v === 'min'); }
+    } catch { /* storage blocked */ }
   }, []);
-  const toggleAssistant = (open: boolean) => {
+  const toggleAssistant = (open: boolean, min = false) => {
     setAssistantOpen(open);
-    try { sessionStorage.setItem(ASSISTANT_OPEN_KEY, open ? '1' : '0'); } catch { /* storage blocked */ }
+    setAssistantMin(open && min);
+    try { sessionStorage.setItem(ASSISTANT_OPEN_KEY, open ? (min ? 'min' : '1') : '0'); } catch { /* storage blocked */ }
   };
+  useEffect(() => {
+    if (!hasSupabaseConfig) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.metaKey || e.ctrlKey || e.code !== 'KeyJ') return;
+      e.preventDefault();
+      if (!assistantOpen) toggleAssistant(true);
+      else toggleAssistant(true, !assistantMin);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   usePreloadOnIdle(hasSupabaseConfig ? AssistantPanel.preload : () => Promise.resolve());
   const menuPanelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -216,6 +233,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
       const q = (e as CustomEvent<{ question?: string }>).detail?.question;
       setAssistantDraft(typeof q === 'string' ? q.slice(0, 500) : undefined);
       setAssistantOpen(true);
+      setAssistantMin(false);
       try { sessionStorage.setItem(ASSISTANT_OPEN_KEY, '1'); } catch { /* storage blocked */ }
     };
     window.addEventListener(ASSISTANT_OPEN_EVENT, onOpen);
@@ -345,8 +363,8 @@ export default function Navbar({ boardActions }: NavbarProps) {
         utilities={
           <>
             {hasSupabaseConfig && (
-              <button type="button" className="mg-util" onClick={() => toggleAssistant(!assistantOpen)} aria-pressed={assistantOpen}
-                title="AI asistent" data-testid="util-assistant">
+              <button type="button" className="mg-util" onClick={() => (assistantOpen && assistantMin ? toggleAssistant(true) : toggleAssistant(!assistantOpen))} aria-pressed={assistantOpen && !assistantMin}
+                title="AI asistent (Alt+J)" aria-keyshortcuts="Alt+J" data-testid="util-assistant" data-minimized={assistantMin ? 'true' : undefined}>
                 <Sparkles size={18} aria-hidden="true" />
                 <span className="sr-only">AI asistent</span>
               </button>
@@ -537,7 +555,7 @@ export default function Navbar({ boardActions }: NavbarProps) {
     {isMonograph && (
       <>
         <MonographBottomNav items={navItems} onOpenAssistant={hasSupabaseConfig ? () => toggleAssistant(true) : undefined} />
-        {assistantOpen && <AssistantPanel onClose={() => { setAssistantDraft(undefined); toggleAssistant(false); }} currentProjectId={projectId ?? null} showAiTools={isAdminOrOwner} initialDraft={assistantDraft} />}
+        {assistantOpen && <AssistantPanel hidden={assistantMin} onMinimize={() => toggleAssistant(true, true)} onClose={() => { setAssistantDraft(undefined); toggleAssistant(false); }} currentProjectId={projectId ?? null} showAiTools={isAdminOrOwner} initialDraft={assistantDraft} />}
         {subNav && <MonographSubNav n={subNav.n} label={subNav.label} items={subNav.items} />}
         <span id="mg-content" tabIndex={-1} className="mg-anchor" />
       </>

@@ -71,7 +71,9 @@ Externí služby ─ Google (Drive, Gmail, Calendar, Meet) · Slack · Telegram 
   volajícího přes serverovou trasu), jen viditelné období, deduplikace porada ↔ připojená událost a vlastní ↔ připojená událost.
 - **AI asistent** (`/api/intelligence/assistant`): deterministická vrstva (fakta, odpovědi s odkazy) + volitelná interpretace modelem bez
   nástrojů nad omezenými fakty; odkazy a čísla v textu modelu ověřuje server, jinak platí deterministická odpověď. Stejná brána, allowlist,
-  ledger a limity jako ostatní AI. Podrobnosti: `docs/v1.2/README.md`.
+  ledger a limity jako ostatní AI. Podrobnosti: `docs/v1.2/README.md`. RUN 02 (větev): katalog intentů CZ/EN, kontext konverzace, briefing porady,
+  vyhledávání přes RLS čtení, JSON kontrakt modelu s validací citací po řádcích, veřejné demo bez AI a bez ukládání:
+  `docs/run02-unification/README.md`.
 - **Úprava popisu úkolu** (`/api/intelligence/describe`): jen text konceptu, náhled, nic se neukládá; výsledek s novými čísly nebo daty se odmítne.
 
 ## Bezpečnost a provoz

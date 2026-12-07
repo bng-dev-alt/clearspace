@@ -1,0 +1,25 @@
+/* Demo welcome dialog on top of .cs-modal (overlay, entrance and the phone sheet come from there). Tokens only, so it follows the public
+   Flow palette in Light / Dark / System. Reduced motion: monograph.css switches every animation off globally; the rule below covers Classic. */
+.cs-modal.dw .cs-modal-header { align-items: flex-start; border-bottom: 0; padding-bottom: 0; }
+html[data-style="monograph"] .cs-modal.dw { border-top: 2px solid var(--mg-rule); }
+html[data-style="monograph"] .cs-modal.dw .cs-modal-title,
+.cs-modal.dw .cs-modal-title { display: block; font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1; text-transform: none; }
+.cs-modal.dw .cs-modal-body { display: flex; flex-direction: column; gap: 16px; padding-top: 14px; }
+.dw-lead { margin: 0; font-size: 0.9375rem; line-height: 1.6; color: var(--text); }
+.dw-data { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--text-secondary); }
+.dw-list { list-style: none; margin: 0; padding: 0; }
+.dw-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); animation: dw-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dw-list li:nth-child(1) { animation-delay: 90ms; }
+.dw-list li:nth-child(2) { animation-delay: 160ms; }
+.dw-list li:nth-child(3) { animation-delay: 230ms; }
+.dw-list svg { grid-row: span 2; margin-top: 1px; color: var(--text); }
+html[data-style="monograph"] .dw-list h3,
+.dw-list h3 { margin: 0 0 3px; font: 600 0.9375rem/1.3 var(--font-sans, inherit); text-transform: none; letter-spacing: 0; color: var(--text); }
+.dw-list p { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--text-secondary); }
+.dw-note { margin: 0; padding-left: 12px; border-left: 2px solid var(--accent); font-size: 0.8125rem; line-height: 1.6; color: var(--text-secondary); }
+.dw-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.dw-actions .cs-btn { min-height: 44px; justify-content: center; text-decoration: none; }
+@keyframes dw-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (min-width: 768px) { .cs-modal.dw { max-width: 600px; } }
+@media (max-width: 480px) { .dw-actions { flex-direction: column-reverse; } .dw-actions .cs-btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .dw-list li { animation: none; } }

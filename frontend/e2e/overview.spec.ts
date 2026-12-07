@@ -200,6 +200,7 @@ test('a failed task read keeps the rest of the page honest (no fabricated zeros)
 });
 
 test('start page, navigation and deep links: Přehled is 01, the project list moved to /projects, project links still work', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) <= 900, 'this test asserts the desktop rail; the rail is hidden at <= 900 px');
   await loginUi(page, A.email);
   const rail = page.getByRole('navigation', { name: 'Hlavní navigace' });
   await expect(rail.locator('a.mg-tab .t')).toHaveText(['Přehled', 'Projekty', 'Board', 'Kalendář', 'Tým']);
@@ -234,6 +235,12 @@ test('read-only demo visitor (viewer, user_metadata.demo): no AI entry point, no
   const inv = await sb(request, '/rest/v1/rpc/create_project_invitation', { method: 'POST', token: A.token, data: { p_project_id: P1, p_email: D.email, p_role: 'viewer' } });
   const tok = (Array.isArray(inv.json) ? inv.json[0] : inv.json).token;
   expect((await sb(request, '/rest/v1/rpc/accept_workspace_invitation', { method: 'POST', token: D.token, data: { p_token: tok, p_display_name: 'Demo' } })).status).toBe(200);
+  // RUN 02 security: a demo identity is one REGISTERED by the server (migration 2600), not one carrying a self-editable metadata flag.
+  // Registered after accepting the invitation (from then on the database refuses every write of this account).
+  if (process.env.E2E_SUPABASE_SERVICE_KEY) {
+    const reg = await request.post(`${SB}/rest/v1/demo_accounts`, { headers: { apikey: process.env.E2E_SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.E2E_SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json' }, data: { user_id: D.id } });
+    expect(reg.status(), await reg.text()).toBe(201);
+  }
   await loginUi(page, D.email);
   await expect(page.locator('html')).toHaveAttribute('data-demo', '1');
   await expect(page.getByTestId('overview-project-table')).toBeVisible();

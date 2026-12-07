@@ -559,6 +559,8 @@ html[data-style="monograph"] :is(select:not([multiple], [size]), button.toolbar-
   font-family: var(--font-sans); font-size: 0.875rem; font-weight: 500; line-height: 1.25; color: var(--text); text-align: left;
   background-color: var(--surface); background-image: var(--mg-chevron); background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
   border: 1px solid var(--mg-input); border-radius: 2px; cursor: pointer; text-overflow: ellipsis;
+  /* RUN 02 (MicroCRM select rule): a long label truncates before the chevron instead of running under it */
+  white-space: nowrap; overflow: hidden;
   transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 /* the Porady pages (.mi-page) set their own field padding + background shorthand with higher specificity: restate the select parts */

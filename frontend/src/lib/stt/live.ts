@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AiGatewayError } from '../ai/errors';
 import { NormalizeError, normalizeSonioxTokens } from './normalize';
-import { SonioxClient, SonioxError } from './soniox';
+import { SonioxClient, SonioxError, sonioxRegion, type SonioxRegion } from './soniox';
 import { toGatewayError } from './pipeline';
 
 /**
@@ -13,11 +13,18 @@ import { toGatewayError } from './pipeline';
  */
 
 export const SONIOX_RT_WS_URL = 'wss://stt-rt.soniox.com/transcribe-websocket';
+/** RUN 02: the real-time host of each region (same region as the temporary key, which is bound to the regional project). */
+export const RT_HOSTS: Record<SonioxRegion, string> = {
+  us: SONIOX_RT_WS_URL,
+  eu: 'wss://stt-rt.eu.soniox.com/transcribe-websocket',
+  jp: 'wss://stt-rt.jp.soniox.com/transcribe-websocket',
+  in: 'wss://stt-rt.in.soniox.com/transcribe-websocket',
+};
 export const DEFAULT_RT_MODEL = 'stt-rt-v6';
 /** TESTOVACÍ ŠEV (lokální falešný Soniox, ws://127.0.0.1): v produkci se IGNORUJE, prohlížeč dostane vždy skutečnou adresu Soniox. */
 export function rtWsUrl(env: Record<string, string | undefined> = process.env): string {
   const o = env.NODE_ENV !== 'production' ? env.SONIOX_RT_WS_URL_OVERRIDE?.trim() : undefined;
-  return o && /^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/transcribe-websocket$/.test(o) ? o : SONIOX_RT_WS_URL;
+  return o && /^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/transcribe-websocket$/.test(o) ? o : RT_HOSTS[sonioxRegion(env)];
 }
 
 type Env = Record<string, string | undefined>;

@@ -16,7 +16,7 @@ i=0
 for l in "${LINES[@]}"; do
   sp=${l%%|*}; txt=${l#*|}; i=$((i+1))
   say -v Zuzana -r 165 -o "raw-$i.aiff" "$txt"
-  if [ "$sp" = 2 ]; then F="asetrate=44100*1.22,aresample=44100,atempo=1/1.22"; else F="anull"; fi
+  if [ "$sp" = 2 ]; then F="aresample=44100,asetrate=44100*1.22,aresample=44100,atempo=1/1.22"; else F="anull"; fi
   ffmpeg -loglevel error -y -i "raw-$i.aiff" -af "$F" -ar 16000 -ac 1 "part-$i.wav"
   echo "file 'part-$i.wav'" >> list.txt
   ffmpeg -loglevel error -y -f lavfi -i anullsrc=r=16000:cl=mono -t 0.8 "gap-$i.wav"; echo "file 'gap-$i.wav'" >> list.txt

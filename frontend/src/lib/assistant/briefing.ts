@@ -1,4 +1,4 @@
-import { plural } from '../plural';
+import { plural, verb } from '../plural';
 import { addDaysKey, endOfWeek, fold, openTasks, type Intent, type ProjectBundle, type TaskLite } from './core';
 import {
   daysBetween, formatDay, MAX_CHILD_ROWS, MAX_ROWS_TOTAL, relativeDue, STRUCTURED_VERSION,
@@ -161,7 +161,7 @@ export function buildBriefing(a: BriefInput): StructuredAnswer | null {
   const where = a.allProjects ? `ve ${n(a.targets.length, 'dostupném projektu', 'dostupných projektech', 'dostupných projektech')}` : `v projektu ${a.targets[0].name}`;
   let lead: string;
   if (a.intent === 'attention') {
-    lead = needing.length ? `Podle skóre zdraví vyžaduje pozornost ${n(needing.length, 'projekt', 'projekty', 'projektů')} z ${a.targets.length}.`
+    lead = needing.length ? `Podle skóre zdraví ${verb(needing.length, 'vyžaduje', 'vyžadují')} pozornost ${n(needing.length, 'projekt', 'projekty', 'projektů')} z ${a.targets.length}.`
       : `Podle skóre zdraví teď ${a.allProjects ? 'žádný projekt' : 'projekt'} nevyžaduje pozornost.`;
   } else if (a.intent === 'status' || a.intent === 'summary') {
     lead = `${a.allProjects ? 'Souhrn' : 'Stav'} ${where}: ${TASKS(all.length)}, ${overdue.length} po termínu, ${n(blocked.length, 'blokovaný', 'blokované', 'blokovaných')}.`;
@@ -170,8 +170,8 @@ export function buildBriefing(a: BriefInput): StructuredAnswer | null {
     lead = mine ? `Máte ${TASKS(mine)} ${where}; začněte ${od.length ? `těmi po termínu (${od.length})` : 'tím s nejbližším termínem'}.`
       : `Nemáte přiřazený žádný otevřený úkol ${where}.`;
   } else {
-    lead = `${where.charAt(0).toUpperCase()}${where.slice(1)} ${overdue.length ? `je ${n(overdue.length, 'otevřený úkol', 'otevřené úkoly', 'otevřených úkolů')} po termínu` : 'není žádný otevřený úkol po termínu'}`
-      + `, ${week ? `do konce týdne (${formatDay(limit, true)})` : 'v příštích 7 dnech'} ${soon.length ? `má termín ${n(soon.length, 'úkol', 'úkoly', 'úkolů')}` : 'nemá termín žádný další úkol'}.`;
+    lead = `${where.charAt(0).toUpperCase()}${where.slice(1)} ${overdue.length ? `${verb(overdue.length, 'je', 'jsou')} ${n(overdue.length, 'otevřený úkol', 'otevřené úkoly', 'otevřených úkolů')} po termínu` : 'není žádný otevřený úkol po termínu'}`
+      + `, ${week ? `do konce týdne (${formatDay(limit, true)})` : 'v příštích 7 dnech'} ${soon.length ? `${verb(soon.length, 'má', 'mají')} termín ${n(soon.length, 'úkol', 'úkoly', 'úkolů')}` : 'nemá termín žádný další úkol'}.`;
   }
 
   const notes: string[] = [];

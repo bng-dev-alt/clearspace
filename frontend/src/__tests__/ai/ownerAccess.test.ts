@@ -119,13 +119,14 @@ describe('every owner route: a non-owner is refused BEFORE any database, storage
     const strip = (j: Record<string, unknown>) => { const { ai, ...rest } = j; return { ai: ai as Record<string, unknown>, rest }; };
     h.userId = OWNER;
     const own = strip(await (await post(access, TOKEN)).json());
-    expect(own.rest).toEqual({ aiOwner: true, stt: true, live: false, schedule: false });
+    // RUN 02: + assistantDemo (is THIS caller the public demo visitor) -- one boolean about the caller, nothing else
+    expect(own.rest).toEqual({ aiOwner: true, assistantDemo: false, stt: true, live: false, schedule: false });
     expect(Object.keys(own.ai).sort()).toEqual(AI_KEYS);
     expect(own.ai).toMatchObject({ available: true, tier: 'owner', dailyTokens: null });
     expect(JSON.stringify(own)).not.toContain(OWNER);
     h.userId = OTHER;
     const other = strip(await (await post(access, TOKEN)).json());
-    expect(other.rest).toEqual({ aiOwner: false, stt: false, live: false, schedule: false });
+    expect(other.rest).toEqual({ aiOwner: false, assistantDemo: false, stt: false, live: false, schedule: false });
     expect(other.ai).toEqual({ available: false, tier: null, model: null, dailyTokens: null, perMinute: null, sttMinutesPerDay: 0 });
     expect(JSON.stringify(other)).not.toContain(OWNER);
     expect((await post(access, null)).status).toBe(401);
@@ -134,6 +135,6 @@ describe('every owner route: a non-owner is refused BEFORE any database, storage
     vi.stubEnv('MEETING_PILOT_USER_IDS', OWNER);
     expect((await (await post(access, TOKEN)).json()).live).toBe(true);
     h.userId = OTHER; expect((await (await post(access, TOKEN)).json()).live).toBe(false);
-    vi.stubEnv('STT_ENABLED', ''); h.userId = OWNER; expect(strip(await (await post(access, TOKEN)).json()).rest).toEqual({ aiOwner: true, stt: false, live: false, schedule: false });
+    vi.stubEnv('STT_ENABLED', ''); h.userId = OWNER; expect(strip(await (await post(access, TOKEN)).json()).rest).toEqual({ aiOwner: true, assistantDemo: false, stt: false, live: false, schedule: false });
   });
 });

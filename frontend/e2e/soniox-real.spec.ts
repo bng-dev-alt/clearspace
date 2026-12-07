@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { chromium, test, expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /**
  * BOUNDED real-provider test of the Soniox pipeline (scripts/soniox-real-test.sh). ONE recording (<= 60 s, synthetic Czech), ONE transcription job,
@@ -158,11 +158,90 @@ test('ONE real transcription job: consent -> private upload -> signed-URL fetch 
     const gone = await request.get(`${BASE}/transcriptions/${meeting.stt_job_id}`, { headers: { Authorization: `Bearer ${process.env.SONIOX_API_KEY ?? 'fake-soniox-key'}` } });
     report.providerAnswerForDeletedJob = gone.status();
     expect(gone.status(), 'the provider no longer knows the job').toBe(404);
+
+    // --- 6b (RUN 03). Meeting Intelligence on the real transcript: proposals only, then ONE human-approved task
+    if (process.env.E2E_ANALYZE === '1') {
+      const cards = async () => (await rest(request, owner.token, `cards?project_id=eq.${PROJECT}&select=id,title`)).json as { id: string }[];
+      const before = (await cards()).length;
+      await page.reload();
+      await page.getByTestId('meeting-analyze').click();
+      await expect(page.getByTestId('meeting-notice')).toContainText('Analýza hotová', { timeout: 90_000 });
+      const items = (await rest(request, owner.token, `intelligence_items?meeting_id=eq.${meetingId}&select=kind,text,support,review_state&order=ordinal`)).json as { kind: string; text: string; support: string; review_state: string }[];
+      report.analysis = items.map((i) => ({ kind: i.kind, text: i.text, support: i.support }));
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.every((i) => i.review_state === 'proposed'), 'nothing is approved by the model').toBe(true);
+      expect((await cards()).length, 'analysis creates no task').toBe(before);
+      const create = page.getByTestId('item-create').first();
+      await create.click();
+      await page.getByTestId('create-confirm').click();
+      await expect(page.getByTestId('applied-info').first()).toContainText('Vytvořena karta', { timeout: 30_000 });
+      expect((await cards()).length, 'exactly the one approved task').toBe(before + 1);
+      report.approvedTask = true;
+    }
   } finally {
     // --- 7. safe cleanup of the local test data (the stack is throwaway; this keeps it tidy). Never touches the provider.
     await request.fetch(`${SB}/rest/v1/meetings?id=eq.${meetingId}`, { method: 'DELETE', headers: { apikey: ANON, Authorization: `Bearer ${owner.token}` } }).catch(() => undefined);
     await request.fetch(`${SB}/rest/v1/projects?id=eq.${PROJECT}`, { method: 'DELETE', headers: { apikey: ANON, Authorization: `Bearer ${owner.token}` } }).catch(() => undefined);
     await request.fetch(`${SB}/auth/v1/admin/users/${owner.id}`, { method: 'DELETE', headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } }).catch(() => undefined);
     if (REPORT) writeFileSync(REPORT, JSON.stringify(report, null, 1));
+  }
+});
+
+/** RUN 03: LIVE capture in a real browser. Chromium's fake microphone plays the synthetic recording once; the app issues a temporary key,
+ *  the browser streams to the REAL-TIME endpoint of the configured region. One bounded segment, stopped by the test. */
+test('live transcription: temporary key, regional WebSocket, speakers, timestamps, one stored transcript', async ({ request }) => {
+  test.skip(process.env.E2E_REAL_LIVE !== '1', 'set E2E_REAL_LIVE=1');
+  const reference = JSON.parse(readFileSync(`${DIR}/reference.json`, 'utf8')) as { turns: { text: string }[]; durationSec: number };
+  const report: Record<string, unknown> = { startedAt: new Date().toISOString(), mode: FAKE ? 'fake-provider (dry run)' : 'REAL Soniox' };
+  const email = `sx-live-${run}@example.test`, project = `sx-l-${run}`;
+  const su = await sb(request, '/auth/v1/signup', { method: 'POST', data: { email, password: PASSWORD } });
+  expect(su.status).toBe(200);
+  const owner = { id: su.json.user.id as string, token: su.json.access_token as string };
+  expect((await sb(request, '/rest/v1/projects', { method: 'POST', token: owner.token, headers: { Prefer: 'return=minimal' }, data: { id: project, name: 'Soniox live test' } })).status).toBe(201);
+  expect((await sb(request, '/rest/v1/server_trust', { method: 'POST', token: SERVICE, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, data: { purpose: 'stt', secret_sha256: createHash('sha256').update(SECRET).digest('hex') } })).status).toBeLessThan(300);
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${DIR}/synthetic-cs.wav%noloop`],
+    ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}) });
+  try {
+    const page = await (await browser.newContext({ baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL, permissions: ['microphone'] })).newPage();
+    const sockets: string[] = [];
+    page.on('websocket', (w) => { if (/soniox|transcribe-websocket/.test(w.url())) sockets.push(w.url()); });
+    let keyShape = '';
+    page.on('response', async (r) => {
+      if (!r.url().endsWith('/api/intelligence/meetings/live')) return;
+      const j = await r.json().catch(() => null);
+      if (j?.apiKey) keyShape = j.apiKey === process.env.SONIOX_API_KEY ? 'MASTER KEY LEAKED' : 'temporary';
+    });
+    await loginUi(page, email);
+    await page.goto(`/projects/${project}/meetings`);
+    await page.getByTestId('meeting-new').click();
+    await page.getByLabel('Název porady').fill('Synthetic live capture');
+    await page.getByTestId('mode-plan').click();
+    await page.getByTestId('meeting-create').click();
+    await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+    const meetingId = page.url().split('/').pop()!;
+    await page.getByTestId('live-notice').check();
+    await page.getByTestId('live-source-mic').check();
+    await page.getByTestId('live-start').click();
+    await expect(page.getByTestId('live-capture-state')).toHaveText(/Nahrává se/, { timeout: 30_000 });
+    await page.waitForTimeout(Math.ceil(reference.durationSec + 4) * 1000);
+    await page.getByTestId('live-stop').click();
+    await expect(page.getByTestId('live-finalized')).toBeVisible({ timeout: 60_000 });
+    const tr = (await rest(request, owner.token, `meeting_transcripts?meeting_id=eq.${meetingId}&select=source,speakers,segments`)).json;
+    const segs = tr[0].segments as { startMs: number; endMs: number; speakerId: string | null; text: string }[];
+    report.websocket = sockets; report.key = keyShape; report.segments = segs.length;
+    report.speakers = (tr[0].speakers as { id: string }[]).map((s) => s.id);
+    report.transcript = segs.map((s) => ({ speaker: s.speakerId, startMs: s.startMs, endMs: s.endMs, text: s.text }));
+    report.werWithoutDiacritics = Math.round(wer(strip(norm(reference.turns.map((t) => t.text).join(' '))), strip(norm(segs.map((s) => s.text).join(' ')))) * 1000) / 1000;
+    report.ledger = (await rest(request, owner.token, 'ai_requests?feature=eq.meeting-transcribe&select=provider,status,billing_state,audio_ms,cost_usd')).json;
+    expect(keyShape, 'the browser gets a temporary key, never the master key').toBe('temporary');
+    expect(sockets.length).toBeGreaterThan(0);
+    if (!FAKE) expect(sockets.every((u) => u.startsWith('wss://stt-rt.eu.soniox.com/')), sockets.join()).toBe(true);
+    expect(tr[0].source).toBe('soniox');
+    if (!FAKE) expect(report.werWithoutDiacritics as number).toBeLessThan(0.6);
+  } finally {
+    await browser.close();
+    await request.fetch(`${SB}/rest/v1/projects?id=eq.${project}`, { method: 'DELETE', headers: { apikey: ANON, Authorization: `Bearer ${owner.token}` } }).catch(() => undefined);
+    await request.fetch(`${SB}/auth/v1/admin/users/${owner.id}`, { method: 'DELETE', headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } }).catch(() => undefined);
+    if (REPORT) writeFileSync(REPORT.replace(/\.json$/, '-live.json'), JSON.stringify(report, null, 1));
   }
 });

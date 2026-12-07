@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { isDemoVisitor } from '../assistant/demo';
 import { emailConfig, appBaseUrl } from '../email/config';
 import { sendEmail, type SendOutcome } from '../email/send';
 import { invitationHtml, invitationSubject, invitationText } from '../email/invitationTemplate';
@@ -22,6 +23,10 @@ export async function authenticateCaller(authorization: string | null, unavailab
   });
   const { data, error } = await db.auth.getUser(m[1]);
   if (error || !data.user) throw new HttpError(401, 'Přihlášení vypršelo. Přihlaste se prosím znovu.', 'unauthenticated');
+  // RUN 02 security: every caller of this helper is an invitation or integration route (Google, Slack / Telegram hub, notifications) --
+  // none of them is available to the shared public demo account (sending e-mails / messages, connecting accounts, storing tokens).
+  // The database refuses the demo account's writes as well (migration 2600).
+  if (isDemoVisitor(data.user)) throw new HttpError(403, 'V ukázkovém účtu nejsou pozvánky ani propojení služeb dostupné.', 'demo_readonly');
   return { db, userId: data.user.id };
 }
 

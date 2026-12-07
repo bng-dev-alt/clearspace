@@ -4,7 +4,7 @@ import { AiRequest, AiResponse, AiModelConfig, AiContext, AiMessage } from './ty
 import { Card, Column, TeamMember } from '../../types/kanban';
 import { AiProviderError, AiErrorCode } from '../../lib/ai/errors';
 import { serverModel } from './model';
-import { improveTaskSchema, backlogGenerateSchema, projectGenerateSchema, sprintPlanningSchema, projectRiskAnalysisSchema, aiProjectManagerSchema, aiResourceAnalysisSchema, aiDailyBriefSchema, aiCapacityPlanningSchema, aiVoiceActionSchema, meetingBriefSchema, projectBriefSchema } from './schemas';
+import { improveTaskSchema, backlogGenerateSchema, projectGenerateSchema, sprintPlanningSchema, projectRiskAnalysisSchema, aiProjectManagerSchema, aiResourceAnalysisSchema, aiDailyBriefSchema, aiCapacityPlanningSchema, aiVoiceActionSchema, meetingBriefSchema, projectBriefSchema, assistantAnswerSchema, assistantRouteSchema } from './schemas';
 
 // Jednoduché lokální logování AI requestů na serveru
 function logAiRequest(
@@ -94,6 +94,18 @@ export const aiService = {
   async executeAssistant(messages: AiMessage[]): Promise<AiResponse> {
     const config: AiModelConfig = { model: serverModel(), temperature: 0.2, maxTokens: 1200, timeoutMs: 45000 };
     return this._execute('workspace_assistant', messages, config);
+  },
+
+  // RUN 02: the same assistant call with the cited JSON contract (lib/assistant/validate.ts keeps only supported lines)
+  async executeAssistantJson(messages: AiMessage[]): Promise<AiResponse> {
+    const config: AiModelConfig = { model: serverModel(), temperature: 0.2, maxTokens: 1200, timeoutMs: 45000, responseSchema: assistantAnswerSchema };
+    return this._execute('workspace_assistant', messages, config);
+  },
+
+  // RUN 02: bounded router for questions no rule matched (<= 200 output tokens, one intent name)
+  async executeAssistantRoute(messages: AiMessage[]): Promise<AiResponse> {
+    const config: AiModelConfig = { model: serverModel(), temperature: 0, maxTokens: 200, timeoutMs: 15000, responseSchema: assistantRouteSchema };
+    return this._execute('workspace_assistant_route', messages, config);
   },
 
   // V1.2 FP-14: clean up a task description (prompt + validation in lib/ai/describeCleanup). Plain text, no project context.

@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  LOCAL PREVIEW ONLY (scripts/run02-preview.sh): one-click switch between the presentation account and the public demo, without signing out
+  by hand. The script copies this file into public/ of the DISPOSABLE preview copy only (path */_run02-preview/frontend); it is not part of
+  src/ or public/ in the repository, so no build or deployment can contain it. It adds no auth path: the owner uses the existing local DEV
+  auto-login (/?login=auto), the demo uses the existing POST /api/demo/enter; the page only replaces the browser's own stored session.
+-->
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearSpace – přepínač náhledu</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 16px/1.5 system-ui, sans-serif; padding: 24px; }
+  main { width: 100%; max-width: 360px; display: grid; gap: 12px; }
+  h1 { margin: 0 0 4px; font-size: 1.25rem; }
+  p { margin: 0; font-size: 0.875rem; opacity: 0.75; }
+  button { min-height: 48px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 2px; }
+  button:focus-visible { outline: 3px solid #2a4fc4; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lokální náhled ClearSpace</h1>
+  <button type="button" id="owner">Prezentační účet (Alice)</button>
+  <button type="button" id="demo">Veřejné demo</button>
+  <p id="msg" role="status">Přepnutí platí pro všechny záložky této adresy.</p>
+</main>
+<script>
+  // storage key supabase-js derives from the local stack URL (http://127.0.0.1:55691)
+  var KEY = 'sb-127-auth-token';
+  var msg = document.getElementById('msg');
+
+  function forget() { localStorage.removeItem(KEY); sessionStorage.clear(); }
+
+  function owner() { forget(); location.replace('/?login=auto'); }
+
+  function claims(token) {
+    var b = atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, function (c) { return c.charCodeAt(0); })));
+  }
+
+  async function demo() {
+    msg.textContent = 'Otevírám demo…';
+    var r = await fetch('/api/demo/enter', { method: 'POST' }).catch(function () { return null; });
+    var j = r && await r.json().catch(function () { return null; });
+    if (!r || !r.ok || !j || !j.access_token) { msg.textContent = (j && j.message) || 'Demo se nepodařilo otevřít.'; return; }
+    var c = claims(j.access_token);
+    forget();
+    localStorage.setItem(KEY, JSON.stringify({
+      access_token: j.access_token, refresh_token: j.refresh_token, token_type: 'bearer', expires_at: c.exp, expires_in: c.exp - c.iat,
+      user: { id: c.sub, email: c.email, aud: c.aud, role: c.role, user_metadata: c.user_metadata, app_metadata: c.app_metadata, created_at: new Date(c.iat * 1000).toISOString() }
+    }));
+    sessionStorage.setItem('clearspace-dev-autologin-off', '1'); // the DEV auto-login must not replace the demo visitor
+    sessionStorage.setItem('clearspace-demo', '1');            // public palette before the first paint
+    location.replace('/');
+  }
+
+  document.getElementById('owner').addEventListener('click', owner);
+  document.getElementById('demo').addEventListener('click', demo);
+  var as = new URLSearchParams(location.search).get('as');
+  if (as === 'owner') owner(); else if (as === 'demo') demo();
+</script>
+</body>
+</html>

@@ -198,7 +198,7 @@ export function computeProjectIntelligence(
   if (blocked > 0) reasonParts.push(`${blocked} ${plural(blocked, 'blokátor', 'blokátory', 'blokátorů')}`);
   if (overdue > 0) reasonParts.push(`${overdue} po termínu`);
   if (reviewCount > 3) reasonParts.push(`fronta k revizi (${reviewCount})`);
-  if (unassigned > 0 && reasonParts.length < 3) reasonParts.push(`${unassigned} nepřiřazených`);
+  if (unassigned > 0 && reasonParts.length < 3) reasonParts.push(`${unassigned} ${plural(unassigned, 'nepřiřazený', 'nepřiřazené', 'nepřiřazených')}`);
   const reason =
     reasonParts.length > 0 ? reasonParts.slice(0, 3).join(' · ') : 'Žádné otevřené problémy';
 

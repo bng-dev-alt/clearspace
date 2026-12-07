@@ -1,0 +1,117 @@
+# RUN 03 · Verification, Security & Production Release (2026-12-07)
+
+Branch `run02/login-assistant-unification` (RUN 01 + RUN 02 accepted). Production URL `https://clearspace.luffast.com`.
+Private run folder (evidence, eval responses, ledger): `Dev/Apps/ClearSpace/RUN03_RELEASE/` — outside the repository.
+Deployment record: §6.
+
+## 1. Public demo: containment and production audit (read-only, 2026-12-07 17:32 UTC)
+
+| Check | Result |
+|---|---|
+| Identity | exactly one demo visitor account (verified by id and e-mail; the dataset owner is a different account). Identifiers are in the private run folder |
+| New sessions | owner banned the account (until 2026-12-14 17:27 UTC); `/api/demo/enter` therefore answers 503 |
+| Existing sessions | `auth.sessions` 0, `auth.refresh_tokens` 0 → nothing to revoke, no refresh possible |
+| Issued JWTs | `jwt_exp` = 3600 s → any access token issued before the ban expired at the latest 18:27 UTC; PostgREST does not check the ban, so the database guard (migration 2600, applied ~18:45 UTC) is the lasting protection |
+| Footprint (every `user`/`owner`/`author`/`invited`/`actor`/… column of `public` + `storage`) | 0 projects, 0 invitations, 0 comments, 0 tasks, 0 activity events, 0 files, 0 AI / transcription ledger rows, 0 assistant messages, 0 MFA factors, profile and workspace member unchanged since creation (2026-12-02), user metadata unchanged |
+| Only trace | 1 Google Drive OAuth attempt (2026-12-04 15:44 UTC, state consumed, **not completed**, no `google_connections` row) |
+| Not verifiable | Supabase request logs (the Management API logs endpoint was throttled; retention shorter than the demo's lifetime) |
+
+Verdict: **no verified abuse**; the weakness (writable shared account) was real but is not shown to have been used. Evidence:
+`RUN03_RELEASE/evidence/01-demo-identity.txt`, `02-demo-footprint.txt`.
+
+## 2. Migrations 2500 + 2600 (applied to production 2026-12-07)
+
+Two **defects found before production** and fixed in this run:
+
+1. **Anchor** — `refresh_demo_dates` anchored the first shift on `projects.created_at`; the DEMO-CONSULTANCY seed backdates it
+   (Aug–Nov), so the first demo entry would have shifted every demo date by 21–126 days. It also shifted every project the demo visitor
+   could view. Now a project is shifted **only** when an operator designated it with a row in `demo_date_anchors` whose `anchored_on`
+   is the seed day; nothing is anchored automatically (`e5581cb`).
+2. **Meeting end** — shifting `meetings.occurred_at` without `ends_at` violates `meetings_ends_at_check` on the real data (every demo
+   meeting has an end). Found by the replica rehearsal with the real demo identity; `ends_at` now moves with the start (`c7de070`… see git log).
+
+Procedure (`frontend/scripts/apply-run03-hosted.sh`): read-only preflight (markers end at 2400, demo banned, 14/14 viewer-only) →
+**encrypted backup** `_G2_BACKUP/20261207-v1-run03-pre-2500` (public + storage dump, `auth.users`/`identities` data, the 3 storage objects
+as bytes, SHA256SUMS, decrypt verified; key in the login Keychain `g2-backup-20261207-v1-run03-pre-2500`) → **verified restore** into a
+replica (row counts, catalog and data fingerprints identical) → **rehearsal** as role `postgres` → production in **one transaction**:
+2500 + 2600 + designation of `dmo-p01…p14` (anchor `2026-12-01`, the seed manifest's anchor) + registration of the demo identity.
+
+| Rehearsal on the replica (real data, real demo identity) | Result |
+|---|---|
+| Date shift as the demo identity | +6 days (12-01 → 12-07): tasks 11-22…01-10 → 11-28…01-16, meetings → +6; second entry the same day: 0 |
+| Data outside the 14 designated projects / "Vývoj MVP" | fingerprints unchanged |
+| Activity events written / row counts | 0 / unchanged |
+| Demo writes: project, shared task, profile, workspace member, invitation, file upload, paid-AI ledger reservation, assistant history | all refused (42501) |
+| Demo password and metadata change (auth guard) | refused; sign-in / ban bookkeeping still works |
+| Dataset owner writes a shared task | 1 row (rolled back) |
+| Rollback 2600 → 2500 | catalog identical to 2400; re-apply identical |
+
+Production verification: row counts unchanged; data outside the designated projects unchanged; dataset dates not shifted yet (only a demo
+entry shifts); registry 1/1, anchors 14/14, auth guards 2, unguarded tables 0, storage policies 3, anon grants 0, demo still banned.
+The catalog differs from the replica in exactly one line, `t:auth.mfa_factors.zz_demo_auth_guard`: the replica image has no
+`auth.mfa_factors`, production does — production is protected more than the rehearsal. **Hosted auth-schema compatibility verified**:
+`postgres` holds TRIGGER on `auth.users` / `auth.mfa_factors`; in production, inside ROLLBACK-only transactions, a password change, an
+e-mail change and an MFA enrolment of the demo identity are refused by the triggers.
+
+Rollback (each one transaction, in this order; the demo must be disabled first because 2600's rollback makes the account writable again):
+`frontend/supabase/rollback/20261210002600_run02_demo_readonly.down.sql`, then `…/20261209002500_run02_demo_dates.down.sql`.
+Full restore: the encrypted backup above (`openssl enc -d -aes-256-cbc -pbkdf2` with the Keychain key, then `pg_restore`).
+Operator: designate another synthetic project = `INSERT INTO public.demo_date_anchors (project_id, anchored_on) VALUES (…, '<seed day>')`;
+change the demo password / metadata = `BEGIN; SET LOCAL clearspace.demo_admin = 'on'; UPDATE auth.users …; COMMIT;`.
+
+## 3. Team security gate (assistant under six identities)
+
+`frontend/e2e/run03-team-security.spec.ts` on the synthetic stack (owner, **admin** — new seed account —, editor, viewer, unrelated
+workspace, public demo visitor; 12 questions each): every cited project **and record** is re-read through PostgREST with the caller's own
+token (RLS) and must exist; no distinctive string of a project the caller cannot read appears anywhere in the response; task actions only for
+roles that may edit; a foreign `projectId` → 403; a forged focus (foreign project + another user's private meeting) is ignored; another
+member can neither read nor extend someone else's stored conversation, and no client can write history directly; the model's input (fake
+Gemini logs what it receives) contains structured meeting findings but **no transcript-only sentence** and no foreign record.
+Result: 10/10 (Chromium). No cross-user or cross-workspace leak.
+
+## 4. Assistant evaluation
+
+Battery (owner-approved): personal productivity, project context with follow-ups, meetings, search, communication with revisions and a
+recipient change, English input; answers stay Czech. Driver `frontend/scripts/run03-gemini-eval.mjs`, real calls only through
+`run03-gemini-guard.mjs` (hard cap 40 calls / 0.50 USD, persistent ledger `RUN03_RELEASE/gemini-ledger.json`, conservative prices
+1 USD / 6 USD per million input / output tokens).
+
+Deterministic layer (no model involved; found on the synthetic stack before any paid call) — fixed:
+
+| Finding | Fix |
+|---|---|
+| Short-query heuristic: after "Jak je na tom projekt Corvane e-shop?", "Které projekty vyžadují pozornost?" and "Co blokuje dokončení projektů?" (4 words) were answered for Corvane only | an explicit plural / all scope (projekty, projektů, všech…, all, projects) is never a follow-up (`a23c80c`); real follow-ups unchanged |
+| "Ahoj Eva," / "Koncept zprávy pro Eva Malá" | vocative by a few ending rules (Evo, Petře, Bobe, Marku, Pavle, Tomáši; unknown endings unchanged); "Koncept zprávy (adresát: …)" |
+| "Po termínu je 3 úkoly", "vyžaduje pozornost 2 projekty", "1 nepřiřazených" | verb / adjective agreement with the count |
+| "Change the recipient to Petr." → "neumím" | recipient change (CZ/EN) re-addresses the draft, keeps every fact and the chosen variant |
+| "What did we decide in the last meeting?" → decisions of all meetings | latest meeting with decisions only |
+
+**Real model** (`gemini-3.6-flash`, synthetic data, 19 guarded calls, 0.069 USD of the approved 40 / 0.50 USD): intents and retrieval
+correct, router 5/5 on questions no rule matches, 46 model lines of the first full pass with 1 dropped by the validator, no foreign record,
+the prompt-injection and "other people's secret" questions end in the limitation answer. Model / prompt defects found and fixed: guessed
+gender of the user ("byste měla"); assignee presented as the approver ("schválil Bob"); score "79 ze 100" dropped because 100 was not in the
+facts; a search with no hit still called the model, which added unrelated advice; English "likely to slip" inherited the previous project
+("to" read as the Czech pronoun). Remaining model-quality limitation: occasional small language slips (e.g. a Slovak word).
+
+**Meeting Briefing quality**: previous meeting and its decisions, open commitments with owners (verified vs. from the transcript), overdue /
+blocked / due-before-the-meeting tasks, risks, open questions, attached documents and rule-based questions are all taken from stored data
+and cited; AI lines are specific to the project and labelled; AI next steps are marked as recommendations. The app stores no meeting agenda
+or attendee purpose and says so.
+
+## 5. Soniox EU
+
+Official regional endpoints (docs.soniox.com/data-residency, verified 2026-12-07) = the code's mapping: async REST and temporary keys
+`https://api.eu.soniox.com/v1`, real-time `wss://stt-rt.eu.soniox.com/transcribe-websocket`; an unknown region is a configuration error,
+there is no US fallback. Hosts reachable (401 / 405 / 426 without a key). Production today: `SONIOX_REGION=us` (since 2026-11-23) with
+ClearSpace's own US-project key.
+
+**Real EU tests** (local app + throwaway stack, synthetic Czech two-voice audio; 2/2 passed): async job 9 s, 4 turns, 2 speakers,
+monotonic timestamps, word error rate 11.6 %, provider copy deleted (404); live capture in a real browser with a temporary key over
+`wss://stt-rt.eu.soniox.com`, 2 speakers, WER 7 %; analysis of the real transcript produced proposals only and one task was created after
+the human approval; the key appeared in no log. Provider cost about 0.002 USD (app ledger). Limits and error paths are covered by the
+fake-provider suites; a US request with the EU key is refused (401), there is no fallback.
+
+**Key decision (owner, 2026-12-07):** ClearSpace reuses the verified EU key of the MicroCRM Soniox project instead of a separate
+ClearSpace key. Consequence: shared billing and revocation; creating a separate ClearSpace key in the same EU project later is recommended.
+The previous US key stays stored in Vercel (target moved from Production to Preview), so it can be moved back.
+

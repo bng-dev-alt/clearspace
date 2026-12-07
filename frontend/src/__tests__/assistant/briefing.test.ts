@@ -159,8 +159,8 @@ describe('structured contract: strict, bounded, backward compatible', () => {
     expect(r.sources).toHaveLength(1);
     expect(r.structured).toEqual(s);
     expect(splitSources([{ n: 1, type: 'task', id: 'k1', projectId: 'p', label: 'x' }]).structured).toBeNull();
-    expect(splitSources(null)).toEqual({ sources: [], structured: null });
-    expect(splitSources([{ type: 'structured', data: { v: 9 } }])).toEqual({ sources: [], structured: null });
+    expect(splitSources(null)).toEqual({ sources: [], structured: null, extras: null });
+    expect(splitSources([{ type: 'structured', data: { v: 9 } }])).toEqual({ sources: [], structured: null, extras: null });
   });
   it('storage fitting keeps the real totals and stays under the column limit', () => {
     const s = good();

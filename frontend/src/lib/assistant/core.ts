@@ -1,7 +1,7 @@
 import type { Column } from '../../types/kanban';
 import { computeProjectFacts, type ProjectFacts } from '../intelligence/facts';
-import { dueDateKey, isDoneColumn } from '../projectIntelligence';
-import { plural } from '../plural';
+import { columnRole, dueDateKey, isDoneColumn } from '../projectIntelligence';
+import { plural, verb } from '../plural';
 import type { StructuredAnswer } from './structured';
 
 /**
@@ -11,27 +11,9 @@ import type { StructuredAnswer } from './structured';
  * else is answered honestly as a limitation (or, with AI available, interpreted from the same bounded facts).
  */
 
-export type Intent = 'last_meeting' | 'changes' | 'workload' | 'week' | 'deadlines' | 'attention' | 'focus' | 'summary' | 'status' | 'other';
-
-export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-const RULES: [Intent, RegExp][] = [
-  ['last_meeting', /\b(porad[a-z]*|meeting[a-z]*|schuz[a-z]*|resili jsme)\b/],
-  ['changes', /(zmenil|zmeny|zmena|od vcerej|novinky|co je noveho|co se stalo|naposledy zmen)/],
-  ['workload', /(kdo ma|nejvice otevren|vytizen|workload|pretizen|kolik ukolu ma)/],
-  ['week', /(tento tyden|tenhle tyden|tomto tydnu|do konce tydne|tento tyden|this week)/],
-  ['deadlines', /(termin|hori|deadline|zpozd|po splatnosti|overdue)/],
-  ['attention', /(pozornost|ohrozen|rizik|problem|potize|attention)/],
-  ['focus', /(soustred|zamer|co mam (dnes )?delat|priorit|na co bych|focus)/],
-  ['summary', /(souhrn|shrn|prehled|summary|report)/],
-  ['status', /(stav|jak (je|jsme) na tom|jak to vypada|jak se dari|status|postup)/],
-];
-
-export function classifyIntent(message: string): Intent {
-  const m = fold(message);
-  for (const [intent, re] of RULES) if (re.test(m)) return intent;
-  return 'other';
-}
+import { classifyIntent, fold, type Intent } from './intents';
+import type { Extras } from './extras';
+export { classifyIntent, fold, type Intent };
 
 // words that appear in questions and project names alike and must not identify a project on their own
 const STOP = new Set(['projekt', 'projektu', 'projekty', 'projektech', 'projektem', 'vyvoj', 'tym', 'tymu', 'novy', 'nova', 'nove', 'plan',
@@ -60,7 +42,7 @@ export function mentionedProjects(message: string, projects: NamedProject[]): Na
 
 // ------------------------------------------------------------------ facts per project
 
-export interface TaskLite { id: string; title: string; due: string | null; priority?: 'High' | 'Medium' | 'Low'; assignees: { id: string; name: string; profileId: string | null }[]; done: boolean; blocked: boolean }
+export interface TaskLite { id: string; title: string; due: string | null; priority?: 'High' | 'Medium' | 'Low'; assignees: { id: string; name: string; profileId: string | null }[]; done: boolean; blocked: boolean; /** column role (todo / doing / review / done) */ stage?: string | null }
 export interface ProjectBundle {
   id: string;
   name: string;
@@ -72,10 +54,11 @@ export function bundleProject(p: NamedProject, columns: Column[], now: Date): Pr
   const tasks = new Map<string, TaskLite>();
   for (const col of columns) {
     const done = isDoneColumn(col);
+    const stage = columnRole(col);
     for (const c of col.cards) {
       if (c.archived) continue;
       tasks.set(c.id, {
-        id: c.id, title: c.title, due: dueDateKey(c.dueDate), priority: c.priority, done, blocked: c.tag === 'Blokováno',
+        id: c.id, title: c.title, due: dueDateKey(c.dueDate), priority: c.priority, done, stage, blocked: c.tag === 'Blokováno',
         assignees: (c.assignees ?? []).map((a) => ({ id: a.id, name: a.fullName, profileId: a.profileId ?? null })),
       });
     }
@@ -85,8 +68,9 @@ export function bundleProject(p: NamedProject, columns: Column[], now: Date): Pr
 
 // ------------------------------------------------------------------ answers
 
-export type SourceType = 'project' | 'task' | 'meeting';
-export interface AssistantSource { n: number; type: SourceType; id: string; projectId: string; label: string }
+/** RUN 02: + item (meeting finding, opens its meeting = parentId) and doc (linked document metadata, opens its task = parentId or project) */
+export type SourceType = 'project' | 'task' | 'meeting' | 'item' | 'doc';
+export interface AssistantSource { n: number; type: SourceType; id: string; projectId: string; label: string; parentId?: string }
 
 export interface ActivityLite { id: string; projectId: string; cardId: string | null; actorName: string; actionType: string; createdAt: string; details?: Record<string, unknown> }
 export interface MeetingLite { id: string; projectId: string; title: string; occurredAt: string; summary: string | null }
@@ -104,20 +88,27 @@ export interface AnswerInput {
   since?: string;
 }
 
-export interface Answer { kind: 'deterministic' | 'ai' | 'limitation' | 'clarify'; content: string; sources: AssistantSource[]; projectIds: string[]; /** structured working output (briefing.ts); never model-written */ structured?: StructuredAnswer }
+export interface Answer { kind: 'deterministic' | 'ai' | 'limitation' | 'clarify'; content: string; sources: AssistantSource[]; projectIds: string[]; /** structured working output (briefing.ts); never model-written */ structured?: StructuredAnswer; /** RUN 02 sections / draft / actions / evidence (extras.ts) */ extras?: Extras }
 
-class Sources {
+export class Sources {
   list: AssistantSource[] = [];
-  ref(type: SourceType, id: string, projectId: string, label: string): string {
+  ref(type: SourceType, id: string, projectId: string, label: string, parentId?: string): string {
     let s = this.list.find((x) => x.type === type && x.id === id);
-    if (!s) { s = { n: this.list.length + 1, type, id, projectId, label: label.slice(0, 120) }; this.list.push(s); }
+    if (!s) { s = { n: this.list.length + 1, type, id, projectId, label: label.slice(0, 120), ...(parentId ? { parentId } : {}) }; this.list.push(s); }
     return `[${s.n}]`;
   }
+  /** number of an already added source (for evidence quotes) */
+  num(type: SourceType, id: string): number { return this.list.find((x) => x.type === type && x.id === id)?.n ?? 0; }
 }
 
-const fmtDay = (key: string) => { const [y, m, d] = key.split('-').map(Number); return `${d}. ${m}. ${y}`; };
-const fmtTime = (iso: string) => new Date(iso).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-const names = (t: TaskLite) => (t.assignees.length ? ` · řeší ${t.assignees.map((a) => a.name).join(', ')}` : ' · bez řešitele');
+export const HELP_TEXT = 'Na tuto otázku neumím spolehlivě odpovědět z dat aplikace. Umím: priority dne a úkoly po termínu, termíny a týden, '
+  + 'stav, rizika a blokátory projektů, kdo co má na starosti, změny (od včerejška nebo od poslední porady), nadcházející porady a přípravu na ně, '
+  + 'závazky a rozhodnutí z porad, vyhledávání v úkolech, komentářích a závěrech porad, připojené dokumenty (jen názvy) '
+  + 'a koncepty zpráv nebo follow-upů (nic neodesílám). Obsah dokumentů, e-maily ani celé přepisy porad neprocházím.';
+
+export const fmtDay = (key: string) => { const [y, m, d] = key.split('-').map(Number); return `${d}. ${m}. ${y}`; };
+export const fmtTime = (iso: string) => new Date(iso).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const names = (t: TaskLite) => (t.assignees.length ? ` · řeší ${t.assignees.map((a) => a.name).join(', ')}` : ' · bez řešitele');
 export function endOfWeek(today: string): string {
   const [y, m, d] = today.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
@@ -158,10 +149,10 @@ export function deterministicAnswer(a: AnswerInput): Answer {
         const f = b.facts;
         if (f.counts.total === 0) { lines.push(`${a.allProjects ? '- ' : ''}${b.name} ${pRef(b)}: zatím bez aktivních úkolů (bez dostatku dat pro hodnocení).`); continue; }
         const pct = Math.round((f.counts.done / f.counts.total) * 100);
-        const next = openTasks(b).filter((t) => t.due).sort((x, y) => (x.due! < y.due! ? -1 : 1))[0];
+        const next = openTasks(b).filter((t) => t.due && t.due >= a.today).sort((x, y) => (x.due! < y.due! ? -1 : 1))[0];   // RUN 02: an overdue task is not "the next deadline"
         lines.push(`${a.allProjects ? '- ' : ''}${b.name} ${pRef(b)}: ${f.health.label} (skóre zdraví ${f.health.score}/100${f.health.reason !== 'Žádné otevřené problémy' ? `; ${f.health.reason}` : ''}). `
           + `Úkoly: ${f.counts.done} z ${f.counts.total} dokončeno (${pct} % podle počtu úkolů, ne podle náročnosti), po termínu ${f.counts.overdue}, blokované ${f.counts.blocked}.`
-          + (next ? ` Nejbližší termín úkolu: ${fmtDay(next.due!)} – ${next.title} ${tRef(b, next)}.` : ' Žádný otevřený úkol nemá termín.'));
+          + (next ? ` Nejbližší termín úkolu: ${fmtDay(next.due!)} – ${next.title} ${tRef(b, next)}.` : ' Žádný otevřený úkol nemá termín v budoucnu.'));
       }
       if (a.targets.length > 15) lines.push(`… a dalších ${a.targets.length - 15} projektů (zúžte dotaz výběrem projektu).`);
       break;
@@ -180,12 +171,12 @@ export function deterministicAnswer(a: AnswerInput): Answer {
       const byDue = (x: [ProjectBundle, TaskLite], y: [ProjectBundle, TaskLite]) => (x[1].due! < y[1].due! ? -1 : x[1].due! > y[1].due! ? 1 : 0);
       overdue.sort(byDue); soon.sort(byDue);
       lines.push(overdue.length
-        ? `Po termínu je ${overdue.length} ${plural(overdue.length, 'otevřený úkol', 'otevřené úkoly', 'otevřených úkolů')} ${scope}:`
+        ? `Po termínu ${verb(overdue.length, 'je', 'jsou')} ${overdue.length} ${plural(overdue.length, 'otevřený úkol', 'otevřené úkoly', 'otevřených úkolů')} ${scope}:`
         : `${scope.charAt(0).toUpperCase()}${scope.slice(1)} není žádný otevřený úkol po termínu.`);
       for (const [b, t] of overdue.slice(0, 12)) lines.push(`- ${fmtDay(t.due!)} · ${t.title} ${tRef(b, t)} (${b.name})${names(t)}`);
       if (overdue.length > 12) lines.push(`- … a dalších ${overdue.length - 12}.`);
       lines.push(soon.length
-        ? `${a.intent === 'week' ? `Do konce týdne (${fmtDay(limitSoon)})` : 'V příštích 7 dnech'} má termín ${soon.length} ${plural(soon.length, 'úkol', 'úkoly', 'úkolů')}:`
+        ? `${a.intent === 'week' ? `Do konce týdne (${fmtDay(limitSoon)})` : 'V příštích 7 dnech'} ${verb(soon.length, 'má', 'mají')} termín ${soon.length} ${plural(soon.length, 'úkol', 'úkoly', 'úkolů')}:`
         : `${a.intent === 'week' ? 'Do konce týdne' : 'V příštích 7 dnech'} nemá termín žádný další otevřený úkol.`);
       for (const [b, t] of soon.slice(0, 12)) lines.push(`- ${fmtDay(t.due!)} · ${t.title} ${tRef(b, t)} (${b.name})${names(t)}`);
       if (soon.length > 12) lines.push(`- … a dalších ${soon.length - 12}.`);
@@ -196,7 +187,7 @@ export function deterministicAnswer(a: AnswerInput): Answer {
     case 'attention': {
       const need = a.targets.filter((b) => b.facts.counts.total > 0 && b.facts.health.level !== 'healthy').sort((x, y) => x.facts.health.score - y.facts.health.score);
       lines.push(need.length
-        ? `Podle skóre zdraví (blokátory, úkoly po termínu, fronta k revizi, nepřiřazené úkoly) vyžaduje pozornost ${need.length} ${plural(need.length, 'projekt', 'projekty', 'projektů')}:`
+        ? `Podle skóre zdraví (blokátory, úkoly po termínu, fronta k revizi, nepřiřazené úkoly) ${verb(need.length, 'vyžaduje', 'vyžadují')} pozornost ${need.length} ${plural(need.length, 'projekt', 'projekty', 'projektů')}:`
         : `Podle skóre zdraví ${a.allProjects ? 'žádný projekt' : 'projekt'} teď nevyžaduje pozornost.`);
       for (const b of need) lines.push(`- ${b.name} ${pRef(b)}: ${b.facts.health.label}, skóre ${b.facts.health.score}/100 – ${b.facts.health.reason}.`);
       const empty = a.targets.filter((b) => b.facts.counts.total === 0);
@@ -270,9 +261,7 @@ export function deterministicAnswer(a: AnswerInput): Answer {
     default:
       return {
         kind: 'limitation',
-        content: 'Na tuto otázku zatím neumím spolehlivě odpovědět z dat aplikace. Umím: stav projektu, termíny a úkoly po termínu, '
-          + 'co je potřeba dokončit tento týden, které projekty vyžadují pozornost, vytížení lidí, na co se dnes zaměřit, poslední poradu, '
-          + 'změny od včerejška a souhrn projektů. Dokumenty, e-maily ani přepisy porad neprocházím.',
+        content: HELP_TEXT,
         sources: [], projectIds: [],
       };
   }

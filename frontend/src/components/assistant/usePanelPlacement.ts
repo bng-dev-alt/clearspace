@@ -8,12 +8,13 @@ import { useCallback, useState } from 'react';
  * device (localStorage). Until the user picks one for the assistant, the position they chose for the task detail is used.
  * The width is only a preference: CSS clamps it to the viewport, so a stored width can never push the panel off a small screen.
  */
-export type Placement = 'left' | 'right' | 'focused';
+/** RUN 02: + 'expanded' (wide centred reading mode for long answers and briefings). */
+export type Placement = 'left' | 'right' | 'focused' | 'expanded';
 export const PLACEMENT_KEY = 'assistant_panel_mode';
 export const WIDTH_KEY = 'assistant_panel_width';
 export const MIN_WIDTH = 380;
 export const MAX_WIDTH = 960;
-const VALID: Placement[] = ['left', 'right', 'focused'];
+const VALID: Placement[] = ['left', 'right', 'focused', 'expanded'];
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked: the choice just lasts for this session */ } };
@@ -25,7 +26,7 @@ export function usePanelPlacement() {
     const own = read(PLACEMENT_KEY) as Placement | null;
     if (own && VALID.includes(own)) return own;
     const task = read('task_detail_mode') as Placement | null;
-    return task && VALID.includes(task) ? task : 'right';
+    return task && VALID.includes(task) && task !== 'expanded' ? task : 'right';
   });
   const [width, setWidthState] = useState<number | null>(() => {
     const raw = Number(read(WIDTH_KEY));

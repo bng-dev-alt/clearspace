@@ -55,6 +55,7 @@ start_tunnel() {
   echo "tunnel up; the gate refuses everything except signed meeting-audio object URLs"
 }
 scripts/make-synthetic-czech-audio.sh "$WORK/audio" || exit 1
+ffmpeg -loglevel error -y -i "$WORK/audio/synthetic-cs.mp3" -ar 48000 -ac 1 -c:a pcm_s16le "$WORK/audio/synthetic-cs.wav" || exit 1   # fake microphone (live test)
 
 if [ "${DRY_RUN:-}" = 1 ]; then
   unset CONFIRM_REAL_SONIOX_JOBS
@@ -79,7 +80,9 @@ else
   fi
   [ "${CONFIRM_REAL_SONIOX_JOBS:-}" = 1 ] || { echo "refusing: set CONFIRM_REAL_SONIOX_JOBS=1 to confirm ONE REAL Soniox job (or DRY_RUN=1)"; exit 2; }
   command -v cloudflared >/dev/null || { echo "cloudflared is required for the public signed-URL leg (brew install cloudflared)"; exit 2; }
-  printf 'Vlozte Soniox API klic (vstup je skryty) a stisknete Enter: '; IFS= read -rs KEY; echo
+  # RUN 03: an existing, owner-approved env file may supply the key (read into the process only, never copied or printed)
+  if [ -n "${SONIOX_ENV_FILE:-}" ]; then KEY=$(sed -n 's/^SONIOX_API_KEY=//p' "$SONIOX_ENV_FILE" | head -1 | tr -d '"\r')
+  else printf 'Vlozte Soniox API klic (vstup je skryty) a stisknete Enter: '; IFS= read -rs KEY; echo; fi
   [ -n "$KEY" ] || { echo "empty key, nothing done"; exit 1; }
   # REGION: never assumed. A FREE read-only call (GET /v1/files?limit=1, nothing is billed, nothing is created) decides which regional host accepts this key.
   # The key goes only to Soniox hosts, through curl's stdin config (never argv). SONIOX_REGION=<r> restricts the check to that one region.
@@ -99,6 +102,11 @@ set -m
          SONIOX_API_KEY="$KEY" SONIOX_REGION="$REGION" STT_SERVER_SECRET="$SECRET" \
          AI_ALLOW_ALL_AUTHENTICATED=1   # local throwaway stack only (the owner allowlist is a production concern; ignored on Vercel production)
   unset GEMINI_API_KEY GEMINI_BASE_URL GEMINI_MODEL   # NO Gemini at all: the AI routes answer 503, so nothing else can bill
+  # RUN 03: meeting analysis + live capture. Gemini only through the spending guard (GEMINI_GUARD_URL) or the loopback fake (dry run)
+  if [ -n "${GEMINI_GUARD_URL:-}" ]; then export GEMINI_BASE_URL="$GEMINI_GUARD_URL" GEMINI_MODEL=${GEMINI_MODEL_NAME:-gemini-3.6-flash}
+    if [ -n "${GEMINI_ENV_FILE:-}" ]; then export GEMINI_API_KEY=$(sed -n 's/^GEMINI_API_KEY=//p' "$GEMINI_ENV_FILE" | head -1 | tr -d '"\r'); else export GEMINI_API_KEY=fake-key; fi; fi
+  export MEETING_LIVE_ENABLED=1 NEXT_PUBLIC_ENABLE_MEETING_LIVE=1 MEETING_LIVE_SEGMENT_MIN=2 AI_DAILY_TOKEN_BUDGET_PER_USER=3000000
+  if [ "${DRY_RUN:-}" = 1 ]; then export SONIOX_RT_WS_URL_OVERRIDE="ws://127.0.0.1:$FAKE_PORT/transcribe-websocket"; fi
   if [ "${DRY_RUN:-}" = 1 ]; then export SONIOX_BASE_URL="$SBASE"; else unset SONIOX_BASE_URL; export STT_TEST_PUBLIC_STORAGE_ORIGIN="$SEAM_ORIGIN"; fi
   unset KEY
   exec ./node_modules/.bin/next dev -p "$PORT" -H 127.0.0.1 >"$WORK/next.log" 2>&1 ) &

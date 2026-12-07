@@ -5,6 +5,7 @@ import http from 'node:http';
 
 const port = Number(process.argv[2] || 55590);
 let calls = 0;
+const prompts = [];
 let last = { system: '', text: '' };
 let mode = 'ok'; // FP-06.07: switched by POST /__mode/<ok|fail|invalid|slow> (E2E only)
 
@@ -119,6 +120,27 @@ function assistant(text) {
     + `Doporučení: nejdřív projděte úkoly po termínu. Vymyšlený zdroj [task:neexistuje] se zahodí.`;
 }
 
+// RUN 02: cited JSON contract -- one supported line, one invented number and one foreign ref (both must be dropped), one next step.
+function assistantJson(text) {
+  const m = /<<<DATA:FACTS>>>\n([\s\S]*?)\n<<<END DATA:FACTS>>>/.exec(text);
+  let facts = { projects: [] };
+  try { facts = JSON.parse(m?.[1] ?? '{}'); } catch { /* keep empty */ }
+  const p = facts.projects?.[0];
+  if (!p) return JSON.stringify({ answer: [] });
+  const t = p.overdue?.[0] ?? p.blocked?.[0] ?? p.dueSoon?.[0];
+  if (mode === 'invalid') return JSON.stringify({ answer: [{ text: `${p.name} je hotový na 97 %.`, refs: [p.ref] }] });
+  return JSON.stringify({
+    answer: [
+      { text: `${p.name} má ${p.counts.overdue} úkolů po termínu.`, refs: [p.ref] },
+      ...(t ? [{ text: `Nejnaléhavější je ${t.title}.`, refs: [t.ref] }] : []),
+      { text: `${p.name} je hotový na 97 %.`, refs: [p.ref] },
+      { text: 'Projekt Atlas je ohrožený.', refs: ['project:neexistuje'] },
+    ],
+    nextSteps: t ? [{ text: `Projděte s řešitelem ${t.title}.`, refs: [t.ref] }] : [],
+    missing: ['Odhady pracnosti v datech nejsou.'],
+  });
+}
+
 // V1.2 FP-14: description cleanup -- returns the draft tidied; mode 'invalid' invents a deadline (the server must reject it)
 function cleanup(text) {
   const m = /<<<DATA:DRAFT>>>\n([\s\S]*?)\n<<<END DATA:DRAFT>>>/.exec(text);
@@ -137,6 +159,7 @@ http
   .createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/__stats') return reply(res, 200, { calls });
     if (req.method === 'GET' && req.url === '/__last') return reply(res, 200, last);
+    if (req.method === 'GET' && req.url === '/__prompts') return reply(res, 200, prompts);   // RUN 03: what the model received (security gate)
     // FP-06.07 (E2E only): next answers fail / are invalid / are slow, to prove a failed regeneration keeps the saved result
     const m = /^\/__mode\/(ok|fail|invalid|slow)$/.exec(req.url ?? '');
     if (req.method === 'POST' && m) { mode = m[1]; return reply(res, 200, { mode }); }
@@ -152,6 +175,7 @@ http
       const text = (payload.contents ?? []).flatMap((c) => c.parts ?? []).map((p) => p.text ?? '').join('\n');
       const system = (payload.systemInstruction?.parts ?? []).map((p) => p.text ?? '').join('\n');
       last = { system, text };
+      prompts.push(`${system}\n${text}`); if (prompts.length > 200) prompts.shift();
       let out;
       if (/analytik porad/.test(system)) out = meetingBrief(text);
       // R7: existující featury; PM záměrně vrací vlastní (halucinované) healthScore, které server musí přepsat vzorcem
@@ -161,7 +185,9 @@ http
       else if (/optimalizaci a vylepšování zadání/.test(system)) out = { details: 'Lepší popis', acceptanceCriteria: '1.', risks: '', missingInfo: '', checklist: [] };
       else if (/Project Brief/.test(system)) out = projectBrief(text);
       else out = null; // chat = prostý text
-      const answer = /asistent pracovního prostoru ClearSpace/.test(system) ? assistant(text)
+      const answer = /asistent týmového pracovního prostoru ClearSpace/.test(system) ? assistantJson(text)
+        : /Zařaďte otázku uživatele/.test(system) ? JSON.stringify({ intent: /rozpočet|budget/i.test(text) ? 'search' : /projekt|úkol|stav/i.test(text.split('Otázka:').pop() ?? '') ? 'status' : 'other' })
+        : /asistent pracovního prostoru ClearSpace/.test(system) ? assistant(text)
         : /redaktor zadání úkolů/.test(system) ? cleanup(text)
         : out === null ? chat(text) : JSON.stringify(out);
       reply(res, 200, {

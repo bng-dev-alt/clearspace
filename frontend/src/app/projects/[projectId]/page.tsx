@@ -437,6 +437,23 @@ export default function ProjectBoardPage() {
     setIsModalOpen(true);
   };
 
+  // RUN 02: the assistant's "Vytvořit úkol" opens THIS existing dialog prefilled (?newTask=&newTaskDetails=); the user confirms, the insert
+  // is the normal RLS-checked one. Viewers (read-only) never get the dialog.
+  const [prefill, setPrefill] = useState<{ title: string; details: string } | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined' || readOnly || !columns.length) return;
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get('newTask');
+    if (!t) return;
+    const details = sp.get('newTaskDetails') ?? '';
+    sp.delete('newTask'); sp.delete('newTaskDetails');
+    window.history.replaceState(null, '', window.location.pathname + (sp.toString() ? `?${sp}` : ''));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time deep link
+    setPrefill({ title: t.slice(0, 200), details: details.slice(0, 2000) });
+    setTargetColumnId(columns[0].id);
+    setIsModalOpen(true);
+  }, [readOnly, columns]);
+
   const handleOpenGeneralAddModal = useCallback(() => {
     if (readOnly) return;
     const toDoCol = columns[0]?.id || `${projectId}-column-1`;
@@ -862,11 +879,13 @@ export default function ProjectBoardPage() {
       {isModalOpen && (
         <AddCardModal
           isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleAddCardSubmit}
+          onClose={() => { setIsModalOpen(false); setPrefill(null); }}
+          onSubmit={(...a: Parameters<typeof handleAddCardSubmit>) => { setPrefill(null); handleAddCardSubmit(...a); }}
           columnName={getTargetColumnName()}
           availableTags={tags}
           teamMembers={teamMembers}
+          initialTitle={prefill?.title}
+          initialDetails={prefill?.details}
         />
       )}
 

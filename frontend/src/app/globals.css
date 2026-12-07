@@ -4332,6 +4332,13 @@ html[data-theme='dark'] .gc-chip { border-left-color: hsl(var(--gc-hue) 45% 62%)
 .as-mode-left { left: 0; border-right: 1px solid var(--text); animation: slideInFromLeft 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
 .as-mode-focused { --as-pad: 40px; top: 5vh; bottom: 5vh; left: 0; right: 0; margin-inline: auto; width: min(1040px, calc(100vw - 64px)); min-width: 0;
   border: 1px solid var(--text); border-radius: 4px; animation: zoomInFocused 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+/* RUN 02: expanded = wide centred reading mode (long briefings, drafts); minimized = hidden but mounted */
+.as-mode-expanded { --as-pad: 48px; top: 3vh; bottom: 3vh; left: 0; right: 0; margin-inline: auto; width: min(1280px, calc(100vw - 48px)); min-width: 0;
+  border: 1px solid var(--text); border-radius: 4px; animation: zoomInFocused 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+.as-mode-expanded .as-col { max-width: 960px; }
+.as-panel[hidden] { display: none; }
+.as-panel { container-type: inline-size; }
+@container (max-width: 560px) { .as-sub { display: none; } .as-head__sep { display: none; } .as-head { align-items: center; padding-top: 16px; padding-bottom: 14px; } }
 @media (min-width: 901px) { html[data-style="monograph"] body:has(.mg-rail) .as-mode-left { left: var(--mg-rail-w); } }
 @media (prefers-reduced-motion: reduce) { .as-panel { animation: none; } }
 
@@ -4454,9 +4461,36 @@ html[data-theme='dark'] .gc-chip { border-left-color: hsl(var(--gc-hue) 45% 62%)
 .as-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 6px var(--as-pad) 18px; background: var(--surface); }
 .as-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--text-muted); font-size: 0.75rem; text-decoration: underline; cursor: pointer; }
 .as-link:hover { color: var(--text); }
-@media (max-width: 1100px) { .as-panel { --as-pad: 24px; } .as-mode-focused { --as-pad: 24px; width: min(1040px, calc(100vw - 48px)); } }
+/* RUN 02 answer blocks: findings / next steps (sections), draft, actions, missing data, evidence quotes */
+.as-direct { display: flex; flex-direction: column; gap: 10px; }
+.as-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9375rem; line-height: 1.6; overflow-wrap: anywhere; }
+.as-list > li::marker { color: var(--text-muted); }
+.as-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 18px; border-top: 1px solid var(--border); }
+.as-sec--ai { border-top: 2px solid var(--mg-rule, var(--text)); }
+.as-sec--suggestions .as-list { font-size: 0.875rem; }
+.as-draft { display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--surface); border: 1px solid var(--border); }
+.as-draft__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.as-draft__subj { margin: 0; font-size: 0.875rem; }
+.as-draft__body { margin: 0; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 0.9375rem/1.6 var(--font-sans, inherit); color: var(--text); background: none; border: 0; }
+.as-chip-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--border); background: var(--bg-page); color: var(--text); font-size: 0.75rem; font-weight: 600; cursor: pointer; border-radius: var(--radius-button, 2px); }
+.as-chip-btn:hover { border-color: var(--text); }
+.as-chip-btn:focus-visible, .as-retry:focus-visible { outline: 2px solid var(--mg-focus, var(--accent)); outline-offset: 1px; }
+.as-actions { display: flex; flex-direction: column; gap: 8px; }
+.as-followups { display: flex; flex-wrap: wrap; gap: 8px; }
+.as-suggestion--sm { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 0.8125rem; }
+.as-missing { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px dashed var(--border); }
+.as-missing .as-list { font-size: 0.75rem; gap: 3px; color: var(--text-muted); }
+.as-quote { margin: 4px 0 4px 18px; padding-left: 10px; border-left: 2px solid var(--border); font-size: 0.75rem; line-height: 1.5; color: var(--text-secondary); font-style: italic; }
+.as-retry { margin-left: 10px; color: inherit; }
+.as-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; animation: as-pulse 1.1s ease-in-out infinite; }
+@keyframes as-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .as-dot { animation: none; opacity: 0.8; } }
+.mg-util[data-minimized] { position: relative; }
+.mg-util[data-minimized]::after { content: ''; position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+@media (max-width: 1100px) { .as-panel { --as-pad: 24px; } .as-mode-focused, .as-mode-expanded { --as-pad: 24px; width: min(1040px, calc(100vw - 48px)); } }
 @media (max-width: 767px) {
-  .as-panel, .as-mode-focused { --as-pad: 16px; top: 0; bottom: 0; left: 0; right: 0; margin: 0; width: 100vw; min-width: 0; height: 100dvh; border: 0; border-radius: 0; z-index: 130; animation: none; }
+  .as-panel, .as-mode-focused, .as-mode-expanded { --as-pad: 16px; top: 0; bottom: 0; left: 0; right: 0; margin: 0; width: 100vw; min-width: 0; height: 100dvh; border: 0; border-radius: 0; z-index: 130; animation: none; }
   .as-pos, .as-head__sep, .as-resize { display: none; }
   .as-head { padding: 16px var(--as-pad) 12px; }
   .as-body { padding-top: 20px; }
@@ -4493,10 +4527,11 @@ html[data-theme='dark'] .gc-chip { border-left-color: hsl(var(--gc-hue) 45% 62%)
 .res-body[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .res-chevron { transition: none; } }
 
-/* Public demo visitor: AI is not available to the demo account -> hide its entry points (no "Forbidden" errors). */
-html[data-demo] :is(button, a):has(.lucide-sparkles),
+/* Public demo visitor: AI is not available to the demo account -> hide its entry points (no "Forbidden" errors).
+   RUN 02 (D2): the assistant itself stays visible -- in the demo it answers deterministically + with prepared showcases (server-enforced). */
+html[data-demo] :is(button, a):has(.lucide-sparkles):not([data-testid="util-assistant"]):not([data-testid="bottom-assistant"]),
 html[data-demo] [data-testid^="drawer-describe-ai"],
-html[data-demo] [data-testid="bottom-assistant"] { display: none !important; }
+html[data-demo] :is([data-testid="classic-new-project-cta"], [data-testid="ai-generate-project-cta"]) { display: none !important; }
 
 /* ============================================================
    RUN 15 -- 01 PŘEHLED (Command Center), components/overview/OverviewPage.tsx. Tokens only (Monograph Original / Flow, light / dark):

@@ -1,0 +1,81 @@
+/* RUN 02 sign-in. Tokens only (Monograph + the public Flow palette set by the theme head script); no !important, no inline styles.
+   Identity panel = ink (--accent: near-black in Light, near-white in Dark, so it inverts with the mode instead of a fixed brand colour). */
+.lg { display: grid; min-height: 100dvh; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); background: var(--bg-page); color: var(--text); font-family: var(--font-sans, system-ui, sans-serif); }
+
+.lg-id { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: clamp(24px, 3.4vw, 48px); background: var(--accent); color: var(--text-on-accent); overflow: hidden; }
+.lg-id__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.lg-word { font: 700 1.5rem/1 var(--font-sans, inherit); letter-spacing: -0.03em; }
+.lg-word > span { color: var(--mg-olive, var(--accent-text)); }
+.lg-kicker, .lg-eyebrow, .lg-label, .lg-strip__n, .lg-foot, .lg-or span { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.lg-id__main { display: grid; gap: 22px; }
+.lg-h1 { margin: 0; max-width: 11ch; font: 700 clamp(3.25rem, 7vw, 8.5rem)/0.9 var(--font-display, inherit); letter-spacing: -0.015em; text-transform: uppercase; text-wrap: balance; }
+.lg-lead { margin: 0; max-width: 34rem; font-size: clamp(1rem, 1.15vw, 1.125rem); line-height: 1.55; opacity: 0.86; }
+
+/* the strip: the app's own rail numbers (02-05). Its rules draw in once on load -- the page's one motion moment. */
+.lg-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lg-strip__item { position: relative; display: grid; gap: 6px; padding: 14px 14px 0 0; }
+.lg-strip__item + .lg-strip__item { padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--text-on-accent) 22%, transparent); }
+.lg-strip__item::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: color-mix(in srgb, var(--text-on-accent) 50%, transparent);
+  transform-origin: left; animation: lg-rule 700ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(380ms + var(--i, 0) * 90ms); }
+.lg-strip__n { opacity: 0.7; }
+.lg-strip__label { font: 600 clamp(1.25rem, 1.7vw, 1.625rem)/1 var(--font-display, inherit); letter-spacing: 0.02em; text-transform: uppercase; }
+.lg-strip__note { font-size: 0.8125rem; line-height: 1.4; opacity: 0.72; }
+
+.lg-side { display: flex; flex-direction: column; min-width: 0; }
+.lg-form-wrap { flex: 1; width: 100%; max-width: 480px; margin-inline: auto; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding: 40px clamp(16px, 4vw, 32px); }
+.lg-form { display: flex; flex-direction: column; gap: 18px; }
+.lg-form__head { display: grid; gap: 10px; padding-top: 12px; border-top: 2px solid var(--mg-rule, var(--text)); }
+.lg-eyebrow { color: var(--text-muted); }
+.lg-h2 { margin: 0; font: 700 clamp(2.1rem, 3.2vw, 2.75rem)/0.95 var(--font-display, inherit); letter-spacing: -0.01em; text-transform: uppercase; color: var(--text); }
+.lg-sub { margin: 0; font-size: 0.875rem; color: var(--text-secondary); }
+.lg-field { display: grid; gap: 6px; }
+.lg-label { color: var(--text-muted); }
+.lg-input { position: relative; display: block; }
+.lg-input > svg { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.lg-input > input { width: 100%; min-height: 44px; padding-left: 38px; font-size: var(--auth-input-font, 1rem); }
+.lg-submit { min-height: 44px; gap: 8px; }
+.lg-error { margin: 0; padding: 8px 12px; border-left: 3px solid var(--danger); background: var(--danger-soft); color: var(--danger); font-size: 0.875rem; }
+.lg-demo { display: grid; gap: 12px; }
+.lg-demo .cs-btn { min-height: 44px; }
+.lg-or { display: flex; align-items: center; gap: 12px; color: var(--text-muted); }
+.lg-or::before, .lg-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.lg-hint { margin: 0; text-align: center; font-size: 0.8125rem; color: var(--text-secondary); }
+.lg-hint a { color: var(--accent-text, var(--text)); font-weight: 600; }
+.lg-oauth { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.lg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px clamp(16px, 4vw, 32px); border-top: 1px solid var(--border); color: var(--text-muted); }
+.lg-foot__link { display: inline-flex; align-items: center; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.lg-foot__link:hover { color: var(--text); }
+.lg-modes { display: inline-flex; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--border); border-radius: 2px; }
+.lg-mode { display: inline-grid; place-items: center; width: 32px; height: 28px; border: 0; border-radius: 2px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.lg-mode:hover { color: var(--text); }
+.lg-mode[aria-checked='true'] { background: var(--surface-2); color: var(--text); }
+.lg :is(.lg-mode, .lg-foot__link, .lg-hint a):focus-visible { outline: 2px solid var(--mg-focus, var(--accent-text)); outline-offset: 2px; }
+
+/* load sequence: identity first, then the form; reduced motion = everything simply present */
+@keyframes lg-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lg-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lg-in { animation: lg-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lg-in-1 { animation-delay: 80ms; }
+.lg-in-2 { animation-delay: 180ms; }
+.lg-in-3 { animation-delay: 220ms; }
+.lg :is(button, a, input) { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .lg-in, .lg-strip__item::before { animation: none; }
+  .lg :is(button, a, input) { transition: none; }
+}
+
+/* tablet: the panel becomes a compact header band; phone: wordmark + headline only (the strip is a desktop map, like MicroCRM) */
+@media (max-width: 1023px) {
+  .lg { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .lg-id { gap: 24px; padding: 24px clamp(16px, 4vw, 32px) 28px; }
+  .lg-h1 { font-size: clamp(2.5rem, 9vw, 4.5rem); max-width: none; }
+  .lg-strip { display: none; }
+  .lg-form-wrap { justify-content: flex-start; padding-top: 32px; }
+}
+@media (max-width: 600px) {
+  .lg-lead { display: none; }
+  .lg-id { gap: 16px; }
+  .lg-foot { gap: 8px 16px; }
+  .lg-modes { margin-left: 0; }
+}

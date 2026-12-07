@@ -51,7 +51,11 @@ async function loginUi(page: Page, email: string) {
   await page.getByRole('button', { name: 'Přihlásit se' }).click();
   await expect(page).toHaveURL(/\/$/);
 }
+// the rail button on desktop, the bottom-bar button at <= 900 px (tablet / phone layout)
+const assistantButton = (page: Page) => page.locator('[data-testid="util-assistant"], [data-testid="bottom-assistant"]').filter({ visible: true }).first();
 async function send(page: Page, q: string) {
+  // the panel restores the stored conversation asynchronously: count only after that load finished
+  await expect(page.getByTestId('assistant-messages')).toHaveAttribute('data-history-ready', 'true');
   const n = await page.getByTestId('assistant-answer').count();
   await page.getByTestId('assistant-input').fill(q);
   await page.getByTestId('assistant-send').click();
@@ -112,7 +116,7 @@ test('ordinary and unsupported questions keep the plain text answer (no forced d
 test('panel position: left / centred / right, remembered across a reload, resizable, phone layout', async ({ page }) => {
   await loginUi(page, A.email);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByTestId('util-assistant').click();
+  await assistantButton(page).click();
   const panel = page.getByTestId('assistant-panel');
   await expect(panel).toBeVisible();
   // the panel slides / zooms in for 0.26 s: measure only after the animation has settled
@@ -157,7 +161,7 @@ test('panel position: left / centred / right, remembered across a reload, resiza
 
 test('structured answer in the panel: briefing, expandable lists, working links, sources, persistence', async ({ page, request }) => {
   await loginUi(page, A.email);
-  await page.getByTestId('util-assistant').click();
+  await assistantButton(page).click();
   await page.getByTestId('assistant-pos-focused').click();
   await page.getByTestId('assistant-scope').selectOption(P1);
   await send(page, 'Hoří nám někde nějaké termíny?');
@@ -193,7 +197,7 @@ test('structured answer in the panel: briefing, expandable lists, working links,
 
 test('keyboard and accessibility: position buttons, separator, sections, Escape', async ({ page }) => {
   await loginUi(page, A.email);
-  await page.getByTestId('util-assistant').click();
+  await assistantButton(page).click();
   await expect(page.getByTestId('assistant-input')).toBeFocused();                       // opens on the input, as before
   const pos = page.getByTestId('assistant-pos-left');
   await pos.focus();
@@ -219,7 +223,7 @@ test('AI unavailable: the computed answer and its structure are still shown, wit
     expect(r.answer.content).toContain('AI interpretace teď není k dispozici');
     expect(r.answer.structured?.v).toBe(1);
     await loginUi(page, A.email);
-    await page.getByTestId('util-assistant').click();
+    await assistantButton(page).click();
     await expect(page.getByTestId('assistant-answer').last()).toContainText('Spočítáno z dat aplikace');
     await expect(page.getByTestId('assistant-ai-note')).toContainText('AI interpretace teď není k dispozici');   // the notice is visible, not lost
   } finally { await mode(request, 'ok'); }
@@ -228,7 +232,7 @@ test('AI unavailable: the computed answer and its structure are still shown, wit
 test('dark theme: the panel and the briefing are rendered with the dark tokens', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('clearspace-theme', 'dark'));
   await loginUi(page, A.email);
-  await page.getByTestId('util-assistant').click();
+  await assistantButton(page).click();
   const bg = await page.getByTestId('assistant-panel').evaluate((e) => getComputedStyle(e).backgroundColor);
   const [r, g, b] = bg.match(/\d+/g)!.map(Number);
   expect(r + g + b).toBeLessThan(150);

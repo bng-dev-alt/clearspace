@@ -528,3 +528,12 @@ export const projectBriefSchema = {
   },
   required: ['summary', 'health_narrative', 'risks', 'blockers', 'next_actions', 'open_questions'],
 };
+
+// RUN 02 assistant JSON contract (validated line by line in lib/assistant/validate.ts)
+const citedLine = { type: 'OBJECT', properties: { text: { type: 'STRING' }, refs: { type: 'ARRAY', items: { type: 'STRING' } }, quote: { type: 'STRING' } }, required: ['text', 'refs'] };
+export const assistantAnswerSchema = {
+  type: 'OBJECT',
+  properties: { answer: { type: 'ARRAY', items: citedLine }, nextSteps: { type: 'ARRAY', items: citedLine }, missing: { type: 'ARRAY', items: { type: 'STRING' } } },
+  required: ['answer'],
+};
+export const assistantRouteSchema = { type: 'OBJECT', properties: { intent: { type: 'STRING' } }, required: ['intent'] };

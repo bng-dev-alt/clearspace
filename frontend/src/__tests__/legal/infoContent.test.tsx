@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import AboutContent from '../../components/legal/AboutContent';
 import PrivacyContent from '../../components/legal/PrivacyContent';
 import PortfolioContent from '../../components/legal/PortfolioContent';
@@ -35,18 +35,32 @@ describe('V1.2 FP-16: one content, two shells', () => {
     render(<PrivacyContent variant="public" />);
     const t = screen.getByTestId('privacy-ai').textContent ?? '';
     for (const must of ['jen účty, kterým je AI na serveru výslovně povolená', 'nic v nich nevytváří, nemění ani nemaže',
-      'nejvýše čtyři předchozí zprávy', 'Neposílá popisy úkolů, komentáře, přílohy, soubory, e-maily ani přepisy porad', 'nejvýše 90 dní',
+      'nejvýše čtyři předchozí zprávy', 'Neposílá přepisy porad, přílohy, obsah souborů ani e-maily', 'nejvýše 90 dní',
+      // RUN 02 (D3): the bounded extra context is disclosed exactly as implemented, plus the router step and the demo
+      'krátké úryvky popisů úkolů a komentářů', 'závěry porad (rozhodnutí, úkoly, rizika, otevřené otázky)', 'ke krátkému zařazení do kategorie',
+      'bez volání AI; dotazy ani odpovědi se neukládají',
       '400 posledních zpráv', 'kdykoli smazat', 'přestane zobrazovat', 'jen rozepsaný popis a název úkolu', 'neukládá', 'bez textu otázky a odpovědi']) {
       expect(t, must).toContain(must);
     }
-    expect(t).not.toContain('shrnutí poslední porady');                 // meeting summaries reach the model only with MEETING_PI_ENABLED
+    expect(t).not.toContain('uložené AI shrnutí porady');               // meeting summaries reach the model only with MEETING_PI_ENABLED
     expect(document.body.textContent).toContain('Konverzace s AI asistentem nejvýše 90 dní');
+  });
+
+  it('the Soniox processing region follows the server configuration and never claims EU-only processing (RUN 03)', () => {
+    render(<PrivacyContent variant="public" />);
+    expect(screen.getByTestId('privacy-soniox-region').textContent).toContain('v datovém centru v USA');
+    cleanup();
+    vi.stubEnv('SONIOX_REGION', 'eu');
+    render(<PrivacyContent variant="public" />);
+    const t = screen.getByTestId('privacy-soniox-region').textContent ?? '';
+    expect(t).toContain('v datovém centru v EU');
+    expect(t).toContain('netvrdí zpracování výhradně v EU');
   });
 
   it('meeting summaries are disclosed exactly when the server sends them', () => {
     vi.stubEnv('MEETING_PI_ENABLED', '1');
     render(<PrivacyContent variant="public" />);
-    expect(screen.getByTestId('privacy-ai').textContent).toContain('uložené AI shrnutí poslední porady');
+    expect(screen.getByTestId('privacy-ai').textContent).toContain('uložené AI shrnutí porady');
   });
 
   it('about describes V1.2 and the case study marks the assistant as simulation-verified only', () => {

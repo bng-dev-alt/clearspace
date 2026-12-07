@@ -45,26 +45,42 @@ describe('AI/STT route inventory', () => {
     expect(body).not.toMatch(/reserve\(|feature\.run\(|ai_reserve/);
   });
 
-  it('V1.2 assistant route: gate ON, ledger reserve before the provider, read-only (no table writes, no tools)', () => {
+  it('assistant route: every non-pilot, non-demo caller is refused before any data access; ledger before every provider call; read-only', () => {
     const src = readFileSync(join(API, 'intelligence/assistant/route.ts'), 'utf8');
-    expect(src).toContain('auth = await authenticate(req);');
-    expect(src).not.toContain('gate: false');
-    expect(src.indexOf('await authenticate(req)')).toBeLessThan(src.indexOf('listAccessibleProjects(auth.db)'));
-    expect(src.indexOf('pending = await reserve(')).toBeLessThan(src.indexOf('aiService.executeAssistant('));
+    // RUN 02 (D2): the gate is evaluated in the route because the public demo visitor passes it in a restricted mode (deterministic only)
+    expect(src).toContain('auth = await authenticate(req, { gate: false, allowDemo: true });');   // RUN 02: one of the two routes the demo may reach
+    const refuse = src.indexOf("if (!demo && !auth.tier) throw new AiGatewayError('ai_owner_only'");
+    expect(refuse).toBeGreaterThan(src.indexOf('const demo = isDemoVisitor(auth.user);'));
+    expect(refuse).toBeLessThan(src.indexOf('listAccessibleProjects('));
+    expect(refuse).toBeLessThan(src.indexOf('const db = auth.db'));
+    // the demo never reaches the model, the ledger or persistence
+    expect(src).toContain('const useModel = !demo && modelConfigured();');
+    expect(src).toContain('if (demo) return respond({ conversationId, intent, demo, persisted: false');
+    expect(src.indexOf('if (demo) return respond(')).toBeLessThan(src.indexOf("rpc('persist_assistant_turn'"));
+    expect(src.indexOf('pending = await reserve(')).toBeLessThan(src.indexOf('aiService.executeAssistantJson('));
+    expect(src.indexOf('const rid = await reserve(')).toBeLessThan(src.indexOf('aiService.executeAssistantRoute('));
     // the only write is the caller's private conversation through the server-secret RPC
     expect(src).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     expect([...src.matchAll(/\.rpc\('([a-z_]+)'/g)].map((m) => m[1])).toEqual(['persist_assistant_turn']);
-    for (const f of ['core.ts', 'data.ts', 'model.ts']) {
+    for (const f of ['core.ts', 'data.ts', 'model.ts', 'answers.ts', 'intents.ts', 'extras.ts', 'validate.ts', 'showcase.ts', 'briefing.ts', 'demo.ts']) {
       const lib = readFileSync(join(__dirname, '../../lib/assistant', f), 'utf8');
-      expect(lib, f).not.toMatch(/\.(insert|update|upsert|delete|rpc)\(/);
-      expect(lib, f).not.toMatch(/functionDeclarations|toolConfig|\btools\s*:/);
+      expect(lib, f).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+      // reads only; the single RPC is the read-only STABLE permission check used to hide task actions from viewers
+      expect([...lib.matchAll(/\.rpc\('([a-z_]+)'/g)].map((m) => m[1]), f).toEqual(f === 'data.ts' ? ['can_edit_project'] : []);
+      expect(lib, f).not.toMatch(/functionDeclarations|toolConfig|\btools\s*:|service_role|SERVICE_ROLE/);
     }
   });
 
   it('access route uses authenticate with the gate off and nothing else', () => {
     const src = readFileSync(join(API, 'intelligence/access/route.ts'), 'utf8');
-    expect(src).toContain('authenticate(req, { gate: false })');
+    expect(src).toContain('authenticate(req, { gate: false, allowDemo: true })');
     expect(src).not.toMatch(/runAi|runStt|fetch\(/);
+  });
+
+  it('RUN 02 security: only the assistant and the access question opt the demo account in; every other route refuses it', () => {
+    const optIn = readdirSync(API, { recursive: true }).map(String).filter((f) => f.endsWith('route.ts'))
+      .filter((f) => readFileSync(join(API, f), 'utf8').includes('allowDemo: true')).map((f) => f.replace(/\\/g, '/')).sort();
+    expect(optIn).toEqual(['intelligence/access/route.ts', 'intelligence/assistant/route.ts']);
   });
 
   it('live route: authenticate with the gate ON, pilot + STT permission checked before the provider client is created', () => {

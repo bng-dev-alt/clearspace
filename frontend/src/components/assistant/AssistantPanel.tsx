@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Sparkles, X, Plus, Trash2, Send, History, AlignLeft, AlignRight, Maximize2 } from 'lucide-react';
+import { Sparkles, X, Plus, Trash2, Send, History, AlignLeft, AlignRight, Maximize2, Minus, Expand, RotateCcw } from 'lucide-react';
 import { useConfirm } from '../ui/useConfirm';
 import { kanbanService, type Project } from '../../services/kanbanService';
 import {
@@ -11,28 +11,34 @@ import {
 } from '../../services/assistantService';
 import { AssistantAnswer } from './AssistantAnswer';
 import { clampWidth, MAX_WIDTH, MIN_WIDTH, usePanelPlacement, type Placement } from './usePanelPlacement';
+import type { Focus } from '../../lib/assistant/extras';
 
 /**
  * V1.2 FP-11 global assistant panel (read-only). Opening it, restoring history, switching project scope or navigating never calls the model:
  * only "Odeslat" (or a suggested question) asks the server, one question at a time.
  */
 const SUGGESTIONS = [
+  'Co bych měl dnes prioritně řešit?',
   'Hoří nám někde nějaké termíny?',
   'Které projekty vyžadují pozornost?',
-  'Co musíme dokončit tento týden?',
-  'Kdo má nejvíce otevřených úkolů?',
-  'Na co bych se měl dnes soustředit?',
-  'Co se od včerejška změnilo?',
-  'Připrav mi souhrn aktivních projektů.',
+  'Co jsme si domluvili na poslední poradě?',
+  'Připrav mě na nejbližší poradu.',
+  'Co blokuje dokončení projektů?',
+  'Na čem pracuje můj tým?',
+  'Co se změnilo od poslední porady?',
 ];
 const PLACEMENTS: { id: Placement; label: string; Icon: typeof AlignLeft }[] = [
   { id: 'left', label: 'Vlevo', Icon: AlignLeft },
   { id: 'focused', label: 'Uprostřed', Icon: Maximize2 },
+  { id: 'expanded', label: 'Rozbalit na šířku', Icon: Expand },
   { id: 'right', label: 'Vpravo', Icon: AlignRight },
 ];
 
-export default function AssistantPanel({ onClose, currentProjectId, showAiTools, initialDraft }: {
+export default function AssistantPanel({ onClose, onMinimize, hidden, currentProjectId, showAiTools, initialDraft }: {
   onClose: () => void;
+  /** RUN 02: hide the panel but keep it mounted (conversation, draft and scroll stay); Alt+J brings it back. */
+  onMinimize?: () => void;
+  hidden?: boolean;
   /** The project page you are on (offered as "Aktuální projekt"). */
   currentProjectId: string | null;
   /** owner/admin: links to the existing AI Studio and AI history pages. */
@@ -41,6 +47,11 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
   initialDraft?: string;
 }) {
   const [allowed, setAllowed] = useState<boolean | null>(() => (assistantService.available ? null : false));
+  // RUN 02: public demo = deterministic answers + prepared showcases; nothing is stored, so the conversation lives only in this panel
+  const [demo, setDemo] = useState(false);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [historyReady, setHistoryReady] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
@@ -67,6 +78,8 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
       setHistoryError(null);
     } catch (e) {
       setHistoryError(e instanceof AssistantError ? e.message : 'Historii se nepodařilo načíst.');
+    } finally {
+      setHistoryReady(true);
     }
   }, []);
 
@@ -74,8 +87,9 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
   useEffect(() => {
     let alive = true;
     if (!assistantService.available) return;
-    assistantService.access().then((ok) => { if (alive) setAllowed(ok); });
+    assistantService.access().then((a) => { if (alive) { setAllowed(a.allowed); setDemo(a.demo); } });
     kanbanService.fetchProjects().then((p) => { if (alive) setProjects(p); }).catch(() => undefined);
+    // in parallel, as before (no wait for the access check): the demo account never has stored rows (the server never persists them)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- async history load; state is set after the request
     void reload(null);
     inputRef.current?.focus();
@@ -118,18 +132,23 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
     if (!message || pending) return; // one question at a time (the server also limits per minute)
     setPending(message);
     setError(null);
+    setFailed(null);
     try {
-      const r = await assistantService.ask({ message, conversationId, projectId: projectIdForScope });
+      const lastFocus = focus ?? [...messages].reverse().find((m) => m.role === 'assistant' && m.extras?.focus)?.extras?.focus ?? null;
+      const r = await assistantService.ask({ message, conversationId, projectId: projectIdForScope, focus: lastFocus });
       const now = new Date().toISOString();
       setConversationId(r.conversationId);
+      setFocus(r.answer.extras?.focus ?? null);
       setMessages((prev) => [...prev,
         { id: `q-${now}`, conversationId: r.conversationId, role: 'user', kind: 'question', content: message, sources: [], createdAt: now },
-        { id: `a-${now}`, conversationId: r.conversationId, role: 'assistant', kind: r.answer.kind, content: r.answer.content, sources: r.answer.sources, structured: r.answer.structured ?? null, createdAt: now }]);
+        { id: `a-${now}`, conversationId: r.conversationId, role: 'assistant', kind: r.answer.kind, content: r.answer.content, sources: r.answer.sources, structured: r.answer.structured ?? null, extras: r.answer.extras ?? null, createdAt: now }]);
       setDraft((d) => (d.trim() === message ? '' : d));
-      if (!r.persisted) setError('Odpověď se nepodařilo uložit do historie; zůstane jen do zavření panelu.');
+      if (r.demo) { /* demo answers are never stored: nothing to report */ }
+      else if (!r.persisted) setError('Odpověď se nepodařilo uložit do historie; zůstane jen do zavření panelu.');
       else setConversations((cs) => (cs.some((c) => c.id === r.conversationId) ? cs : [{ id: r.conversationId, title: message.slice(0, 80), lastAt: now }, ...cs]));
     } catch (e) {
       setError(e instanceof AssistantError ? e.message : 'Asistent teď neodpověděl. Zkuste to prosím znovu.');
+      setFailed(message);
       setDraft((d) => d || message); // the question is never lost
     } finally {
       setPending(null);
@@ -137,8 +156,8 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
     }
   };
 
-  const newConversation = () => { setConversationId(null); setMessages([]); setError(null); inputRef.current?.focus(); };
-  const openConversation = (id: string) => { if (id) void reload(id); };
+  const newConversation = () => { setConversationId(null); setMessages([]); setError(null); setFailed(null); setFocus(null); inputRef.current?.focus(); };
+  const openConversation = (id: string) => { if (id) { setFocus(null); void reload(id); } };
   const clearConversation = async () => {
     if (!conversationId) return;
     const ok = await confirm({ title: 'Smazat konverzaci', message: 'Konverzace se trvale smaže z vaší historie. Na data projektů to nemá vliv.', confirmLabel: 'Smazat konverzaci', danger: true });
@@ -156,10 +175,10 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
 
   return (
     <aside ref={panelRef} className={`as-panel as-mode-${placement}`} role="dialog" aria-modal="false" aria-labelledby="as-title" onKeyDown={onKeyDown}
-      style={width && placement !== 'focused' ? ({ '--as-w': `${width}px` } as React.CSSProperties) : undefined}
-      data-testid="assistant-panel" data-placement={placement}>
+      style={width && (placement === 'left' || placement === 'right') ? ({ '--as-w': `${width}px` } as React.CSSProperties) : undefined}
+      hidden={hidden} data-testid="assistant-panel" data-placement={placement} data-demo={demo ? 'true' : undefined}>
       {confirmDialog}
-      {placement !== 'focused' && (
+      {(placement === 'left' || placement === 'right') && (
         <div className={`as-resize as-resize--${side}`} role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Šířka panelu asistenta (šipky vlevo a vpravo, dvojklik = výchozí)"
           aria-valuemin={MIN_WIDTH} aria-valuemax={MAX_WIDTH} aria-valuenow={width ? Math.round(width) : undefined} data-testid="assistant-resize"
           onPointerDown={(e) => { dragging.current = true; moved.current = false; e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); }}
@@ -171,7 +190,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
       <header className="as-head">
         <div>
           <h2 id="as-title" className="as-title"><Sparkles size={15} aria-hidden="true" /> AI asistent</h2>
-          <p className="as-sub">Jen čtení · odpovídá z projektů, ke kterým máte přístup</p>
+          <p className="as-sub">{demo ? 'Demo · ukázková data, bez AI a bez ukládání' : 'Jen čtení · odpovídá z projektů, ke kterým máte přístup'}</p>
         </div>
         <div className="as-head__actions">
           <div className="pi-mode-switch as-pos" role="group" aria-label="Umístění asistenta" data-testid="assistant-position">
@@ -184,6 +203,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
           </div>
           <span className="as-head__sep" aria-hidden="true" />
           <button type="button" className="as-icon-btn" onClick={newConversation} title="Nová konverzace" aria-label="Nová konverzace" data-testid="assistant-new"><Plus size={16} /></button>
+          {onMinimize && <button type="button" className="as-icon-btn" onClick={onMinimize} title="Minimalizovat (Alt+J)" aria-label="Minimalizovat asistenta" aria-keyshortcuts="Alt+J" data-testid="assistant-minimize"><Minus size={16} /></button>}
           <button type="button" className="as-icon-btn as-icon-btn--close" onClick={onClose} title="Zavřít (Esc)" aria-label="Zavřít asistenta" data-testid="assistant-close"><X size={16} /></button>
         </div>
       </header>
@@ -204,7 +224,7 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
                 {scopeOptions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
-            {conversations.length > 0 && (
+            {!demo && conversations.length > 0 && (
               <label className="pl-select as-history">
                 <span><History size={11} aria-hidden="true" /> Historie</span>
                 <select className="cs-input" value={conversationId ?? ''} onChange={(e) => openConversation(e.target.value)} data-testid="assistant-history">
@@ -215,12 +235,13 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
             )}
           </div>
 
-          <div className="as-body" ref={listRef} aria-live="polite" data-testid="assistant-messages">
+          <div className="as-body" ref={listRef} aria-live="polite" aria-busy={Boolean(pending)} data-history-ready={historyReady ? 'true' : undefined} data-testid="assistant-messages">
             <div className="as-col">
             {historyError && <p className="as-error" role="alert">{historyError}</p>}
+            {demo && <p className="as-note" role="note" data-testid="assistant-demo-note">Ukázkový režim: odpovědi se počítají z ukázkových dat dema, bez volání AI. Konverzace se nikam neukládá a zmizí po zavření panelu.</p>}
             {empty && (
               <div className="as-empty">
-                <p>Zeptejte se na stav projektů, termíny, vytížení nebo poslední porady. Odpovědi vycházejí z dat aplikace a mají odkazy na zdroje. Asistent nic nemění.</p>
+                <p>Zeptejte se česky nebo anglicky na priority, termíny, projekty, tým nebo porady. Odpovědi vycházejí z dat aplikace a u každého údaje je odkaz na zdroj. Asistent nic nemění ani neodesílá.</p>
                 <div className="as-suggestions" role="group" aria-label="Navržené otázky">
                   {SUGGESTIONS.map((s) => (
                     <button key={s} type="button" className="as-suggestion" onClick={() => void send(s)} disabled={Boolean(pending) || allowed === null} data-testid="assistant-suggestion">{s}</button>
@@ -230,17 +251,21 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
             )}
             {messages.map((m) => (m.role === 'user'
               ? <div key={m.id} className="as-msg as-msg--user" data-testid="assistant-question"><p>{m.content}</p></div>
-              : <AssistantAnswer key={m.id} m={m} />))}
+              : <AssistantAnswer key={m.id} m={m} onAsk={(q) => void send(q)} busy={Boolean(pending)} />))}
             {pending && (
               <>
                 <div className="as-msg as-msg--user"><p>{pending}</p></div>
-                <div className="as-answer as-loading" role="status" data-testid="assistant-loading">Hledám v datech projektů…</div>
+                <div className="as-answer as-loading" role="status" data-testid="assistant-loading"><span className="as-dot" aria-hidden="true" /> Hledám v datech projektů…</div>
               </>
             )}
             </div>
           </div>
 
-          {error && <p className="as-error" role="alert" data-testid="assistant-error">{error}</p>}
+          {error && (
+            <p className="as-error" role="alert" data-testid="assistant-error">{error}
+              {failed && <button type="button" className="as-link as-retry" onClick={() => void send(failed)} data-testid="assistant-retry"><RotateCcw size={12} aria-hidden="true" /> Zkusit znovu</button>}
+            </p>
+          )}
           <form className="as-input" onSubmit={(e) => { e.preventDefault(); void send(draft); }}>
             <div className="as-col as-input__row">
             <label htmlFor="as-q" className="sr-only">Otázka pro asistenta</label>
@@ -254,9 +279,9 @@ export default function AssistantPanel({ onClose, currentProjectId, showAiTools,
             </div>
           </form>
           <footer className="as-foot">
-            {conversationId && <button type="button" className="as-link" onClick={clearConversation} data-testid="assistant-delete"><Trash2 size={12} aria-hidden="true" /> Smazat konverzaci</button>}
-            {conversations.length > 0 && <button type="button" className="as-link" onClick={clearAll} data-testid="assistant-delete-all">Smazat historii</button>}
-            {showAiTools && <><Link href="/ai-control-center" className="as-link">AI Studio</Link><Link href="/ai-history" className="as-link">Historie AI</Link></>}
+            {!demo && conversationId && <button type="button" className="as-link" onClick={clearConversation} data-testid="assistant-delete"><Trash2 size={12} aria-hidden="true" /> Smazat konverzaci</button>}
+            {!demo && conversations.length > 0 && <button type="button" className="as-link" onClick={clearAll} data-testid="assistant-delete-all">Smazat historii</button>}
+            {showAiTools && !demo && <><Link href="/ai-control-center" className="as-link">AI Studio</Link><Link href="/ai-history" className="as-link">Historie AI</Link></>}
           </footer>
         </>
       )}

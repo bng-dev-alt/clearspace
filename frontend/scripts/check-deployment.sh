@@ -200,5 +200,17 @@ for l in sys.stdin:
     try: print(json.loads(base64.urlsafe_b64decode(p)).get('role'))
     except Exception: print('undecodable')" | sort -u | tr '\n' ' ')
 case "$roles" in ""|"anon ") ok "JWT roles in bundle: ${roles:-none}";; *) bad "JWT roles in bundle: $roles";; esac
+# RUN 03 (EXPECT_DEMO_GUARD=1: migrations 2500 + 2600 applied, a build with the demo protections): the demo-only RPCs refuse the public
+# key (server secret + registered demo identity required); GET on the demo entry is 405; EXPECT_DEMO_ENTRY=closed (demo banned / off) -> 503.
+if [ "${EXPECT_DEMO_GUARD:-0}" = 1 ]; then
+  ANONK=$(grep -oE 'eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}' "$BUNDLE" | head -1)
+  for fn in refresh_demo_dates register_demo_account is_demo_account; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$EXPECT_REF.supabase.co/rest/v1/rpc/$fn" -H "apikey: $ANONK" -H "Authorization: Bearer $ANONK" \
+      -H 'Content-Type: application/json' -d "$([ $fn = is_demo_account ] && echo '{}' || echo '{"p_server_secret":"wrong-secret-wrong-secret-wrong-secret!"}')")
+    case "$code" in 401|403|404) ok "anonymous rpc/$fn -> $code";; *) bad "anonymous rpc/$fn -> $code (expected 401/403/404)";; esac
+  done
+  code=$(status GET /api/demo/enter); [ "$code" = 405 ] && ok "GET /api/demo/enter -> 405" || bad "GET /api/demo/enter -> $code (expected 405)"
+  if [ "${EXPECT_DEMO_ENTRY:-}" = closed ]; then code=$(status POST /api/demo/enter); [ "$code" = 503 ] && ok "POST /api/demo/enter -> 503 (demo closed)" || bad "POST /api/demo/enter -> $code (expected 503 while the demo is closed)"; fi
+fi
 [ $fail = 0 ] && echo "DEPLOYMENT CHECKS PASSED" || echo "DEPLOYMENT CHECKS FAILED"
 exit $fail

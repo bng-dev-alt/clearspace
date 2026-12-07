@@ -45,7 +45,8 @@ export interface SonioxConfig {
   fetchImpl?: typeof fetch;
 }
 
-const HOSTS: Record<string, string> = {
+export type SonioxRegion = 'us' | 'eu' | 'jp' | 'in';
+const HOSTS: Record<SonioxRegion, string> = {
   us: 'https://api.soniox.com/v1',
   eu: 'https://api.eu.soniox.com/v1',
   jp: 'https://api.jp.soniox.com/v1',
@@ -56,15 +57,26 @@ const HOSTS: Record<string, string> = {
 export const DEFAULT_SONIOX_MODEL = 'stt-async-v6';
 
 /**
+ * RUN 02 (Soniox EU): ONE region for every Soniox endpoint (async REST, temporary keys, real-time WebSocket). Default `us` keeps the
+ * current production behaviour; `SONIOX_REGION=eu` needs a key from the EU project (keys are project- and region-bound). An unknown value
+ * fails closed (config error) instead of silently sending audio to another region.
+ */
+export function sonioxRegion(env: Record<string, string | undefined> = process.env): SonioxRegion {
+  const r = (env.SONIOX_REGION ?? 'us').trim().toLowerCase() || 'us';
+  if (!(r in HOSTS)) throw new SonioxError('config', 0, 'unknown_region');
+  return r as SonioxRegion;
+}
+
+/**
  * Konfigurace z prostředí serveru. `SONIOX_BASE_URL` je TESTOVACÍ ŠEV pro lokální falešný server a v produkci se
  * IGNORUJE, takže klíč nikdy neodejde jinam než na hostitele Soniox dané oblasti (`SONIOX_REGION` us|eu|jp|in).
  */
 export function sonioxConfigFromEnv(env: Record<string, string | undefined> = process.env): SonioxConfig {
   const apiKey = env.SONIOX_API_KEY?.trim();
   if (!apiKey) throw new SonioxError('config', 0, 'missing_api_key');
-  const region = (env.SONIOX_REGION ?? 'us').trim().toLowerCase();
+  const region = sonioxRegion(env);
   const override = env.NODE_ENV !== 'production' ? env.SONIOX_BASE_URL?.trim() : undefined;
-  const baseUrl = (override || HOSTS[region]) ?? HOSTS.us;
+  const baseUrl = override || HOSTS[region];
   const model = (env.SONIOX_MODEL ?? DEFAULT_SONIOX_MODEL).trim();
   const timeout = Number.parseInt(env.SONIOX_TIMEOUT_MS ?? '', 10);
   return {

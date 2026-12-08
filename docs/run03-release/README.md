@@ -169,7 +169,8 @@ meeting briefing → source → sign out. GoTrue answers 500 (the database trigg
 Monograph Original moved the check mark and stored the value but changed nothing on screen. The same click also overwrote
 `clearspace-palette`, the key of a signed-in user of that browser. Light / Dark / System already worked.
 
-**Required behaviour (binding; the default palette is not the only allowed one):**
+**Required behaviour (binding; the default palette is not the only allowed one; palette names and the table's palettes as of this
+hotfix, current ones in §11):**
 
 | Who / where | Palette | Stored in this browser as |
 |---|---|---|
@@ -195,3 +196,23 @@ real-session demo check passed 38 / 38 (read-only identity, writes refused).
 
 **Limitation:** a returning demo visitor who opens a new tab can see the signed-in default for a moment before the session is recognised
 as the demo (the demo marker is per tab; this was already so before the hotfix). Physical Safari / iPad not tested.
+
+## 11. Palette alignment with MicroCRM (2026-12-08)
+
+Palettes are now **Petrol, Slate Blue, Classic, Graphite**: ids, names, preview chips and colour tokens (light and dark) taken from MicroCRM
+v1.2.1 (`src/app/palettes.css`, base Monograph set = Classic). Colour only; typography, layout, components and motion unchanged.
+
+| Who / where | Default | Choice |
+|---|---|---|
+| public demo visitor, signed-in user | **Classic** | any of four; per browser, demo and signed-in keys stay separate |
+| signed-out public pages | Graphite, fixed | none |
+
+Earlier stored values are mapped on read: `original` -> Classic (identical tokens in light; in dark only the control edge changes
+`#74735f` -> MicroCRM `#6b6a5c`), `flow` -> Graphite (near-identical neutrals; Flow's blue accent and focus colour are gone). Classic in
+light also stops showing the green badge text inherited from the retired design.
+
+**Verification:** unit 1954 / 1954; demo spec 3 / 3 Chromium and WebKit; default browser suite 68 passed, 212 skipped, axe A/AA on all four
+palettes in light and dark. **Deployment:** `dpl_8FxHjTPH5879h1uXfYLrqmT831Gp` = `9ff9007`, no migration, no environment change; checks
+156 / 156 staged and on the domain; demo spec on the domain (Chromium 2 / 2, WebKit 1 / 1), real-session demo check 38 / 38, computed colours
+of all eight combinations equal to MicroCRM. **Rollback:** `vercel promote dpl_2h8hYTUopZM1FMgoxCRoga9x8nzc --scope bng-dev-alt-webadvisor
+--yes` (a choice of Petrol / Slate Blue / Graphite then shows as the previous default).

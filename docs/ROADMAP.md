@@ -47,6 +47,9 @@ Soniox EU. Záznam a otevřené body: `docs/run03-release/README.md`. Další: R
 **Hotfix 7. 12. 2026 – vzhled ve veřejném demu:** návštěvník dema začíná ve Flow a může přepnout paletu i režim; volba zůstává jen
 v jeho prohlížeči (`docs/run03-release/README.md` §10, produkce `dpl_2h8hYTUo…` = `327b22b`).
 
+**8. 12. 2026 – palety sjednocené s MicroCRM:** Petrol, Slate Blue, Classic (výchozí), Graphite (veřejné stránky); dřívější Original / Flow se
+mapují na Classic / Graphite (§11, produkce `dpl_8FxHjTPH…` = `9ff9007`).
+
 ## V1.2 a obnovený feature freeze (2026-12-01)
 * Vlastník po freeze schválil jedno ohraničené rozšíření **V1.2 Workspace Intelligence** (`docs/v1.2/README.md`). Po jeho dokončení platí
   feature freeze znovu se stejnými pravidly jako níže; release gates se nemění (Google OAuth Testing, TD-4, živé limity Soniox, fyzický iPad).

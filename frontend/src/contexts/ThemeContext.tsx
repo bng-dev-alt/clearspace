@@ -19,7 +19,7 @@ interface ThemeContextType {
   /** Designový styl (výchozí Monograph, viz lib/designStyle.ts). Jen s NEXT_PUBLIC_ENABLE_MONOGRAPH=0 vždy 'existing'. */
   designStyle: DesignStyle;
   setDesignStyle: (style: DesignStyle) => void;
-  /** FINAL POLISH 1.1: Monograph colour palette, independent of the theme. */
+  /** Monograph colour palette, independent of the theme. */
   palette: Palette;
   setPalette: (palette: Palette) => void;
 }
@@ -32,7 +32,7 @@ const ThemeContext = createContext<ThemeContextType>({
   setTheme: () => {},
   designStyle: resolveDesignStyle(),
   setDesignStyle: () => {},
-  palette: 'original',
+  palette: 'classic',
   setPalette: () => {},
 });
 
@@ -66,7 +66,7 @@ const PALETTE_EVENT = 'clearspace:palette';
 function storedPalette(): Palette {
   let stored: string | null = null;
   try { stored = localStorage.getItem(paletteKey()); } catch { /* storage blocked */ }
-  return resolvePalette(stored || (isDemo() ? PUBLIC_PALETTE : null));
+  return resolvePalette(stored);
 }
 
 function applyPalette(palette: Palette): void {
@@ -75,7 +75,7 @@ function applyPalette(palette: Palette): void {
   // RUN 02: public pages always show the public palette; the stored preference is only not shown there
   const shown = isPublicPath(window.location.pathname) ? PUBLIC_PALETTE : palette;
   // the palette exists only on top of Monograph (rollback build =0 has no palette)
-  if (MONOGRAPH_ENABLED && shown === 'flow') el.setAttribute('data-palette', 'flow');
+  if (MONOGRAPH_ENABLED && shown !== 'classic') el.setAttribute('data-palette', shown);
   else el.removeAttribute('data-palette');
 }
 
@@ -101,7 +101,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
   // FP-06.03: a build-time constant (same on the server and the client) -> no hydration mismatch, no Classic frame before the effect
   const [designStyle, setDesignStyleState] = useState<DesignStyle>(() => resolveDesignStyle());
-  const [palette, setPaletteState] = useState<Palette>('original');
+  const [palette, setPaletteState] = useState<Palette>('classic');
   const pathname = usePathname();
   // declared before the first refreshPalette(), so the menus show the choice that is really applied
   useEffect(() => {
@@ -187,7 +187,7 @@ export function useTheme() {
  * S NEXT_PUBLIC_ENABLE_MONOGRAPH=0 je skript znak po znaku stejný jako před Monographem.
  */
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='light'&&t!=='dark'&&t!=='system')t='${DEFAULT_THEME}';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
-// RUN 02: public pages get the public palette before the first paint; a demo session gets its own stored choice (public palette if none)
+// public pages get the public palette before the first paint, a demo session its own stored choice; same mapping as resolvePalette
 const PUBLIC_JS = JSON.stringify(PUBLIC_PATHS);
-const STYLE_SCRIPT = `(function(){var h=document.documentElement;h.setAttribute('data-style','monograph');try{localStorage.removeItem('${STYLE_STORAGE_KEY}');var p=location.pathname,pub=${PUBLIC_JS}.some(function(x){return p===x||p.indexOf(x+'/')===0;}),demo=sessionStorage.getItem('${DEMO_SESSION_KEY}')==='1';if(pub||(demo?localStorage.getItem('${DEMO_PALETTE_STORAGE_KEY}')||'${PUBLIC_PALETTE}':localStorage.getItem('${PALETTE_STORAGE_KEY}'))==='flow')h.setAttribute('data-palette','flow');}catch(e){}})();`;
+const STYLE_SCRIPT = `(function(){var h=document.documentElement;h.setAttribute('data-style','monograph');try{localStorage.removeItem('${STYLE_STORAGE_KEY}');var p=location.pathname,pub=${PUBLIC_JS}.some(function(x){return p===x||p.indexOf(x+'/')===0;}),demo=sessionStorage.getItem('${DEMO_SESSION_KEY}')==='1';var v=pub?'${PUBLIC_PALETTE}':localStorage.getItem(demo?'${DEMO_PALETTE_STORAGE_KEY}':'${PALETTE_STORAGE_KEY}');if(v==='flow')v='graphite';if(v==='petrol'||v==='slate'||v==='graphite')h.setAttribute('data-palette',v);}catch(e){}})();`;
 export const themeNoFlashScript = MONOGRAPH_ENABLED ? THEME_SCRIPT + STYLE_SCRIPT : THEME_SCRIPT;

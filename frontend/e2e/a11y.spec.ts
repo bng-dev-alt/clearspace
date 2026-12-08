@@ -143,15 +143,15 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-// FINAL POLISH 1.1: the Monograph Flow palette passes the same axe WCAG 2.1 A/AA check (light and dark) on the main screens
-for (const theme of ['light', 'dark'] as const) {
-  test(`a11y Monograph Flow @${theme}`, async ({ page }) => {
+// every palette passes the same axe WCAG 2.1 A/AA check (light and dark) on the main screens
+for (const [palette, theme] of ['petrol', 'slate', 'classic', 'graphite'].flatMap((p) => ['light', 'dark'].map((t) => [p, t]))) {
+  test(`a11y palette ${palette} @${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.addInitScript((t) => { localStorage.setItem('clearspace-palette', 'flow'); localStorage.setItem('clearspace-theme', t); }, theme);
+    await page.addInitScript(([p, t]) => { localStorage.setItem('clearspace-palette', p); localStorage.setItem('clearspace-theme', t); }, [palette, theme]);
     await seedAuth(page);
     for (const path of ['/projects/project-default', '/', '/team', '/calendar', '/about']) {
       await page.goto(path);
-      await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.palette ?? 'classic')).toBe(path === '/about' ? 'graphite' : palette);   // public page
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const vs = await axe(page);
       expect(blocking(vs), `${path}\n${fmt(blocking(vs))}`).toEqual([]);

@@ -166,7 +166,7 @@ function MobilePalettePicker() {
       {PALETTES.map((p) => (
         <button key={p.value} type="button" role="radio" aria-checked={palette === p.value} className={`palette-toggle__btn${palette === p.value ? ' active' : ''}`}
           onClick={() => setPalette(p.value)} data-testid={`mobile-palette-${p.value}`}>
-          <PaletteSwatch value={p.value} /> {p.label.replace('Monograph ', '')}
+          <PaletteSwatch value={p.value} /> {p.label}
         </button>
       ))}
     </div>

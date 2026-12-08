@@ -75,15 +75,15 @@ test('rail: exactly 01 Přehled · 02 Projekty · 03 Board · 04 Kalendář · 0
   // utilities: Vzhled uses the same appearance state as the account menu; O aplikaci is the public About page
   const util = page.getByRole('group', { name: 'Nástroje' });
   await util.getByTestId('util-appearance').click();
-  await page.getByTestId('appearance-palette-flow').click();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await page.getByTestId('appearance-palette-graphite').click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'graphite');
   await page.getByTestId('appearance-theme-dark').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('appearance-popover')).toHaveCount(0);
   await expect(util.getByTestId('util-appearance')).toBeFocused();
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'graphite');
   await expect(util.getByTestId('util-about')).toHaveAttribute('href', '/informace');
   // project: Přehled is the initial view without a stored choice; tabs in the approved order; Porady + Intelligence reachable
   await page.evaluate(() => localStorage.removeItem('board_view_mode'));
@@ -165,44 +165,44 @@ test('phone: bar fits, menu reachable, no horizontal overflow', async ({ page })
   await expect(page.getByRole('navigation', { name: 'Hlavní navigace (mobil)' }).locator('a')).toHaveText(['01Přehled', '02Projekty', '03Board', '04Kalendář', '05Tým']);
 });
 
-test('palette (FINAL POLISH 1.1): Original by default, Flow chosen in the account menu with a swatch, independent of the theme, survives reload and sign-out / sign-in', async ({ page }) => {
+test('palette: Classic by default, Graphite chosen in the account menu with a swatch, independent of the theme, survives reload and sign-out / sign-in', async ({ page }) => {
   await seed(page);
   await page.goto('/projects/project-default?view=board');
   await expect(page.locator('html')).not.toHaveAttribute('data-palette', /.+/);
   await page.getByTestId('navbar-avatar-btn').click();
-  await expect(page.getByRole('menuitemradio', { name: 'Monograph Original' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('menu-palette-flow').locator('.palette-swatch')).toBeVisible();
-  await page.getByRole('menuitemradio', { name: 'Monograph Flow' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await expect(page.getByRole('menuitemradio', { name: 'Classic' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('menu-palette-graphite').locator('.palette-swatch')).toBeVisible();
+  await page.getByRole('menuitemradio', { name: 'Graphite' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'graphite');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(244, 244, 243)');                                         // Flowcraft --bg (light)
+  expect(bg).toBe('rgb(244, 244, 244)');                                         // Graphite --paper (light)
   await page.keyboard.press('Escape');
   await page.getByPlaceholder('Hledat karty...').focus();
-  // focus = Flowcraft --wire; polled: outline-color has a 150 ms transition (a single read was flaky, also before RUN 15)
-  await expect.poll(() => page.getByPlaceholder('Hledat karty...').evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(42, 79, 196)');
+  // focus = Graphite --ring; polled: outline-color has a 150 ms transition (a single read was flaky, also before RUN 15)
+  await expect.poll(() => page.getByPlaceholder('Hledat karty...').evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(17, 17, 17)');
   await page.getByTestId('navbar-avatar-btn').click();
   await page.getByRole('menuitemradio', { name: 'Tmavý' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(8, 8, 8)');   // Flowcraft --bg (dark)
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'graphite');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(8, 8, 8)');   // Graphite --paper (dark)
   // reload: no frame with the wrong palette -- the palette is applied by an inline script in <head>, before <body> is parsed
   const htmlText = await (await page.request.get('/projects/project-default')).text();
-  const at = htmlText.indexOf("getItem('clearspace-palette')");
+  const at = htmlText.indexOf("'clearspace-palette')");
   expect(at).toBeGreaterThan(-1);
   expect(at).toBeLessThan(htmlText.indexOf('<body'));
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'graphite');
   // sign out and in again
   await page.getByTestId('navbar-avatar-btn').click();
   await page.getByRole('menuitem', { name: 'Odhlásit se' }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.evaluate(() => localStorage.setItem('kanban_mock_session', JSON.stringify({ user: { id: 'e2e-user', email: 'e2e@clearspace.test', user_metadata: { display_name: 'E2E Tester' } }, access_token: 'mock-jwt-token-e2e-user' })));
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'graphite');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   // back to Original
   await page.getByTestId('navbar-avatar-btn').click();
-  await page.getByRole('menuitemradio', { name: 'Monograph Original' }).click();
+  await page.getByRole('menuitemradio', { name: 'Classic' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-palette', /.+/);
 });
 
@@ -245,13 +245,13 @@ test('V1.2 FP-15: Vzhled popover sits next to its button above every layer, work
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'graphite');
   await page.keyboard.press('Escape');
   await expect(pop).toHaveCount(0);
   await expect(btn).toBeFocused();
   // the same state as the account menu (one mechanism)
   await page.getByTestId('navbar-avatar-btn').click();
-  await expect(page.getByRole('menuitemradio', { name: 'Monograph Flow' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitemradio', { name: 'Graphite' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('menuitemradio', { name: 'Tmavý' })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
   // outside click closes; the popover stays above the assistant-panel layer and dialogs (portal, own z-index)

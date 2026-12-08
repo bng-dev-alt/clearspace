@@ -3,20 +3,22 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
-import { resolvePalette } from '../lib/designStyle';
+import { PALETTE_IDS, resolvePalette, type Palette } from '../lib/designStyle';
 
-// FINAL POLISH 1.1: Monograph palette (Original default, Flow opt-in), independent of Light / Dark / System.
+// Palettes shared with MicroCRM (Petrol, Slate Blue, Classic, Graphite), independent of Light / Dark / System.
 async function loadTheme(flag: '1' | '0' = '1') {
   vi.resetModules();
   vi.stubEnv('NEXT_PUBLIC_ENABLE_MONOGRAPH', flag);
   return import('../contexts/ThemeContext');
 }
-function Probe({ useTheme }: { useTheme: () => { palette: string; theme: string; setPalette: (p: 'original' | 'flow') => void; setTheme: (t: 'light' | 'dark' | 'system') => void } }) {
+function Probe({ useTheme }: { useTheme: () => { palette: Palette; theme: string; setPalette: (p: Palette) => void; setTheme: (t: 'light' | 'dark' | 'system') => void } }) {
   const t = useTheme();
   return (<div><span data-testid="pal">{t.palette}</span><span data-testid="theme">{t.theme}</span>
-    <button onClick={() => t.setPalette('flow')}>flow</button><button onClick={() => t.setPalette('original')}>orig</button><button onClick={() => t.setTheme('dark')}>dark</button></div>);
+    {PALETTE_IDS.map((p) => <button key={p} onClick={() => t.setPalette(p)}>{p}</button>)}<button onClick={() => t.setTheme('dark')}>dark</button></div>);
 }
 const html = () => document.documentElement;
+const attr = () => html().getAttribute('data-palette') ?? 'classic';
+const pick = (p: string) => act(() => screen.getByText(p, { selector: 'button' }).click());
 
 describe('palette', () => {
   beforeEach(() => {
@@ -26,75 +28,71 @@ describe('palette', () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it('resolves only "flow"; anything else is Original', () => {
-    expect(resolvePalette('flow')).toBe('flow');
-    for (const v of [null, undefined, 'original', 'FLOW', '"><x>', 'existing']) expect(resolvePalette(v)).toBe('original');
+  it('knows the four palettes, maps the earlier Original / Flow values, anything else is Classic', () => {
+    for (const p of PALETTE_IDS) expect(resolvePalette(p)).toBe(p);
+    expect(resolvePalette('original')).toBe('classic');
+    expect(resolvePalette('flow')).toBe('graphite');
+    for (const v of [null, undefined, '', 'PETROL', '"><x>', 'constructor']) expect(resolvePalette(v)).toBe('classic');
   });
 
-  it('head script applies a stored Flow before the first paint, Original sets nothing; the theme stays independent', async () => {
+  it('the head script agrees with resolvePalette for every stored value, signed in and in the demo, before the first paint', async () => {
     const m = await loadTheme('1');
-    new Function(m.themeNoFlashScript)();
-    expect(html().hasAttribute('data-palette')).toBe(false);
-    localStorage.setItem('clearspace-palette', 'flow'); localStorage.setItem('clearspace-theme', 'dark');
-    new Function(m.themeNoFlashScript)();
-    expect(html().getAttribute('data-palette')).toBe('flow');
-    expect(html().getAttribute('data-theme')).toBe('dark');
+    localStorage.setItem('clearspace-theme', 'dark');
+    for (const demo of [false, true]) {
+      if (demo) sessionStorage.setItem('clearspace-demo', '1');
+      for (const v of [null, ...PALETTE_IDS, 'original', 'flow', 'junk']) {
+        localStorage.clear(); html().removeAttribute('data-palette');
+        if (v) localStorage.setItem(demo ? 'clearspace-demo-palette' : 'clearspace-palette', v);
+        new Function(m.themeNoFlashScript)();
+        expect(attr(), `${demo ? 'demo' : 'member'} ${v}`).toBe(resolvePalette(v));
+      }
+    }
     expect(html().getAttribute('data-style')).toBe('monograph');
   });
 
-  it('choosing a palette applies and stores it, survives a remount (reload), and does not touch the theme', async () => {
+  it('every palette applies and is stored, survives a remount (reload), and does not touch the theme', async () => {
     const m = await loadTheme('1');
     localStorage.setItem('clearspace-theme', 'light');
     const first = render(<m.ThemeProvider><Probe useTheme={m.useTheme} /></m.ThemeProvider>);
-    expect(screen.getByTestId('pal').textContent).toBe('original');
-    act(() => screen.getByText('flow').click());
-    expect(html().getAttribute('data-palette')).toBe('flow');
-    expect(localStorage.getItem('clearspace-palette')).toBe('flow');
+    expect(screen.getByTestId('pal').textContent).toBe('classic');
+    for (const p of PALETTE_IDS) { pick(p); expect(attr()).toBe(p); expect(localStorage.getItem('clearspace-palette')).toBe(p); }
     expect(localStorage.getItem('clearspace-theme')).toBe('light');
-    act(() => screen.getByText('dark').click());
-    expect(html().getAttribute('data-palette')).toBe('flow');            // theme change keeps the palette
+    pick('dark');
+    expect(attr()).toBe('graphite');                                       // theme change keeps the palette
     first.unmount();
     render(<m.ThemeProvider><Probe useTheme={m.useTheme} /></m.ThemeProvider>);
-    expect(screen.getByTestId('pal').textContent).toBe('flow');
+    expect(screen.getByTestId('pal').textContent).toBe('graphite');
     expect(screen.getByTestId('theme').textContent).toBe('dark');
-    act(() => screen.getByText('orig').click());
-    expect(html().hasAttribute('data-palette')).toBe(false);
   });
 
-  it('the demo visitor starts in Flow, may switch both ways, keeps the choice, and never touches the signed-in preference', async () => {
+  it('the demo visitor starts in Classic, switches, keeps the choice, and never touches the signed-in preference', async () => {
     const m = await loadTheme('1');
-    const head = () => { html().removeAttribute('data-palette'); new Function(m.themeNoFlashScript)(); return html().getAttribute('data-palette'); };
-    localStorage.setItem('clearspace-palette', 'original');                // a member's own choice in the same browser
+    localStorage.setItem('clearspace-palette', 'flow');                    // a member's earlier choice in the same browser
     sessionStorage.setItem('clearspace-demo', '1');
-    expect(head()).toBe('flow');
     const first = render(<m.ThemeProvider><Probe useTheme={m.useTheme} /></m.ThemeProvider>);
-    expect(screen.getByTestId('pal').textContent).toBe('flow');            // the menu shows what is on screen
-    act(() => screen.getByText('orig').click());
-    expect(html().hasAttribute('data-palette')).toBe(false);
-    expect(localStorage.getItem('clearspace-demo-palette')).toBe('original');
+    expect(screen.getByTestId('pal').textContent).toBe('classic');
+    pick('petrol');
+    expect(attr()).toBe('petrol');
+    expect(localStorage.getItem('clearspace-demo-palette')).toBe('petrol');
     first.unmount();
-    expect(head()).toBeNull();                                             // reload / next demo entry
     render(<m.ThemeProvider><Probe useTheme={m.useTheme} /></m.ThemeProvider>);
-    expect(screen.getByTestId('pal').textContent).toBe('original');
-    act(() => screen.getByText('flow').click());
-    expect(html().getAttribute('data-palette')).toBe('flow');
-    expect(localStorage.getItem('clearspace-palette')).toBe('original');
-    // another account signs in in this tab (what DemoFlag does): its own palette and menu state come back
+    expect(screen.getByTestId('pal').textContent).toBe('petrol');
+    // another account signs in in this tab (what DemoFlag does): its own palette and menu state come back, unchanged in storage
     act(() => { sessionStorage.removeItem('clearspace-demo'); m.refreshPalette(); });
-    expect(screen.getByTestId('pal').textContent).toBe('original');
-    expect(html().hasAttribute('data-palette')).toBe(false);
+    expect(screen.getByTestId('pal').textContent).toBe('graphite');
+    expect(localStorage.getItem('clearspace-palette')).toBe('flow');
   });
 
   it('the internal Classic rollback build (=0) never gets a palette', async () => {
     const m = await loadTheme('0');
-    localStorage.setItem('clearspace-palette', 'flow');
+    localStorage.setItem('clearspace-palette', 'petrol');
     new Function(m.themeNoFlashScript)();
     render(<m.ThemeProvider><Probe useTheme={m.useTheme} /></m.ThemeProvider>);
     expect(html().hasAttribute('data-palette')).toBe(false);
   });
 });
 
-// ---- WCAG 2.1 contrast of the Flow tokens, read from monograph.css (the CSS is the source of truth) ----
+// ---- WCAG 2.1 contrast of every palette, read from monograph.css (the CSS is the source of truth) ----
 const css = readFileSync(join(__dirname, '../app/monograph.css'), 'utf8');
 function block(sel: string): Record<string, string> {
   const i = css.indexOf(sel); expect(i, sel).toBeGreaterThan(-1);
@@ -107,11 +105,10 @@ const lum = (hex: string) => {
 };
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-describe.each([
-  ['light', 'html[data-style="monograph"][data-palette="flow"][data-theme="light"]'],
-  ['dark', 'html[data-style="monograph"][data-palette="flow"][data-theme="dark"]'],
-])('Monograph Flow %s: contrast (WCAG AA)', (_n, sel) => {
+describe.each(PALETTE_IDS.flatMap((p) => ['light', 'dark'].map((mode) =>
+  [`${p} ${mode}`, `html[data-style="monograph"]${p === 'classic' ? '' : `[data-palette="${p}"]`}[data-theme="${mode}"] {`])))('%s: contrast (WCAG AA)', (_n, sel) => {
   const t = block(sel);
+  t['--mg-focus'] ??= t['--accent']; t['--accent-text'] ??= t['--accent'];   // Classic: both are var(--accent)
   it.each([
     ['--text', '--bg-page', 4.5], ['--text', '--surface', 4.5], ['--text', '--surface-2', 4.5], ['--text', '--surface-3', 4.5], ['--text', '--mg-sunken', 4.5],
     ['--text-secondary', '--surface', 4.5], ['--text-muted', '--bg-page', 4.5], ['--text-muted', '--surface', 4.5], ['--text-muted', '--surface-2', 4.5],

@@ -34,7 +34,7 @@ test('"Otevřít demo" shows the welcome once: not on navigation, not after a re
   await page.getByTestId('open-demo').click();
   await expect(dialog(page)).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Vítejte v demu ClearSpace' })).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+  await expect(page.locator('html')).not.toHaveAttribute('data-palette', /.+/);
   await expect(dialog(page).getByRole('heading', { level: 3 })).toHaveText(['Každodenní práce', 'Porady a AI', 'Týmová spolupráce']);
   await expect(dialog(page).locator('li svg')).toHaveCount(3);
   expect(await dialog(page).innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
@@ -88,7 +88,7 @@ for (const theme of ['light', 'dark', 'system'] as const) {
     await signIn(page, 'demo@collab.test');
     await expect(dialog(page)).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'light' ? 'light' : 'dark');   // system follows the OS (dark here)
-    await expect(page.locator('html')).toHaveAttribute('data-palette', 'flow');
+    await expect(page.locator('html')).not.toHaveAttribute('data-palette', /.+/);
     expect(await violations(page)).toEqual([]);
     expect(await dialog(page).locator('li').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');   // reduced motion
     const fits = await page.evaluate(() => {

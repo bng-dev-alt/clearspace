@@ -15,8 +15,10 @@ import { MONOGRAPH_ENABLED, type Palette } from '../../lib/designStyle';
  * button, clamped to the viewport, and closes on Escape, Tab, an outside click or a choice of the same item again.
  */
 export const PALETTES: { value: Palette; label: string }[] = [
-  { value: 'original', label: 'Monograph Original' },
-  { value: 'flow', label: 'Monograph Flow' },
+  { value: 'petrol', label: 'Petrol' },
+  { value: 'slate', label: 'Slate Blue' },
+  { value: 'classic', label: 'Classic' },
+  { value: 'graphite', label: 'Graphite' },
 ];
 export const THEMES: { value: ThemeChoice; label: string; Icon: typeof Sun }[] = [
   { value: 'light', label: 'Světlý', Icon: Sun },

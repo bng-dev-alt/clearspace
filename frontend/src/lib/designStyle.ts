@@ -23,20 +23,22 @@ export function resolveDesignStyle(_stored?: string | null, enabled: boolean = M
 }
 
 /**
- * FINAL POLISH 1.1: colour palette of Monograph, independent of Light / Dark / System. 'original' (default) = no attribute;
- * 'flow' = <html data-palette="flow"> (tokens in monograph.css, mapped from Flowcraft). Stored like the theme (localStorage, per browser,
- * survives reload, sign-out and sign-in). Anything else stored -> 'original'.
+ * Colour palettes shared with MicroCRM (same ids, names and tokens), independent of Light / Dark / System. 'classic' (default) = no
+ * attribute; the others = <html data-palette> (monograph.css). Stored per browser. Values saved by earlier versions are read, not
+ * rewritten: 'original' had Classic's tokens, 'flow' was the neutral set that Graphite is. Anything else -> 'classic'.
  */
-export type Palette = 'original' | 'flow';
+export const PALETTE_IDS = ['petrol', 'slate', 'classic', 'graphite'] as const;
+export type Palette = (typeof PALETTE_IDS)[number];
 export const PALETTE_STORAGE_KEY = 'clearspace-palette';
-export const resolvePalette = (stored: string | null | undefined): Palette => (stored === 'flow' ? 'flow' : 'original');
+export const resolvePalette = (stored: string | null | undefined): Palette =>
+  stored === 'flow' ? 'graphite' : PALETTE_IDS.find((p) => p === stored) ?? 'classic';
 
 /**
- * RUN 02 (D1) + RUN 03 hotfix: signed-out pages always render in the public palette (Flow). The public demo visitor STARTS in it and may
- * switch like anyone else; the choice lives under its own key in this browser only (nothing on the shared account), so it never overwrites
- * the palette a signed-in user stored in the same browser. Light / Dark / System stays the visitor's own choice everywhere.
+ * Signed-out pages always render in the neutral public palette (Graphite, MicroCRM's rule). The public demo visitor starts in Classic
+ * like everyone else and may switch; the choice lives under its own key in this browser only (nothing on the shared account), so it never
+ * overwrites the palette a signed-in user stored in the same browser.
  */
-export const PUBLIC_PALETTE: Palette = 'flow';
+export const PUBLIC_PALETTE: Palette = 'graphite';
 export const DEMO_PALETTE_STORAGE_KEY = 'clearspace-demo-palette';
 export const PUBLIC_PATHS = ['/login', '/register', '/accept-invite', '/about', '/privacy'] as const;
 /** sessionStorage marker of the demo visitor (set on demo entry, cleared when another account signs in): no palette flash in the demo. */

@@ -32,16 +32,16 @@ const assistantButton = (page: Page) => page.locator('[data-testid="util-assista
 const html = (page: Page) => page.locator('html');
 
 test.describe('login and public visual identity', () => {
-  test('public palette Flow on /login whatever the stored palette; the stored choice survives and returns after sign-in', async ({ page }) => {
+  test('public palette Graphite on /login whatever the stored palette; the stored choice survives and returns after sign-in', async ({ page }) => {
     await page.goto('/login?login=manual');
     await page.evaluate(() => localStorage.setItem('clearspace-palette', 'original'));
     await page.reload();
-    await expect(html(page)).toHaveAttribute('data-palette', 'flow');
+    await expect(html(page)).toHaveAttribute('data-palette', 'graphite');
     expect(await page.evaluate(() => localStorage.getItem('clearspace-palette'))).toBe('original');
     await expect(page.getByTestId('login-strip').locator('li')).toHaveCount(4);
     await expect(page.getByTestId('login-strip')).toContainText('02');
     await signIn(page, 'alice@collab.test');
-    await expect(html(page)).not.toHaveAttribute('data-palette', 'flow');
+    await expect(html(page)).not.toHaveAttribute('data-palette', /.+/);
   });
 
   test('Light / Dark / System are the visitor\'s own choice on the login page (no flash on reload)', async ({ page }) => {
@@ -68,12 +68,12 @@ test.describe('login and public visual identity', () => {
 });
 
 test.describe('public demo assistant (deterministic + showcases, never AI, never stored)', () => {
-  test('one click into the demo: Flow palette, assistant available, showcase labelled, no history, no write action', async ({ page }) => {
+  test('one click into the demo: Classic palette, assistant available, showcase labelled, no history, no write action', async ({ page }) => {
     await page.goto('/login?login=manual');
     await page.getByTestId('open-demo').click();
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));
     await expect(html(page)).toHaveAttribute('data-demo', '1');
-    await expect(html(page)).toHaveAttribute('data-palette', 'flow');
+    await expect(html(page)).not.toHaveAttribute('data-palette', /.+/);
     await page.getByRole('button', { name: 'Prozkoumat demo' }).click();   // the demo welcome dialog (covered in run02-demo-welcome-a11y.spec.ts)
     await assistantButton(page).click();
     await expect(page.getByTestId('assistant-demo-note')).toBeVisible();
@@ -213,7 +213,7 @@ test('preview switcher: demo and presentation account swap with one click, no ma
     await page.waitForURL((u) => u.pathname === '/');
     await expect(assistantButton(page)).toBeVisible();
     await expect.poll(who).toBe(email);
-    if (demo) { await expect(html(page)).toHaveAttribute('data-demo', '1'); await expect(html(page)).toHaveAttribute('data-palette', 'flow'); }
+    if (demo) { await expect(html(page)).toHaveAttribute('data-demo', '1'); await expect(html(page)).not.toHaveAttribute('data-palette', /.+/); }
     else await expect(html(page)).not.toHaveAttribute('data-demo', '1');
   }
 });
